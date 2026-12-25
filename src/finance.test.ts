@@ -44,14 +44,14 @@ test("税基随人口和富裕度等比例变化，地方按常例留用，敌�
   c.pop = 100000;
   c.wealth = 50;
   assert.equal(taxBase(c), 500);
-  assert.equal(assessment(c).due, 200);
+  assert.equal(assessment(c).due, 100);
   const tax = monthlyTax(s);
   c.wealth = 100;
-  assert.equal(monthlyTax(s), tax + 200);
+  assert.equal(monthlyTax(s), tax + 100);
   c.pop = 200000;
-  assert.equal(monthlyTax(s), tax + 600);
+  assert.equal(monthlyTax(s), tax + 300);
   s.cities[4].pop = 900000;
-  assert.equal(monthlyTax(s), tax + 600);
+  assert.equal(monthlyTax(s), tax + 300);
 });
 
 test("仅月初自动上缴一次，军饷和军粮仍每日扣除，读档不会重收", () => {
@@ -119,7 +119,7 @@ test("失城停止入库且不沿用旧税令，收复后按默认常例", () =>
   assert.equal(s.taxTotal, due);
   assert.equal(s.cities[1].lastTax, -1);
   s.cities[1].owner = 0;
-  assert.equal(s.cities[1].rate, 40);
+  assert.equal(s.cities[1].rate, 20);
   assert.equal(s.cities[1].taxOrder, "照常");
 });
 
@@ -202,8 +202,33 @@ test("V0.21 旧档从下一次月初起收税，原钱粮与军团请旨保留",
   assert.equal(s.taxDay, -1);
   assert.ok(
     s.cities.every(
-      (c) => c.rate === 40 && c.taxOrder === "照常" && c.wealth > 0,
+      (c) => c.rate === 20 && c.taxOrder === "照常" && c.wealth > 0,
     ),
   );
   reload(s);
+});
+
+test("新局与旧版常例改为两成，保留原税单、特令和其他自定比例，仅升级一次", () => {
+  const fresh = realm();
+  assert.equal(fresh.cities[0].rate, 20);
+  assert.equal(assessment(fresh.cities[0], 20, "减半").percent, 10);
+  assert.equal(assessment(fresh.cities[0], 20, "加征五成").percent, 30);
+  const raw = JSON.parse(
+    readFileSync(
+      new URL("./fixtures/v20-finance.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const s = migrate(raw);
+  assert.equal(s.taxTotal, raw.taxTotal);
+  assert.equal(s.money, raw.money);
+  assert.equal(s.grain, raw.grain);
+  for (const [i, c] of s.cities.entries()) {
+    const prior = raw.cities[i];
+    assert.equal(c.rate, prior.rate === 40 ? 20 : prior.rate);
+    assert.equal(c.taxOrder, prior.taxOrder);
+    assert.equal(c.lastTax, prior.lastTax);
+  }
+  assert.equal(setTax(s, 0, 40, "照常"), "");
+  assert.equal(reload(s).cities[0].rate, 40);
 });

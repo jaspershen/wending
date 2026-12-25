@@ -20,6 +20,7 @@ import {
   monthlyTax,
   taxBase,
   taxOrders,
+  defaultRate,
   taxError,
   grainError,
   grainPrice,
@@ -53,7 +54,7 @@ export function Treasury({
     return (
       c.name.includes(search.trim()) &&
       (sort !== "临时征令" || c.taxOrder !== "照常") &&
-      (sort !== "已调整" || c.rate !== 40 || c.taxOrder !== "照常")
+      (sort !== "已调整" || c.rate !== defaultRate || c.taxOrder !== "照常")
     );
   });
   function by(i: number) {
@@ -282,7 +283,10 @@ function TaxEditor({
           value={value}
           onChange={(e) => change(e.target.value)}
         />
-        %<button onClick={() => change("40")}>默认 40%</button>
+        %
+        <button onClick={() => change(String(defaultRate))}>
+          默认 {defaultRate}%
+        </button>
       </div>
       <input
         className="tax-rate"

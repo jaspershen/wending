@@ -1,5 +1,6 @@
 import type { Game } from "./game.ts";
 type City = Game["cities"][number];
+export const defaultRate = 20;
 export const taxOrders = ["照常", "减半", "免征", "加征五成"] as const;
 export type TaxOrder = (typeof taxOrders)[number];
 export const grainPrice = 8; // stones per guan

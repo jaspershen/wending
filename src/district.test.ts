@@ -60,7 +60,7 @@ test("新局开封三万亲军、五万禁军，十三军区合计二十万城�
     200000,
   );
   assert.equal(new Set(bases(s).map((i) => color(district(i, s).id))).size, 13);
-  assert.equal(monthlyTax(s), 7591);
+  assert.equal(monthlyTax(s), 3774);
   assert.equal(payroll(s), 106);
   assert.equal(food(s), -834);
   assert.equal(power(s), 57);

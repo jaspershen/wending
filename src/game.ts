@@ -1,5 +1,6 @@
 import {
   taxOrders,
+  defaultRate,
   collectTax,
   daysToTax,
   taxError,
@@ -240,7 +241,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -307,7 +308,7 @@ export function fresh() {
           : major.has(name) || pop >= 50000
             ? 80
             : 40 + (seed % 31),
-        rate: 40,
+        rate: defaultRate,
         taxOrder: "照常" as TaxOrder,
         lastTax: -1,
         imperial: 0,
@@ -1598,7 +1599,7 @@ export function check(s: Game) {
     if (c.owner !== s.side) {
       c.guests = [];
       c.taxOrder = "照常";
-      c.rate = 40;
+      c.rate = defaultRate;
     }
     if (c.royal && (c.owner !== s.side || i === seat)) {
       log(s, c.name + "皇家亲军 " + fmt(c.royal) + " 人归入京师。");

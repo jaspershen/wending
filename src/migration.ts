@@ -1,3 +1,4 @@
+import { defaultRate } from "./finance.ts";
 import { honors } from "./loyalty.ts";
 import { firstApproach } from "./captivity.ts";
 import { begin } from "./war.ts";
@@ -274,6 +275,18 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  20: (old) => {
+    if (!Array.isArray(old.cities)) invalid();
+    // V0.22 did not distinguish a hand-entered 40% from the scenario default.
+    return {
+      ...old,
+      version: 21,
+      cities: old.cities.map((c) => {
+        if (!record(c)) invalid();
+        return c.rate === 40 ? { ...c, rate: defaultRate } : c;
+      }),
+    };
+  },
   19: (old) => {
     if (!Array.isArray(old.cities)) invalid();
     const defaults = new Map(fresh().cities.map((c) => [c.id, c.wealth]));
