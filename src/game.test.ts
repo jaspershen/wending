@@ -20,7 +20,7 @@ import {
 } from "./game.ts";
 test("初始化与内政消耗、粮草和新旬", () => {
   const s = fresh();
-  assert.equal(s.cities.length, 15);
+  assert.equal(s.cities.length, 284);
   assert.equal(s.officers.length, 30);
   assert.ok(valid(s));
   const before = s.cities[0].pop;
@@ -85,7 +85,7 @@ test("以少击多败退、猜忌和失城结局", () => {
   check(s);
   assert.equal(s.ending, "山河破碎");
 });
-test("开局至陈桥三条道路，各可夺十二城获胜", () => {
+test("开局至陈桥三条道路，三线均可扩张获胜", () => {
   const s = fresh();
   const seen = [];
   for (let i = 0; i < 30 && s.day < 180; i++) {
@@ -103,7 +103,8 @@ test("开局至陈桥三条道路，各可夺十二城获胜", () => {
     const g = structuredClone(s);
     choose(g, k);
     assert.equal(g.side, [0, 7, 8][k]);
-    assert.equal(held(g).length, k === 2 ? 3 : 8);
+    assert.equal(held(g).length, k === 2 ? 3 : 118);
+    assert.equal(g.ending, "");
     for (let j = 0; j < 80 && !g.ending; j++) {
       if (g.event) {
         choose(g, 1);
@@ -137,4 +138,27 @@ test("拒绝不完整存档", () => {
   assert.ok(!valid(null));
   assert.ok(!valid({ ...fresh(), cities: [] }));
   assert.ok(!valid({ ...fresh(), battle: {} }));
+});
+
+test("新州府均可治理，可经实际通路逐一攻取并完整读档", () => {
+  const s = fresh();
+  for (let i = 0; i < s.cities.length; i++) {
+    if (s.cities[i].owner === 0) {
+      s.points = 4;
+      s.money = 2000;
+      assert.equal(govern(s, i, 1), "");
+    }
+  }
+  while (held(s).length < s.cities.length) {
+    const i = s.cities.findIndex((_, j) => !reason(s, j));
+    assert.notEqual(i, -1);
+    s.fear = 0;
+    assert.equal(start(s, i, 0, 8000, 0), "");
+    assert.equal(s.battle?.target, i);
+    finish(s, "大捷");
+    assert.equal(s.cities[i].owner, 0);
+    s.battle = null;
+  }
+  assert.equal(s.wins, 166);
+  assert.ok(valid(JSON.parse(JSON.stringify(s))));
 });

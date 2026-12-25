@@ -7,45 +7,45 @@ import {
   UsersRound,
   Castle,
   Landmark,
-  MapPin,
 } from "lucide-react";
+import { seats } from "./prefectures.ts";
 import { geo } from "./geography.ts";
 import { factions, fmt, type Game } from "./game.ts";
 import { fills, inks, type Realm } from "./realms.ts";
 
-export const districts = geo.cities.map(([x, y]) => ({ x: x / 10, y: y / 8 }));
-// Anchors are inside the corresponding districts and away from city names.
+export const districts = geo.cities.map(([x, y]) => ({
+  x: x / 9.6,
+  y: y / 10.4,
+}));
 const anchors = [
-  [531, 454],
-  [257, 395],
-  [429, 343],
-  [421, 214],
-  [482, 254],
-  [745, 111],
-  [577, 262],
-  [813, 332],
-  [732, 414],
-  [616, 550],
-  [607, 678],
-  [799, 709],
-  [401, 710],
-  [477, 527],
-  [153, 607],
-];
-const priority = [1, 3, 5, 10, 11, 12, 14, 6, 7, 8, 9, 13, 0, 4, 2];
-
+  ["汝州", 43, 31],
+  ["汾州", 51, 20],
+  ["幽州", 64, 10.8],
+  ["洪州", 66, 53],
+  ["遂州", 23, 47],
+  ["婺州", 85, 53],
+  ["江陵", 47, 48],
+  ["汝州", 43, 31],
+  ["洛阳", 54, 37],
+  ["桂州", 46, 74],
+  ["邵州", 49, 60],
+] as const;
 export function TerritoryMap({
   s,
   relief,
   all,
   inspect,
   selected,
+  detail,
+  pick,
 }: {
   s: Game;
   relief: string;
   all: Realm[];
   inspect: (id: number) => void;
   selected: number;
+  detail: boolean;
+  pick: (i: number) => void;
 }) {
   const [hover, setHover] = useState(-1);
   const lines = geo.borders.filter(
@@ -55,7 +55,7 @@ export function TerritoryMap({
     <>
       <svg
         className="atlas"
-        viewBox="0 0 1000 800"
+        viewBox="0 0 960 1040"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
@@ -84,10 +84,10 @@ export function TerritoryMap({
               stroke={fills[owner]}
               fill={fills[owner]}
               onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setHover(owner);
+                if (e.pointerType === "mouse" && !detail) setHover(owner);
               }}
               onPointerLeave={() => setHover(-1)}
-              onClick={() => inspect(owner)}
+              onClick={() => (detail ? pick(i) : inspect(owner))}
             />
           );
         })}
@@ -96,17 +96,12 @@ export function TerritoryMap({
             clipPath="url(#coast)"
             className="hills"
             href={relief}
-            width="1000"
-            height="800"
+            width="960"
+            height="1040"
             preserveAspectRatio="none"
           />
-          <path
-            d="M100 0v800M200 0v800M300 0v800M400 0v800M500 0v800M600 0v800M700 0v800M800 0v800M900 0v800M0 100h1000M0 200h1000M0 300h1000M0 400h1000M0 500h1000M0 600h1000M0 700h1000"
-            className="atlas-grid"
-            stroke="#364d461e"
-            fill="none"
-          />
-          {hover !== -1 &&
+          {!detail &&
+            hover !== -1 &&
             geo.districts.map(
               (d, i) =>
                 hover === s.cities[i].owner && (
@@ -119,9 +114,10 @@ export function TerritoryMap({
             strokeDasharray="3 4"
             className="limits"
           >
-            {geo.borders.map(({ a, b, d }) => (
-              <path key={a + "-" + b} d={d} />
-            ))}
+            {detail &&
+              geo.borders.map(({ a, b, d }) => (
+                <path key={a + "-" + b} d={d} />
+              ))}
           </g>
           <g fill="none" strokeLinejoin="round" strokeLinecap="round">
             <path d={geo.r2} stroke="#347e983f" className="stream" />
@@ -162,16 +158,16 @@ export function TerritoryMap({
           </g>
         </g>
       </svg>
-      <span className="sea" style={{ left: "94%", top: "50%" }}>
+      <span className="sea" style={{ left: "94%", top: "34%" }}>
         黄海
       </span>
-      <span className="sea" style={{ left: "94%", top: "83%" }}>
+      <span className="sea" style={{ left: "94%", top: "61%" }}>
         东海
       </span>
-      <span className="sea bohai" style={{ left: "75%", top: "27%" }}>
+      <span className="sea bohai" style={{ left: "83%", top: "17%" }}>
         渤海
       </span>
-      <span className="neutral">剧本外</span>
+
       <div className="north" aria-hidden="true">
         北
         <svg
@@ -194,26 +190,99 @@ export function TerritoryMap({
           />
         </svg>
       </div>
-      <span className="water-label yellow">黄河</span>
-      <span className="water-label yangtze">长江</span>
-      {all.map(({ cities, id, name }) => {
-        const anchor = priority.find((i) => cities.includes(i))!;
-        const [x, y] = anchors[anchor];
-        return (
-          <button
-            key={id}
-            className={"realm-label label-" + anchor}
-            aria-label={"查看" + name + "势力"}
-            style={{ left: x / 10 + "%", top: y / 8 + "%", color: inks[id] }}
-            onClick={() => inspect(id)}
-          >
-            {name}
-          </button>
-        );
-      })}
+      {!detail &&
+        all.map(({ cities, id, name }) => {
+          const [seat, ax, ay] = anchors[id];
+          const home = cities.some((i) => s.cities[i].id === seat);
+          const { x, y } = home
+            ? { x: ax, y: ay }
+            : districts[cities.find((i) => s.cities[i].cap) ?? cities[0]];
+          return (
+            <button
+              key={id}
+              className="realm-label"
+              aria-label={"查看" + name + "势力"}
+              style={{ left: x + "%", top: y + "%", color: inks[id] }}
+              onClick={() => inspect(id)}
+            >
+              {name}
+            </button>
+          );
+        })}
     </>
   );
 }
+
+export function CitySearch({
+  s,
+  locate,
+  ids,
+}: {
+  s: Game;
+  locate: (i: number) => void;
+  ids?: number[];
+}) {
+  const [text, setText] = useState("");
+  const query = text.trim();
+  const found = (ids ?? s.cities.map((_, i) => i)).filter((i) => {
+    const c = s.cities[i];
+    return [
+      c.name,
+      seats[i][4],
+      factions[c.owner],
+      c.owner === 10 ? "湖南武平军" : c.owner === 2 ? "契丹" : "",
+    ].some((t) => t.includes(query));
+  });
+  return (
+    <section className="city-search">
+      <label>
+        <input
+          type="search"
+          placeholder="州名、别称、今地或势力"
+          aria-label="搜索州府"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <b>{found.length} 城</b>
+      </label>
+      {found.length === 0 && <p>未找到州府，请试试简体州名或所属势力。</p>}
+      <div className="realm-columns realm-head">
+        <span>州府</span>
+        <span>{ids ? "城防" : "势力"}</span>
+        <span>驻军</span>
+        <span>人口</span>
+      </div>
+      {found.map((i) => {
+        const c = s.cities[i],
+          alias = seats[i][4].split("/").filter(Boolean);
+        return (
+          <button
+            key={c.id}
+            className="realm-columns realm-row city-link"
+            onClick={() => locate(i)}
+            aria-label={"定位" + c.name}
+          >
+            <span>
+              <b>{c.name}</b>
+              {alias.length > 0 && (
+                <small>
+                  {alias.find((a) => a.includes(query)) || alias[0]}
+                </small>
+              )}
+            </span>
+            <span style={{ color: inks[c.owner] }}>
+              {ids ? c.wall : factions[c.owner]}
+            </span>
+            <span>{fmt(c.guards)}</span>
+            <span>{fmt(c.pop)}</span>
+            <ChevronRight size={15} />
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
 export function RealmDirectory({
   s,
   all,
@@ -286,7 +355,10 @@ export function RealmDirectory({
           <ChevronRight size={15} />
         </button>
       ))}
-      <small>点列名排序，点国号查看详情。驻军仅计城防兵力。</small>
+      <small>
+        点国号查辖城。驻军仅计城防兵力。州府依《新五代史·职方考》周末统计，辽仅收录剧本内
+        16 州。
+      </small>
     </section>
   );
 }
@@ -381,33 +453,13 @@ export function RealmProfile({
             ))
           : "暂无"}
       </div>
-      <h4>辖下城池</h4>
-      <div className="realm-columns realm-head">
-        <span>城池</span>
-        <span>城防</span>
-        <span>驻军</span>
-        <span>人口</span>
-      </div>
-      {cities.map((i) => {
-        const c = s.cities[i];
-        return (
-          <button
-            className="realm-columns realm-row city-link"
-            key={c.id}
-            onClick={() => locate(i)}
-            aria-label={"定位" + c.name}
-          >
-            <span>
-              <MapPin size={15} />
-              {c.name}
-            </span>
-            <span>{c.wall}</span>
-            <span>{fmt(c.guards)}</span>
-            <span>{fmt(c.pop)}</span>
-            <ChevronRight size={15} />
-          </button>
-        );
-      })}
+      {id === 2 && <small>辽仅计剧本内的燕云、营平诸州。</small>}
+      {id === 10 && <small>武平军 · 周行逢所据湖南诸州。</small>}
+      {id === 3 && (
+        <small>泉、漳二州由留从效掌握，剧本按名义归属列入南唐。</small>
+      )}
+      <h4>辖下州府</h4>
+      <CitySearch s={s} locate={locate} ids={cities} />
       <small>
         <Landmark size={14} /> 点击城名可返回地图定位。图中疆界按剧本城池划分。
       </small>

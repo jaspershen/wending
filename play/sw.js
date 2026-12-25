@@ -1,4 +1,4 @@
-const prefix='wending-959-'+self.registration.scope,version=prefix+'0e24980df197'
+const prefix='wending-959-'+self.registration.scope,version=prefix+'689d2c6f4f25'
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon.png","map.webp","zhao.webp","capital.webp","town.webp","relief.webp"])).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(version).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))})

@@ -1,3 +1,5 @@
+import { roads, seats } from "./prefectures.ts";
+export { roads };
 export const factions = [
   "后周",
   "北汉",
@@ -8,6 +10,8 @@ export const factions = [
   "荆南",
   "大宋",
   "赵氏",
+  "南汉",
+  "武平",
 ];
 export const colors = [
   "#21615d",
@@ -19,55 +23,41 @@ export const colors = [
   "#75466b",
   "#9e3323",
   "#09546b",
+  "#98501f",
+  "#317282",
 ];
-const atlas: [string, number, number, number, number, number, boolean?][] = [
-  ["开封", 49, 51, 0, 180000, 8500, true],
-  ["洛阳", 31, 49, 0, 94000, 5100],
-  ["潞州", 34, 29, 0, 52000, 3800],
-  ["太原", 26, 15, 1, 87000, 6100, true],
-  ["辽州", 47, 16, 1, 33000, 2800],
-  ["幽州", 69, 12, 2, 91000, 7200, true],
-  ["大名", 60, 32, 0, 72000, 3600],
-  ["青州", 86, 29, 0, 57000, 3300],
-  ["徐州", 75, 52, 0, 61000, 4100],
-  ["寿州", 60, 70, 0, 40000, 3200],
-  ["金陵", 73, 82, 3, 142000, 6800, true],
-  ["杭州", 90, 71, 5, 103000, 5700, true],
-  ["江陵", 31, 85, 6, 54000, 3400, true],
-  ["襄州", 40, 69, 0, 66000, 3100],
-  ["兴元", 10, 61, 4, 52000, 4700],
+// Preserve the initial balance and coordinates of the original fifteen cities.
+const original = [
+  [49, 51, 180000, 8500],
+  [31, 49, 94000, 5100],
+  [34, 29, 52000, 3800],
+  [26, 15, 87000, 6100],
+  [47, 16, 33000, 2800],
+  [69, 12, 91000, 7200],
+  [60, 32, 72000, 3600],
+  [86, 29, 57000, 3300],
+  [75, 52, 61000, 4100],
+  [60, 70, 40000, 3200],
+  [73, 82, 142000, 6800],
+  [90, 71, 103000, 5700],
+  [31, 85, 54000, 3400],
+  [40, 69, 66000, 3100],
+  [10, 61, 52000, 4700],
 ];
-export const roads = [
-  [0, 1],
-  [0, 6],
-  [0, 8],
-  [0, 13],
-  [0, 9],
-  [1, 2],
-  [1, 13],
-  [1, 14],
-  [2, 3],
-  [2, 4],
-  [2, 6],
-  [3, 4],
-  [4, 6],
-  [4, 5],
-  [5, 6],
-  [5, 7],
-  [6, 7],
-  [6, 8],
-  [7, 8],
-  [8, 9],
-  [8, 10],
-  [8, 11],
-  [9, 10],
-  [9, 13],
-  [10, 11],
-  [10, 12],
-  [12, 13],
-  [12, 14],
-  [13, 14],
-];
+const centers = new Set(
+  "开封 太原 幽州 金陵 杭州 江陵 成都 广州 朗州".split(" "),
+);
+const major = new Set(
+  "京兆 河中 镇州 扬州 秦州 凤翔 洪州 泉州 鄂州 润州 苏州 越州 福州 潭州 桂州 成都 广州 朗州 梓州 渝州 云州".split(
+    " ",
+  ),
+);
+const links = seats.map((_, i) =>
+  roads.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])),
+);
+export function goal(side: number) {
+  return side === 8 ? 12 : seats.filter(([, owner]) => owner === 0).length + 4;
+}
 const names =
   "赵匡胤 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 韩通 李重进 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽 杨业 郭无为 耶律休哥 林仁肇 卢绛 钱俶 孟昶".split(
     " ",
@@ -113,7 +103,7 @@ export type Battle = {
   outcome: string;
   spent: number;
 };
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -129,26 +119,40 @@ export function fresh() {
     trust: 58,
     fear: 28,
     points: 4,
-    truce: [0, 0, 0, 0, 0, 0, 0],
+    truce: factions.map(() => 0),
+    raidOwner: -1,
     nextRaid: 43,
     ambush: -1,
     story: 0,
     event: "",
     ending: "",
     wins: 0,
-    cities: atlas.map(([name, x, y, owner, pop, guards, cap], i) => ({
-      id: name,
-      name,
-      x,
-      y,
-      owner,
-      pop,
-      guards,
-      cap: !!cap,
-      refugees: i === 0 ? 3200 : 600 + i * 100,
-      love: 70 - (i % 5) * 4,
-      wall: cap ? 85 : 52 + (i % 4) * 6,
-    })),
+    cities: seats.map(([name, owner, lon, lat], i) => {
+      const cap = centers.has(name);
+      const seed = Array.from(name).reduce(
+        (n, v) => n * 31 + v.charCodeAt(0),
+        owner,
+      );
+      const [x, y, pop, guards] = original[i] ?? [
+        Math.round(((lon - 100) * 100) / 24),
+        Math.round(((43 - lat) * 100) / 26),
+        (cap ? 95 : major.has(name) ? 50 : 12) + (seed % 24),
+        (cap ? 56 : major.has(name) ? 32 : 11) + (seed % 13),
+      ];
+      return {
+        id: name,
+        name,
+        x,
+        y,
+        owner,
+        pop: original[i] ? pop : pop * 1000,
+        guards: original[i] ? guards : guards * 100,
+        cap,
+        refugees: i === 0 ? 3200 : 600 + (i % 15) * 100,
+        love: 70 - (i % 5) * 4,
+        wall: cap ? 85 : 52 + (i % 4) * 6,
+      };
+    }),
     officers: names.map((name, i) => ({
       id: name,
       name,
@@ -168,11 +172,17 @@ export function fresh() {
 export type Game = ReturnType<typeof fresh>;
 export const army = (s: Game) => s.personal + s.regular;
 export const held = (s: Game) => s.cities.filter((c) => c.owner === s.side);
-export const income = (s: Game) =>
-  held(s).reduce((a, c) => a + Math.floor((c.pop * c.love) / 220000), 0);
+// Only a fraction of the expanded realm's revenue goes to the field army.
+// Small domains retain their full output.
+function supply(s: Game, divisor: number, tax: boolean) {
+  const own = held(s);
+  const gross =
+    own.reduce((a, c) => a + c.pop * (tax ? c.love : 1), 0) / divisor;
+  return Math.floor(gross / (1 + Math.max(0, own.length - 8) * 0.05));
+}
+export const income = (s: Game) => supply(s, 220000, true);
 export const food = (s: Game) =>
-  held(s).reduce((a, c) => a + Math.floor(c.pop / 3200), 0) -
-  Math.ceil(army(s) / 26);
+  supply(s, 3200, false) - Math.ceil(army(s) / 26);
 export const power = (s: Game) =>
   clamp(
     Math.round(
@@ -187,10 +197,13 @@ export function log(s: Game, msg: string) {
   s.log.length = Math.min(90, s.log.length);
 }
 export function near(s: Game, id: number) {
-  return roads.some(
-    (r) =>
-      r.includes(id) && r.some((j) => j !== id && s.cities[j].owner === s.side),
-  );
+  return links[id].some((j) => s.cities[j].owner === s.side);
+}
+function attacker(s: Game, id: number) {
+  if (s.raidOwner >= 0) return s.raidOwner;
+  return links[id]
+    .map((j) => s.cities[j].owner)
+    .find((owner) => owner !== s.side && s.truce[owner] <= s.day);
 }
 export function reason(s: Game, id: number) {
   let c = s.cities[id];
@@ -208,7 +221,7 @@ export function check(s: Game) {
   s.drill = clamp(s.drill, 20);
   if (!held(s).length) s.ending = "山河破碎";
   else if (s.fear >= 100) s.ending = s.side === 0 ? "奉诏解甲" : "众叛亲离";
-  else if (s.path && held(s).length >= 12)
+  else if (s.path && held(s).length >= goal(s.side))
     s.ending =
       s.side === 0 ? "周室中兴" : s.side === 7 ? "黄袍定鼎" : "一方霸主";
   if (s.ending) s.event = "";
@@ -277,6 +290,7 @@ export function advance(s: Game, days: number) {
       border.sort(([a], [b]) => s.cities[a].guards - s.cities[b].guards);
       if (border.length) {
         s.ambush = border[0][0];
+        s.raidOwner = s.cities[border[0][1]].owner;
         s.event = "边关急报";
       }
     }
@@ -411,16 +425,7 @@ export function choose(s: Game, i: number) {
       s.money -= 1800;
       log(s, c.name + "募兵固守，敌军退却。");
     } else {
-      const rival = roads.find(
-        (r) =>
-          r.includes(s.ambush) &&
-          r.some(
-            (j) =>
-              s.cities[j].owner !== s.side &&
-              s.truce[s.cities[j].owner] <= s.day,
-          ),
-      )!;
-      c.owner = s.cities[rival.find((j) => j !== s.ambush)!].owner;
+      c.owner = attacker(s, s.ambush) ?? c.owner;
       s.fear += 12;
       log(s, "放弃" + c.name + "，朝野震动。");
     }
@@ -582,11 +587,7 @@ export function finish(s: Game, result: string) {
     s.trust -= 6;
     o.loyal = clamp(o.loyal - 5);
     if (b.defense) {
-      const enemy = roads
-        .flatMap((r) => (r.includes(b.target) ? r : []))
-        .map((j) => s.cities[j])
-        .find((t) => t.owner !== s.side && s.truce[t.owner] <= s.day);
-      if (enemy) c.owner = enemy.owner;
+      c.owner = attacker(s, b.target) ?? c.owner;
       c.guards = Math.max(1000, sum(b.enemy));
     } else {
       c.guards = Math.max(
@@ -745,12 +746,13 @@ export function valid(obj: unknown): obj is Game {
     s.version !== SAVE_VERSION ||
     ![0, 7, 8].includes(s.side) ||
     s.day < 0 ||
+    (s.raidOwner !== -1 && !factions[s.raidOwner]) ||
     s.points < 0 ||
     s.points > 4 ||
     s.cities.some(
       (c, i) =>
         c.id !== base.cities[i].id ||
-        c.name !== atlas[i][0] ||
+        c.name !== seats[i][0] ||
         !factions[c.owner],
     ) ||
     s.officers.some(

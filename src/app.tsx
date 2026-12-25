@@ -20,6 +20,7 @@ import {
   Plus,
   Minus,
   Focus,
+  Search,
   Save,
   Menu,
   Map as MapIcon,
@@ -34,6 +35,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import {
+  goal,
   fresh,
   advance,
   army,
@@ -65,6 +67,7 @@ import {
 } from "./game.ts";
 import {
   TerritoryMap,
+  CitySearch,
   RealmProfile,
   RealmDirectory,
   districts,
@@ -98,7 +101,7 @@ declare const assets: Record<string, string>;
 const court = (s: Game) => (s.side ? "部下猜忌" : "朝廷猜忌");
 const motto = (s: Game) =>
   s.path
-    ? "坐拥十二城 · " + held(s).length + "/12"
+    ? "问鼎 · " + held(s).length + "/" + goal(s.side)
     : s.day < 10 && s.cities[4].owner !== s.side
       ? "整训禁军，备战辽州"
       : "陈桥将变 · 第 " + (s.day + 1) + " / 181 日";
@@ -166,23 +169,49 @@ function Formation({
     </svg>
   );
 }
-const portrait = [
-  [48, 52],
-  [26, 49],
-  [29, 32],
-  [17, 17],
-  [46, 19],
-  [74, 13],
-  [58, 35],
-  [88, 31],
-  [80, 51],
-  [60, 68],
-  [71, 84],
-  [90, 68],
-  [29, 84],
-  [37, 67],
-  [10, 61],
-];
+const levels = [1, 1.75, 3, 5, 8, 12];
+// Prioritise the selected city, capitals and large settlements. Dots still
+// locate the smaller towns that do not have room for their names at this scale.
+function labels(
+  s: Game,
+  active: number,
+  w: number,
+  h: number,
+  political: boolean,
+  overview: boolean,
+) {
+  const result = new Set<number>();
+  const boxes: number[][] = [];
+  const priority = s.cities
+    .map((_, i) => i)
+    .sort(
+      (a, b) =>
+        Number(s.cities[b].cap) - Number(s.cities[a].cap) ||
+        s.cities[b].pop - s.cities[a].pop,
+    );
+  for (const i of [active, ...priority]) {
+    if (i < 0 || result.has(i)) continue;
+    const c = s.cities[i],
+      x = (districts[i].x * w) / 100,
+      y = (districts[i].y * h) / 100;
+    if (overview && political && i !== active) continue;
+    if (overview && !political && !c.cap && i !== active && c.pop < 70000)
+      continue;
+    const dx = political
+      ? Math.max(23, c.name.length * 8 + 5)
+      : Math.max(31, c.name.length * 8 + 10);
+    const dy = political ? 20 : 38;
+    if (
+      boxes.some(
+        ([u, v, a, b]) => Math.abs(x - u) < dx + a && Math.abs(y - v) < dy + b,
+      )
+    )
+      continue;
+    boxes.push([x, y, dx, dy]);
+    result.add(i);
+  }
+  return result;
+}
 function App({ initial, notice }: { initial: Game; notice: string }) {
   const [s, set] = useState(initial),
     [city, select] = useState(0),
@@ -246,23 +275,46 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     if (ok) say(ok);
     if (close || g.event || g.ending || g.battle) open("");
   }
-  const compact = size[0] <= 600;
-  const locations = political
-    ? districts
-    : s.cities.map(({ x, y }, i) =>
-        compact ? { x: portrait[i][0], y: portrait[i][1] } : { x, y },
-      );
+  const width = Math.max(350, size[0]) * zoom,
+    height = Math.max(440, size[1]) * zoom;
+  const drag = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    moved: boolean;
+  } | null>(null);
+  const locations = districts;
+  const named = labels(
+    s,
+    panel ? city : -1,
+    width,
+    height,
+    political,
+    zoom === 1,
+  );
+  const keepCenter = useRef<[number, number] | null>(null);
+  function changeZoom(next: number) {
+    const el = wrap.current;
+    if (el && (zoom > 1 || !panel))
+      keepCenter.current = [
+        (el.scrollLeft + el.clientWidth / 2) / width,
+        (el.scrollTop + el.clientHeight / 2) / height,
+      ];
+    scale(next);
+  }
+  function locate(i: number) {
+    open("");
+    scale(Math.max(zoom, 5));
+    focus(i);
+  }
   function center(i: number) {
     const el = wrap.current,
       node = board.current;
     if (!el || !node) return;
     const p = locations[i];
     el.scrollTo({
-      left:
-        (p.x * node.offsetWidth) / 100 -
-        (el.clientWidth -
-          (node.parentElement!.clientWidth - node.offsetWidth)) /
-          2,
+      left: (p.x * node.offsetWidth) / 100 - el.clientWidth / 2,
       top: (p.y * node.offsetHeight) / 100 - el.clientHeight / 2,
     });
   }
@@ -331,7 +383,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     return () => observe.disconnect();
   }, []);
   useLayoutEffect(() => {
-    center(city);
+    const p = keepCenter.current,
+      el = wrap.current;
+    if (p && el) {
+      el.scrollTo(
+        p[0] * width - el.clientWidth / 2,
+        p[1] * height - el.clientHeight / 2,
+      );
+      keepCenter.current = null;
+    } else center(city);
   }, [zoom, size, panel, political]);
   useEffect(() => {
     if (!toast) return;
@@ -424,7 +484,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
         : scene;
   const stepText = step === 1 ? "一日" : step === 10 ? "一旬" : "一月";
   const short = (i: number) =>
-    s.cities[i].owner === 8 ? "赵" : factions[s.cities[i].owner].slice(-1);
+    ["周", "汉", "辽", "唐", "蜀", "越", "荆", "宋", "赵", "南", "武"][
+      s.cities[i].owner
+    ];
   const officer = s.officers[leader];
   const atRisk = s.fear >= 75;
   return (
@@ -466,24 +528,42 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           "map " + (political ? "political " : "") + (panel ? "withPanel" : "")
         }
       >
-        <div className="viewport" ref={wrap}>
+        <div
+          className="viewport"
+          ref={wrap}
+          onPointerDown={(e) => {
+            drag.current = null;
+            if (e.pointerType !== "mouse" || e.button !== 0) return;
+            drag.current = {
+              x: e.clientX,
+              y: e.clientY,
+              left: e.currentTarget.scrollLeft,
+              top: e.currentTarget.scrollTop,
+              moved: false,
+            };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d || e.buttons !== 1) return;
+            const dx = e.clientX - d.x,
+              dy = e.clientY - d.y;
+            if (!d.moved && Math.hypot(dx, dy) < 5) return;
+            d.moved = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            e.currentTarget.scrollTo(d.left - dx, d.top - dy);
+          }}
+          onClickCapture={(e) => {
+            if (drag.current?.moved && e.detail) {
+              e.stopPropagation();
+              drag.current = null;
+            }
+          }}
+        >
           <div
             className="board"
             style={{
-              width:
-                Math.max(
-                  size[0],
-                  compact
-                    ? political
-                      ? Math.min(size[1] * 0.75, size[0] * 1.16)
-                      : 345
-                    : 650,
-                ) * zoom,
-              height:
-                Math.max(
-                  size[1],
-                  compact ? 510 : size[1] < 340 ? (political ? 396 : 346) : 460,
-                ) * zoom,
+              width,
+              height,
               backgroundImage: political ? "none" : "url(" + assets.map + ")",
             }}
           >
@@ -492,6 +572,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 <TerritoryMap
                   s={s}
                   relief={assets.relief}
+                  detail={zoom > 1}
+                  pick={focus}
                   all={all}
                   inspect={inspect}
                   selected={panel ? city : -1}
@@ -506,75 +588,78 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     const p = locations[a],
                       q = locations[d],
                       chosen = a === city || d === city;
+                    if (zoom === 1 && !chosen) return null;
                     return (
                       <path
                         key={a + "-" + d}
                         vectorEffect="non-scaling-stroke"
-                        d={
-                          "M" +
-                          p.x * 10 +
-                          "," +
-                          p.y * 10 +
-                          " Q" +
-                          ((p.x + q.x) * 5 + 17) +
-                          "," +
-                          ((p.y + q.y) * 5 - 24) +
-                          " " +
-                          q.x * 10 +
-                          "," +
-                          q.y * 10
-                        }
+                        d={`M${p.x * 10},${p.y * 10} L${q.x * 10},${q.y * 10}`}
                         stroke={chosen ? "#893d17" : "#67472e"}
-                        strokeWidth={chosen ? 2.6 : 1.6}
+                        strokeWidth={chosen ? 2.6 : 1.1}
                         strokeDasharray={chosen ? "7 5" : "4 5"}
                       />
                     );
                   })}
                 </svg>
               )}
-              {s.cities.map((t, i) => (
-                <button
-                  key={i}
-                  aria-label={t.name}
-                  className={
-                    "pin " +
-                    (political ? "place place-" + i + " " : "") +
-                    (t.cap ? "capital " : "") +
-                    (i === city && panel ? "current" : "")
-                  }
-                  onClick={() => {
-                    select(i);
-                    show(true);
-                  }}
-                  style={{
-                    left: locations[i].x + "%",
-                    top: locations[i].y + "%",
-                  }}
-                >
-                  {political ? (
-                    <>
-                      <i
-                        className="city-marker"
-                        style={{ background: inks[t.owner] }}
-                      ></i>
-                      <b style={{ color: inks[t.owner] }}>{t.name}</b>
-                    </>
-                  ) : (
-                    <>
-                      <div className="model">
-                        {image(t.cap ? "capital" : "town")}
-                        <div
-                          className="flag"
+              {s.cities.map((t, i) =>
+                !named.has(i) ? (
+                  <button
+                    className={
+                      "pin dot " +
+                      (t.cap ? "important " : "") +
+                      (zoom === 1 ? "far" : "")
+                    }
+                    key={i}
+                    aria-label={t.name}
+                    style={{
+                      left: locations[i].x + "%",
+                      top: locations[i].y + "%",
+                      color: inks[t.owner],
+                    }}
+                    onClick={() => locate(i)}
+                  />
+                ) : (
+                  <button
+                    key={i}
+                    aria-label={t.name}
+                    className={
+                      "pin " +
+                      (political ? "place " : "") +
+                      (t.cap ? "capital " : "") +
+                      (i === city && panel ? "current" : "")
+                    }
+                    onClick={() => focus(i)}
+                    style={{
+                      left: locations[i].x + "%",
+                      top: locations[i].y + "%",
+                    }}
+                  >
+                    {political ? (
+                      <>
+                        <i
+                          className="city-marker"
                           style={{ background: inks[t.owner] }}
-                        >
-                          {short(i)}
+                        ></i>
+                        <b style={{ color: inks[t.owner] }}>{t.name}</b>
+                      </>
+                    ) : (
+                      <>
+                        <div className="model">
+                          {image(t.cap ? "capital" : "town")}
+                          <div
+                            className="flag"
+                            style={{ background: inks[t.owner] }}
+                          >
+                            {short(i)}
+                          </div>
                         </div>
-                      </div>
-                      <span>{t.name}</span>
-                    </>
-                  )}
-                </button>
-              ))}
+                        <span>{t.name}</span>
+                      </>
+                    )}
+                  </button>
+                ),
+              )}
             </div>
           </div>
         </div>
@@ -599,19 +684,23 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             势力
           </button>
         </div>
-        {political && <small className="map-note">剧本疆域示意</small>}
+        <small className="map-note">
+          {zoom === 1
+            ? "周末州府 · " + s.cities.length + " 城"
+            : zoom + "× · 点城查看"}
+        </small>
         <div className="zoom">
           <button
             aria-label="放大"
-            disabled={zoom >= 1.75}
-            onClick={() => scale(zoom + 0.25)}
+            disabled={zoom === levels.at(-1)}
+            onClick={() => changeZoom(levels[levels.indexOf(zoom) + 1])}
           >
             <Plus />
           </button>
           <button
             aria-label="缩小"
             disabled={zoom <= 1}
-            onClick={() => scale(zoom - 0.25)}
+            onClick={() => changeZoom(levels[levels.indexOf(zoom) - 1])}
           >
             <Minus />
           </button>
@@ -623,6 +712,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             }}
           >
             <Focus />
+          </button>
+          <button className="lookup" onClick={() => open("查找州府")}>
+            <Search />
+            查城
           </button>
         </div>
         {panel && (
@@ -727,7 +820,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
         >
           <article
             key={scene}
-            className={b ? "war" : scene.includes("势力") ? "realm-modal" : ""}
+            className={
+              b
+                ? "war"
+                : scene.includes("势力") || scene === "查找州府"
+                  ? "realm-modal"
+                  : ""
+            }
           >
             {!b && (
               <div className="heading">
@@ -743,6 +842,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               className="content"
               key={scene === "势力详情" ? country : scene}
             >
+              {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
               {scene === "天下势力" && (
                 <RealmDirectory s={s} all={all} inspect={inspect} />
               )}
@@ -752,10 +852,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   info={all.find((r) => r.id === country)!}
                   back={() => open("天下势力")}
                   inspect={inspect}
-                  locate={(i) => {
-                    open("");
-                    focus(i);
-                  }}
+                  locate={locate}
                 />
               )}
               {scene === "局势" && (
@@ -771,13 +868,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : "距陈桥之变还有 " +
                         (180 - s.day) +
                         " 日。军权达到 68 可接受拥立，也可选择忠于后周或拥兵自立。"}
-                    选定道路并领有 12 座城池即获胜。猜忌达到 100
-                    或城池尽失即落败。
+                    忠周或建宋需领有 {goal(0)} 城，自立需领有 {goal(8)}{" "}
+                    城。猜忌达到 100 或城池尽失即落败。
                   </p>
                   <Meter n={power(s)} label="军权" />
                   <Meter n={s.fear} label={court(s)} red />
                   <div className="row">
-                    掌控城池 <b>{our.length} / 15</b>战胜 <b>{s.wins} 场</b>
+                    掌控城池{" "}
+                    <b>
+                      {our.length} / {s.cities.length}
+                    </b>
+                    战胜 <b>{s.wins} 场</b>
                   </div>
                   <button className="wide teal" onClick={() => open("玩法")}>
                     查看玩法
@@ -787,7 +888,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "玩法" && (
                 <>
                   <p>
-                    右上角可切换「山水」和「疆域」。点击国号、彩色领土或「势力」可查各国军情。点城名可定位，圆点代表州城，菱形代表重镇。
+                    右上角可切换「山水」和「疆域」。点击国号、彩色领土或「势力」可查各国军情。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
@@ -807,7 +908,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     石。兵越多耗粮越快，粮尽会逃兵。点顶部资源查每日收支。
                   </p>
                   <p>
-                    ⑤ 推进时间会在要事发生时暂停。第 181 日陈桥抉择后，领有 12
+                    ⑤ 推进时间会在要事发生时暂停。第 181
+                    日陈桥抉择后，忠周或建宋领有 {goal(0)} 城、自立领有{" "}
+                    {goal(8)}{" "}
                     城获胜。猜忌满百或失去全部城池则败。可在「朝堂」缓和猜忌。
                   </p>
                   <button className="wide teal" onClick={() => open("军务")}>
@@ -856,7 +959,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </b>
                   </div>
                   <p>
-                    人口和民心影响赋税，人口决定产粮。每日消耗{" "}
+                    人口和民心影响赋税，人口决定产粮。超过八城后，部分钱粮留在地方。每日消耗{" "}
                     {Math.ceil(army(s) / 26)} 石军粮。
                     {food(s) < 0
                       ? "当前存粮约够 " +
@@ -1129,7 +1232,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.2　{cache}</p>
+                  <p>陈桥风云　V0.3　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

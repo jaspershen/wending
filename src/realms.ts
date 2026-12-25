@@ -12,6 +12,8 @@ export const fills = [
   "#e7a3b2",
   "#e16a55",
   "#7bcdda",
+  "#efa470",
+  "#8ac6dd",
 ];
 export const inks = [
   "#18554d",
@@ -23,6 +25,8 @@ export const inks = [
   "#8b3855",
   "#852019",
   "#14556f",
+  "#8e3b15",
+  "#145372",
 ];
 export function realms(s: Game) {
   return factions

@@ -34,11 +34,92 @@ function fromV1(old: Record<string, unknown>) {
   };
 }
 
+const oldRoads = [
+  [0, 1],
+  [0, 6],
+  [0, 8],
+  [0, 13],
+  [0, 9],
+  [1, 2],
+  [1, 13],
+  [1, 14],
+  [2, 3],
+  [2, 4],
+  [2, 6],
+  [3, 4],
+  [4, 6],
+  [4, 5],
+  [5, 6],
+  [5, 7],
+  [6, 7],
+  [6, 8],
+  [7, 8],
+  [8, 9],
+  [8, 10],
+  [8, 11],
+  [9, 10],
+  [9, 13],
+  [10, 11],
+  [10, 12],
+  [12, 13],
+  [12, 14],
+  [13, 14],
+];
+
+function fromV2(old: Record<string, unknown>) {
+  if (
+    !Array.isArray(old.truce) ||
+    old.truce.length !== 7 ||
+    !Array.isArray(old.cities) ||
+    old.cities.length !== originalCities.length
+  )
+    invalid();
+  const model = fresh();
+  const cities = old.cities;
+  const target =
+    old.event === "边关急报"
+      ? old.ambush
+      : record(old.battle) && old.battle.defense
+        ? old.battle.target
+        : -1;
+  let raidOwner = -1;
+  if (typeof target === "number" && target >= 0) {
+    // The old enemy may no longer be adjacent on the new road network.
+    const idx = originalCities.indexOf(cities[target]?.id);
+    for (const pair of oldRoads) {
+      if (!pair.includes(idx)) continue;
+      const other = pair.find((j) => j !== idx)!;
+      const rival = cities.find(
+        (row) => row?.id === originalCities[other],
+      )?.owner;
+      if (rival !== old.side && old.truce[rival] <= Number(old.day)) {
+        raidOwner = rival;
+        break;
+      }
+    }
+  }
+  const extra = model.cities.filter((c) => !originalCities.includes(c.id));
+  if (old.side === 7) for (const c of extra) if (c.owner === 0) c.owner = 7;
+  const truce = [...old.truce, ...model.truce.slice(7)];
+  if (
+    (old.ambush !== -1 && !cities[Number(old.ambush)]) ||
+    (record(old.battle) && !cities[Number(old.battle.target)])
+  )
+    invalid();
+  return {
+    ...old,
+    version: 3,
+    cities: [...cities, ...extra],
+    truce,
+    raidOwner,
+  };
+}
+
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
   (data: Record<string, unknown>) => Record<string, unknown>
-> = { 1: fromV1 };
+> = { 1: fromV1, 2: fromV2 };
 
 // Stable IDs allow the display order to change without changing battle targets.
 export function alignRoster<T extends { id: string; name: string }>(
@@ -98,7 +179,11 @@ export function migrate(input: unknown): Game {
     if (data.version !== v + 1) invalid();
   }
   const model = fresh();
-  const cities = alignRoster(data.cities, model.cities, originalCities);
+  const cities = alignRoster(
+    data.cities,
+    model.cities,
+    model.cities.map((c) => c.id),
+  );
   const officers = alignRoster(data.officers, model.officers, originalOfficers);
   let battle = data.battle;
   if (battle !== null) {

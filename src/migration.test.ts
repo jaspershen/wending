@@ -39,10 +39,12 @@ for (const name of ["siege", "event", "campaign"]) {
       {
         ...s,
         version: 1,
-        cities: s.cities.map(withoutId),
+        truce: s.truce.slice(0, 7),
+        raidOwner: undefined,
+        cities: s.cities.slice(0, 15).map(withoutId),
         officers: s.officers.map(withoutId),
       },
-      raw,
+      { ...raw, raidOwner: undefined },
     );
     if (name === "siege") {
       assert.equal(s.officers[s.battle!.leader].name, "石守信");
@@ -70,8 +72,8 @@ test("重排名单后，作战与急报仍指向原城池和主将", () => {
   const moved = structuredClone(expected);
   moved.cities.reverse();
   moved.officers.reverse();
-  moved.ambush = 8;
-  moved.battle!.target = 10;
+  moved.ambush = moved.cities.length - 7;
+  moved.battle!.target = moved.cities.length - 5;
   moved.battle!.leader = 28;
   assert.deepEqual(migrate(moved), expected);
 });
@@ -95,10 +97,11 @@ test("拒绝损坏、截断、重复 ID、越界引用及未来格式", () => {
     { ...s, version: SAVE_VERSION + 1 },
     { ...s, version: 0 },
     { ...s, day: undefined },
-    { ...s, battle: { ...s.battle, target: 90 } },
+    { ...s, battle: { ...s.battle, target: s.cities.length } },
     { ...s, cities: s.cities.slice(1) },
     { ...s, officers: [...s.officers, s.officers[0]] },
     { ...s, ambush: -2 },
+    { ...s, cities: s.cities.slice(0, -1) },
     { ...s, officers: [null] },
   ]) {
     assert.throws(() => migrate(value), SaveError);
@@ -142,4 +145,23 @@ test("备用存储升级、进度推进和重复启动都不覆盖旧档", async
   } finally {
     Reflect.deleteProperty(globalThis, "localStorage");
   }
+});
+test("旧边报沿用原来的来敌，原州归属保留，新增州按路线归属", () => {
+  const s = decode(fixture("v1-event"));
+  assert.equal(s.cities[s.ambush].owner, 0);
+  assert.equal(s.raidOwner, 1);
+  choose(s, 2);
+  assert.equal(s.cities[s.ambush].owner, 1);
+  const g = decode(fixture("v1-campaign"));
+  assert.equal(g.cities.find((c) => c.id === "扬州")?.owner, 7);
+  assert.equal(g.ending, "");
+  const v2 = JSON.parse(fixture("v2-siege"));
+  assert.throws(
+    () => migrate({ ...v2, battle: { ...v2.battle, target: 55 } }),
+    SaveError,
+  );
+  assert.throws(
+    () => migrate({ ...v2, cities: v2.cities.slice(1) }),
+    SaveError,
+  );
 });

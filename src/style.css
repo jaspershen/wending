@@ -358,11 +358,7 @@ aside {
   position: absolute;
   inset: 0;
 }
-@media (min-width: 1001px) and (min-height: 621px) {
-  .withPanel .layer {
-    right: calc(var(--sidebar) + 42px);
-  }
-}
+
 .townTitle,
 .actions,
 .row,
@@ -1481,9 +1477,6 @@ input[type="range"] {
   padding: 3px 6px;
 }
 @media (min-width: 1001px) and (min-height: 621px) {
-  .withPanel.political .layer {
-    right: calc(var(--sidebar) + 8px);
-  }
   .political.withPanel .layer:after {
     content: "";
     position: absolute;
@@ -1949,5 +1942,213 @@ input[type="range"] {
   aside {
     gap: 12px;
     padding: 16px;
+  }
+}
+/* 周末州府 */
+.map.withPanel .layer {
+  right: 0;
+}
+.political.withPanel .layer:after {
+  display: none;
+}
+@media (min-width: 1001px) and (min-height: 621px) {
+  .withPanel .viewport {
+    right: calc(var(--sidebar) + 42px);
+  }
+  .political.withPanel {
+    background: #b9d9df;
+  }
+  .withPanel .map-note {
+    right: calc(var(--sidebar) + 55px);
+  }
+}
+.map .pin.dot {
+  min-width: 0;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+}
+.dot:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: currentColor;
+  box-shadow: 0 0 0 1px #ffefccca;
+}
+.political .dot.far {
+  pointer-events: none;
+}
+.map:not(.political) .dot.far {
+  width: 9px;
+  height: 9px;
+}
+.map:not(.political) .dot.far:before {
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 0 1px #fff3da;
+}
+.dot.far:before {
+  width: 3px;
+  height: 3px;
+  opacity: 0.75;
+  box-shadow: none;
+}
+.dot.important:before {
+  width: 9px;
+  height: 9px;
+  opacity: 1;
+  rotate: 45deg;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px #fff0c7;
+}
+.political .place b {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  top: calc(50% + 8px);
+  font-size: 14px;
+}
+.map .realm-label {
+  z-index: 1;
+}
+.map .objective,
+.map .zoom,
+.map aside,
+.map .map-tools {
+  z-index: 3;
+}
+.map .zoom .lookup {
+  width: auto;
+  padding: 0 10px;
+  font-size: 14px;
+  gap: 4px;
+}
+.city-search label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  background: #fff4dc;
+  padding: 7px;
+  z-index: 1;
+  white-space: nowrap;
+}
+.city-search input {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 16px;
+  color: #333;
+  border: 1px solid #ac9365;
+  background: #fffbf1;
+  padding: 8px;
+  border-radius: 4px;
+}
+.city-search .city-link > span:first-child {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0;
+}
+.city-search small {
+  font-size: 11px;
+}
+.city-search .realm-columns {
+  grid-template-columns: 1.45fr 0.85fr 0.95fr 1fr 12px;
+}
+.map:not(.political) .pin:not(.dot) {
+  --w: 46px;
+  min-width: 0;
+}
+.map:not(.political) .pin span {
+  font-size: 13px;
+  padding: 2px 6px;
+}
+.map .realm-label {
+  font-size: clamp(17px, 1.8vw, 28px);
+  text-shadow:
+    0 0 4px #fffbdf,
+    0 0 2px #fffbdf,
+    0 1px 1px white;
+}
+@media (max-width: 600px) {
+  .map .realm-label {
+    font-size: 16px;
+  }
+  .map .map-note {
+    font-size: 10px;
+  }
+  .city-search .realm-row {
+    font-size: 13px;
+  }
+  .map .townTitle h2 {
+    font-size: 16px;
+  }
+  .map .actions button {
+    padding-inline: 5px;
+  }
+}
+
+.viewport {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map .north {
+  top: 9%;
+  left: 8%;
+}
+
+.map .pin:not(.dot) {
+  z-index: 1;
+}
+.map .pin.current {
+  z-index: 2;
+}
+.map .pin.dot:not(.far):hover:before {
+  box-shadow: 0 0 0 3px #ffd568;
+}
+.map .realm-label {
+  font-weight: 800;
+}
+@media (max-width: 600px) {
+  .map .north {
+    top: 12%;
+    left: 9%;
+  }
+  .map .zoom button {
+    height: 35px;
+    min-width: 35px;
+  }
+  .map .map-note {
+    right: 8px;
+  }
+  .map .zoom {
+    flex-wrap: wrap;
+    width: 110px;
+  }
+  .map .zoom .lookup {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid #e7c38455;
+  }
+  .map .zoom button {
+    flex-grow: 1;
+  }
+  .map .bohai {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .map .townTitle h2 {
+    font-size: 14px;
+  }
+  .map .actions button {
+    font-size: 12px;
+  }
+  .map aside {
+    gap: 4px;
+    padding-inline: 6px;
   }
 }
