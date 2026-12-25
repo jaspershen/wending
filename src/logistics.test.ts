@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  post,
   army,
+  battleCounts,
   localArmy,
   totalArmy,
   fieldArmy,
@@ -64,12 +66,15 @@ test("禁军、京师守军和地方驻军分别核算，洛阳调卫州途中�
   days(g, 1);
   assert.equal(g.cities[wei].guards, 4300);
   assert.equal(g.moves.length, 0);
-  assert.equal(transfer(g, -1, 0, 2000), "");
+  assert.ok(transfer(g, -1, 0, 2000));
+  assert.equal(transfer(g, -1, 1, 2000), "");
   assert.equal(g.personal, 2200);
-  days(g, 1);
-  assert.equal(g.cities[0].guards, 10500);
-  assert.equal(transfer(g, 0, -1, 2000), "");
-  days(g, 1);
+  days(g, 2);
+  assert.equal(g.cities[0].guards, 8500);
+  assert.equal(g.cities[1].imperial, 2000);
+  assert.equal(transfer(g, post(1), -1, 2000), "");
+  days(g, 2);
+  assert.equal(g.cities[1].imperial, 0);
   assert.equal(army(g), 32200);
   assert.equal(totalArmy(g), 270600);
 });
@@ -140,6 +145,7 @@ test("前线转援携带全部余部与主副将，抵达后归入友军，撤�
   days(s, Math.max(b.arrival, s.moves[0].arrival) - s.day);
   assert.deepEqual(b.support, [1, 2]);
   assert.equal(b.start, 6500 + left);
+  const imperial = battleCounts(s, b)[1];
   const survivors = sum(b.ours),
     before = totalArmy(s);
   assert.equal(redirect(s, run, 1, false), "");
@@ -149,7 +155,9 @@ test("前线转援携带全部余部与主副将，抵达后归入友军，撤�
   days(s, 2);
   for (const i of [1, 2, 3, 4]) assert.ok(!available(s, i));
   days(s, 1);
-  assert.equal(s.cities[1].guards, 5100 + survivors);
+  assert.ok(imperial > 0);
+  assert.equal(s.cities[1].imperial, imperial);
+  assert.equal(s.cities[1].guards, 5100 + survivors - imperial);
   assert.equal(totalArmy(s), before);
   for (const i of [1, 2, 3, 4]) assert.ok(available(s, i));
 });

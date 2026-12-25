@@ -1,4 +1,4 @@
-import { factions, army, roads, type Game } from "./game.ts";
+import { factions, army, posted, roads, type Game } from "./game.ts";
 
 // Terracotta, jade, ochre and indigo: each map wash has a darker ink for
 // labels, small markers and the corresponding faction seal.
@@ -62,7 +62,7 @@ export function realms(s: Game) {
           relation,
           population: total("pop"),
           guards: total("guards"),
-          mobile: mine ? army(s) : null,
+          mobile: mine ? army(s) + posted(s) : null,
           refugees: total("refugees"),
           defense: Math.round(total("wall") / cities.length),
           love: Math.round(total("love") / cities.length),

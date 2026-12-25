@@ -105,11 +105,17 @@ export type Battle = {
   outcome: string;
   spent: number;
 };
-// Negative values are capital muster options. On the road both imperial
+// -1 through -3 select capital troops. Lower IDs select provincial imperial posts. On the road both imperial
 // formations retain their exact personal count in the V5 unit ledger.
 export const PERSONAL = -2;
 export const JOINT = -3;
 export const CENTRAL = -1;
+// Keep city IDs for garrisons and order destinations. A post is a distinct
+// muster source at the same position. Only source IDs use this encoding.
+export const post = (city: number) => -4 - city;
+export const postCity = (source: number) => -4 - source;
+export const isPost = (source: number) => source < JOINT;
+export const isGuard = (source: number) => source === CENTRAL || isPost(source);
 type Unit = { source: number; count: number; personal: number };
 export type Contingent = { source: number; count: number };
 type Route = { origin: number; arrival: number };
@@ -144,7 +150,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -156,6 +162,8 @@ export function fresh() {
     grain: 36000,
     personal: 2200,
     regular: 30000,
+    guardLimit: 50000,
+    autoGuard: false,
     drill: 65,
     glory: 52,
     trust: 58,
@@ -195,6 +203,7 @@ export function fresh() {
         y,
         owner,
         pop: original[i] ? pop : pop * 1000,
+        imperial: 0,
         guards: original[i] ? guards : guards * 100,
         cap,
         refugees: i === 0 ? 3200 : 600 + (i % 15) * 100,
@@ -225,22 +234,31 @@ export const capital = (s: Game) =>
     ? 0
     : s.cities.findIndex((c) => c.owner === s.side);
 export const station = (s: Game, source: number) =>
-  source < 0 ? capital(s) : source;
+  isPost(source) ? postCity(source) : source < 0 ? capital(s) : source;
 export const strength = (s: Game, source: number) =>
-  source === PERSONAL
-    ? s.personal
-    : source === CENTRAL
-      ? s.regular
-      : source === JOINT
-        ? army(s)
-        : s.cities[source]?.owner === s.side
-          ? s.cities[source].guards
-          : 0;
+  isPost(source)
+    ? s.cities[postCity(source)]?.owner === s.side
+      ? s.cities[postCity(source)].imperial
+      : 0
+    : source === PERSONAL
+      ? s.personal
+      : source === CENTRAL
+        ? s.regular
+        : source === JOINT
+          ? army(s)
+          : s.cities[source]?.owner === s.side
+            ? s.cities[source].guards
+            : 0;
 export const campName = (s: Game, i: number) =>
-  i < 0
-    ? (s.cities[capital(s)]?.name ?? "行营") +
-      (i === PERSONAL ? "亲军" : i === CENTRAL ? "禁军" : "合兵")
-    : s.cities[i].name + "驻军";
+  isPost(i)
+    ? s.cities[postCity(i)].name + "禁军"
+    : i < 0
+      ? (s.cities[capital(s)]?.name ?? "行营") +
+        (i === PERSONAL ? "亲军" : i === CENTRAL ? "禁军" : "合兵")
+      : s.cities[i].name + "驻军";
+export const posted = (s: Game) => s.cities.reduce((n, c) => n + c.imperial, 0);
+export const cityDefense = (s: Game, id: number) =>
+  s.cities[id].guards + s.cities[id].imperial;
 export const localArmy = (s: Game) => held(s).reduce((n, c) => n + c.guards, 0);
 export const moveCount = (m: Move) => sum(m.units.map((u) => u.count));
 const active = (s: Game) =>
@@ -256,7 +274,8 @@ const expedition = (b: Front) => [
 export const fieldArmy = (s: Game) =>
   active(s).reduce((n, b) => n + sum(b.ours) + pendingCount(b), 0) +
   sum(s.moves.map(moveCount));
-export const totalArmy = (s: Game) => army(s) + localArmy(s) + fieldArmy(s);
+export const totalArmy = (s: Game) =>
+  army(s) + posted(s) + localArmy(s) + fieldArmy(s);
 export const held = (s: Game) => s.cities.filter((c) => c.owner === s.side);
 // Rates in 贯 per 10,000 soldiers per day. Power is relative to a garrison.
 export const corps = [
@@ -266,10 +285,10 @@ export const corps = [
 ] as const;
 function addUnit(counts: number[], u: Unit) {
   counts[0] += u.personal;
-  counts[u.source === CENTRAL ? 1 : 2] += u.count - u.personal;
+  counts[isGuard(u.source) ? 1 : 2] += u.count - u.personal;
 }
 export function rolls(s: Game) {
-  const home = [s.personal, s.regular, localArmy(s)],
+  const home = [s.personal, s.regular + posted(s), localArmy(s)],
     away = [0, 0, 0];
   for (const f of active(s)) for (const u of expedition(f)) addUnit(away, u);
   for (const m of s.moves) for (const u of m.units) addUnit(away, u);
@@ -279,6 +298,70 @@ export function rolls(s: Game) {
     away: away[i],
     total: n + away[i],
   }));
+}
+// Local soldiers already ordered into the capital reserve have first claim
+// on vacancies. Imperial troops on the road are already counted by rolls().
+export function guardSlots(s: Game, limit = s.guardLimit) {
+  const total = rolls(s)[1].total;
+  const reserved = sum(
+    s.moves
+      .filter((m) => m.target === CENTRAL && m.kind !== "回营")
+      .map((m) =>
+        sum(m.units.filter((u) => u.source >= 0).map((u) => u.count)),
+      ),
+  );
+  return { total, reserved, room: Math.max(0, limit - total - reserved) };
+}
+export function configureGuard(s: Game, limit: number, auto: boolean) {
+  if (
+    !Number.isSafeInteger(limit) ||
+    limit < 0 ||
+    limit > 999999999 ||
+    typeof auto !== "boolean"
+  )
+    return "请输入 0 至 999,999,999 的整数";
+  s.guardLimit = limit;
+  s.autoGuard = auto;
+  log(
+    s,
+    "禁军编制 " +
+      fmt(limit) +
+      " 人，自动补员已" +
+      (auto ? "开启" : "关闭") +
+      "。",
+  );
+  return "";
+}
+const guardCost = (n: number) => Math.ceil((n * corps[1].cost) / corps[1].levy);
+export function guardDraft(s: Game, limit = s.guardLimit) {
+  const { room } = guardSlots(s, limit);
+  const city = s.cities[capital(s)];
+  const count = Math.min(room, corps[1].levy),
+    cost = guardCost(count);
+  const reason = !room
+    ? "暂无空额"
+    : s.arrears
+      ? "尚有欠饷"
+      : !s.grain
+        ? "军粮耗尽"
+        : !city || city.pop < 5000
+          ? "京师人口不足五千"
+          : s.money < cost
+            ? "府库不足"
+            : "";
+  return { count, cost, reason };
+}
+function replenish(s: Game) {
+  const { count, cost, reason } = guardDraft(s);
+  if (!count) return;
+  if (reason) {
+    log(s, "禁军本旬暂停补员，" + reason + "。");
+    return;
+  }
+  s.cities[capital(s)].pop -= count;
+  s.money -= cost;
+  s.regular += count;
+  log(s, "禁军自动补员 " + fmt(count) + " 人入京，耗钱 " + fmt(cost) + " 贯。");
 }
 export function payroll(s: Game, additional = 0, tier = 2) {
   return Math.ceil(
@@ -315,8 +398,15 @@ export function musterCounts(s: Game, source: number, n: number) {
   return [p, source < 0 ? n - p : 0, source < 0 ? 0 : n];
 }
 export function battleCounts(s: Game, b: Battle) {
-  if (!isFront(b))
-    return musterCounts(s, b.garrison ? b.target : JOINT, sum(b.ours));
+  if (b.garrison) {
+    const n = sum(b.ours),
+      guard = Math.round(
+        (n * s.cities[b.target].imperial) /
+          Math.max(1, cityDefense(s, b.target)),
+      );
+    return [0, guard, n - guard];
+  }
+  if (!isFront(b)) return musterCounts(s, JOINT, sum(b.ours));
   const counts = [0, 0, 0];
   for (const u of remnants(b)) addUnit(counts, u);
   return counts;
@@ -347,7 +437,8 @@ function supply(s: Game, divisor: number, tax: boolean) {
 }
 export const income = (s: Game) => supply(s, 220000, true);
 // Garrison subsistence is local. Only the reserve and mobilised troops draw from the treasury.
-export const rations = (s: Game) => Math.ceil((army(s) + fieldArmy(s)) / 96);
+export const rations = (s: Game) =>
+  Math.ceil((army(s) + posted(s) + fieldArmy(s)) / 96);
 export const food = (s: Game) => supply(s, 3200, false) - rations(s);
 export const power = (s: Game) =>
   clamp(
@@ -381,7 +472,7 @@ export function reason(s: Game, id: number) {
     return "已有军队出征，可在军务中增援";
   if (!near(s, id)) return "需先占领相邻城池";
   if (s.truce[c.owner] > s.day) return "停战期内";
-  if (army(s) + localArmy(s) < 1000) return "各营合计不足一千人";
+  if (army(s) + posted(s) + localArmy(s) < 1000) return "各营合计不足一千人";
   if (s.grain < 1200) return "粮草不足";
   return "";
 }
@@ -390,6 +481,16 @@ export function check(s: Game) {
   s.fear = clamp(s.fear);
   s.glory = clamp(s.glory);
   s.drill = clamp(s.drill, 20);
+  // If a post falls, return its survivors to the current capital. Also
+  // merge a provincial post when that city becomes the new capital.
+  const seat = capital(s);
+  s.cities.forEach((c, i) => {
+    if (c.imperial && (c.owner !== s.side || i === seat)) {
+      log(s, c.name + "驻防禁军 " + fmt(c.imperial) + " 人归入京师。");
+      s.regular += c.imperial;
+      c.imperial = 0;
+    }
+  });
   const owners = new Set(s.cities.map((c) => c.owner));
   s.wars.forEach((war, i) => {
     if (war && (!owners.has(i) || i === s.side)) s.wars[i] = false;
@@ -454,6 +555,7 @@ export function advance(s: Game, days: number) {
         }
       });
     }
+    if (s.autoGuard && s.day % 10 === 0) replenish(s);
     march(s);
     if (s.day % 30 === 0) {
       s.fear -= 2;
@@ -490,7 +592,7 @@ export function advance(s: Game, days: number) {
         ([a, u], [b, v]) =>
           Number(s.wars[s.cities[v].owner]) -
             Number(s.wars[s.cities[u].owner]) ||
-          s.cities[a].guards - s.cities[b].guards,
+          cityDefense(s, a) - cityDefense(s, b),
       );
       if (border.length) {
         s.ambush = border[0][0];
@@ -556,9 +658,21 @@ export function plan(s: Game, order: Order) {
     ][k];
   }
   eligible.sort((a, b) => priority(b) - priority(a));
+  const imperial = k === 3 && tier === 1;
+  const room = imperial ? guardSlots(s).room : Infinity;
+  // A final short levy is allowed only to fill the last vacancies.
+  const budget = imperial
+    ? Math.min(
+        Math.ceil(room / group.levy),
+        guardCost(room) <= s.money
+          ? Infinity
+          : Math.floor(s.money / group.cost),
+      )
+    : Infinity;
   const max = Math.min(
+    budget,
     k === 4 ? 1 : eligible.length,
-    money < 0 ? Math.floor(s.money / -money) : Infinity,
+    !imperial && money < 0 ? Math.floor(s.money / -money) : Infinity,
     grain < 0 ? Math.floor(s.grain / -grain) : Infinity,
     eligible.length,
   );
@@ -569,7 +683,8 @@ export function plan(s: Game, order: Order) {
   const n = ids.length;
   const gain =
     k === 0 ? sum(ids.map((i) => Math.min(s.cities[i].refugees, 1200))) : 0;
-  const recruits = k === 3 ? n * group.levy : k === 5 ? n * 500 : 0;
+  const recruits =
+    k === 3 ? Math.min(room, n * group.levy) : k === 5 ? n * 500 : 0;
   const fear = k === 2 ? 4 * n : k === 3 ? 3 * Math.ceil(n / 5) : 0;
   const drill = k === 3 ? -4 * Math.ceil(n / 5) : k === 4 ? 9 : 0;
   const glory = k === 0 ? 3 * Math.ceil(n / 5) : 0;
@@ -597,6 +712,7 @@ export function plan(s: Game, order: Order) {
       "训练和军心已满",
       "人丁不足",
     ][k];
+  else if (!room) error = "禁军已满编，可在军务 → 调防调整上限";
   else if (!n) error = "钱粮不足";
   else if (!single && s.fear + fear >= 100)
     error = "猜忌将升至一百，请减少城数或先上表";
@@ -605,7 +721,7 @@ export function plan(s: Game, order: Order) {
     eligible: eligible.length,
     possible: possible.length,
     max,
-    money: money * n,
+    money: imperial ? -guardCost(recruits) : money * n,
     grain: grain * n,
     gain,
     recruits,
@@ -626,6 +742,7 @@ export function enact(s: Game, order: Order) {
   s.fear += p.fear;
   s.glory += p.glory;
   if (k === 4) s.trust += 3;
+  let remaining = p.recruits;
   for (const id of p.ids) {
     const c = s.cities[id];
     if (k === 0) {
@@ -637,7 +754,8 @@ export function enact(s: Game, order: Order) {
     if (k === 1) c.love += 2;
     if (k === 2) c.love -= 12;
     if (k === 3) {
-      const n = corps[tier].levy;
+      const n = Math.min(remaining, corps[tier].levy);
+      remaining -= n;
       c.pop -= n;
       if (tier === 0) s.personal += n;
       else if (tier === 1) s.regular += n;
@@ -737,7 +855,7 @@ export function choose(s: Game, i: number) {
   if (event === "边关急报") {
     if ((i === 0 || i === 3) && defender(s) < 0) return "没有空闲将领";
     if (i === 0 && army(s) < 1000) return "京师兵力不足一千";
-    if (i === 3 && s.cities[s.ambush].guards < 1000) return "驻军不足一千";
+    if (i === 3 && cityDefense(s, s.ambush) < 1000) return "驻军不足一千";
     if (i === 1 && s.money < 1800) return "府库钱财不足";
   }
   if (event === "陈桥驿变") {
@@ -753,14 +871,22 @@ export function choose(s: Game, i: number) {
         if (c.owner === 0 && (i === 1 || [0, 1, 13].includes(j)))
           c.owner = s.side;
       });
-      s.regular = Math.floor(s.regular * (i === 1 ? follow / 100 : 0.35));
+      const ratio = i === 1 ? follow / 100 : 0.35;
+      const keep = Math.floor((s.regular + posted(s)) * ratio);
+      for (const c of s.cities) c.imperial = Math.floor(c.imperial * ratio);
+      s.regular = keep - posted(s);
       s.officers.forEach((o) => {
         if (o.loyal < 60) o.hired = false;
       });
       s.fear = 20;
     } else {
       s.fear = 0;
-      s.regular += 2500;
+      const admitted = Math.min(2500, guardSlots(s).room);
+      s.regular += admitted;
+      if (admitted < 2500) {
+        s.cities[capital(s)].guards += 2500 - admitted;
+        log(s, "禁军额满，余 " + fmt(2500 - admitted) + " 人编入京师驻军。");
+      }
       s.glory += 12;
     }
     log(
@@ -774,7 +900,7 @@ export function choose(s: Game, i: number) {
         s,
         s.ambush,
         defender(s),
-        i === 0 ? army(s) : c.guards,
+        i === 0 ? army(s) : cityDefense(s, s.ambush),
         0,
         true,
         -1,
@@ -846,7 +972,7 @@ export const events: Record<string, string[]> = {
   ],
   陈桥驿变: [
     "陈桥驿外鼓声大作。诸将捧来黄袍，帐外火光映红半边天。你要把这支军队带往何处？",
-    "护送幼主，效忠后周｜禁军 +2,500，猜忌清零",
+    "护送幼主，效忠后周｜增兵 2,500，优先补禁军，猜忌清零",
     "接受拥立，建立大宋｜需军权 68，禁军按军权比例归附",
     "拥兵自立｜仅保有开封、洛阳、襄州中所辖诸城与 35% 禁军",
   ],
@@ -855,7 +981,7 @@ export const events: Record<string, string[]> = {
     "京师解围｜亲军与禁军合兵，至少一千人",
     "增募守军｜花费 1,800 贯解围",
     "弃城保兵｜失去该城，猜忌 +12",
-    "驻军迎战｜由本城驻军防守，至少一千人",
+    "驻军迎战｜本城驻军与外驻禁军合守，至少一千人",
   ],
 };
 export const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -883,6 +1009,7 @@ export function musterPlan(
       !Number.isSafeInteger(source) ||
       seen.has(source) ||
       (source < 0 &&
+        !isPost(source) &&
         (seen.has(JOINT) ||
           (source === JOINT && (seen.has(PERSONAL) || seen.has(CENTRAL)))))
     ) {
@@ -967,7 +1094,23 @@ export function start(
   const rows = Array.isArray(contingent)
     ? contingent
     : [{ source, count: contingent }];
-  const { total: count, error, routes } = musterPlan(s, id, rows);
+  const localDefense = defense && source === id && !Array.isArray(contingent);
+  if (localDefense && contingent !== cityDefense(s, id))
+    return "请调本城全军迎敌";
+  const {
+    total: count,
+    error,
+    routes,
+  } = musterPlan(
+    s,
+    id,
+    localDefense
+      ? [
+          { source: id, count: s.cities[id].guards },
+          { source: post(id), count: s.cities[id].imperial },
+        ].filter((r) => r.count)
+      : rows,
+  );
   if (error) return error;
   if (!available(s, leader) || (mode === 3 && leader === 0))
     return "请选择空闲的领军将领";
@@ -1090,8 +1233,11 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
   b.outcome = result;
   const front = isFront(b) ? b : null;
   if (front) release(s, front);
-  else if (b.garrison) c.guards = sum(b.ours);
-  else losses(s, b.start - sum(b.ours));
+  else if (b.garrison) {
+    const [, guards, local] = battleCounts(s, b);
+    c.imperial = guards;
+    c.guards = local;
+  } else losses(s, b.start - sum(b.ours));
   if (win) {
     s.wins++;
     s.glory += 8;
@@ -1380,9 +1526,14 @@ export const isAid = (m: Move) => m.kind === "增援" || m.kind === "转援";
 function draw(s: Game, source: number, count: number): Unit {
   const [personal, regular, local] = musterCounts(s, source, count);
   s.personal -= personal;
-  s.regular -= regular;
+  if (isPost(source)) s.cities[postCity(source)].imperial -= regular;
+  else s.regular -= regular;
   if (local) s.cities[source].guards -= local;
-  return { source: source < 0 ? CENTRAL : source, count, personal };
+  return {
+    source: source === PERSONAL || source === JOINT ? CENTRAL : source,
+    count,
+    personal,
+  };
 }
 // Apportion only losses incurred since the last reinforcement. Rounding the
 // cumulative share keeps even a mixed force's last soldier accounted for.
@@ -1404,16 +1555,40 @@ export function remnants(b: Front): Unit[] {
     })
     .filter((u) => u.count > 0);
 }
+function homeTarget(s: Game, u: Unit) {
+  const id = station(s, u.source);
+  return u.source === CENTRAL || s.cities[id]?.owner !== s.side ? CENTRAL : id;
+}
 function credit(s: Game, target: number, u: Unit) {
-  if (target !== CENTRAL && s.cities[target].owner === s.side)
-    s.cities[target].guards += u.count;
-  else {
+  const imperial = isGuard(u.source) ? u.count - u.personal : 0;
+  const city = s.cities[target];
+  if (city && city.owner === s.side) {
+    if (target === capital(s)) s.regular += imperial;
+    else city.imperial += imperial;
+    // The existing rule for personal troops reassigned locally is unchanged.
+    city.guards += u.count - imperial;
+  } else {
     s.personal += u.personal;
-    s.regular += u.count - u.personal;
+    s.regular += imperial;
+    if (u.source >= 0) {
+      // Only a deliberate transfer/withdrawal to the imperial reserve converts
+      // a garrison. Guards returning after loss of their city remain local.
+      const seat = s.cities[capital(s)];
+      const admit =
+        target === CENTRAL && seat
+          ? Math.min(u.count, Math.max(0, s.guardLimit - rolls(s)[1].total))
+          : 0;
+      s.regular += admit;
+      if (seat && admit < u.count) {
+        seat.guards += u.count - admit;
+        log(s, fmt(u.count - admit) + " 人归入京师驻军。");
+      }
+    }
   }
 }
 function returnUnits(s: Game, units: Unit[]) {
-  for (const u of units) credit(s, u.source, u);
+  for (const u of units)
+    credit(s, isPost(u.source) ? postCity(u.source) : u.source, u);
 }
 function send(
   s: Game,
@@ -1443,7 +1618,13 @@ export function moveLabel(s: Game, m: Move) {
     ? s.cities[m.target].name
     : m.target === CENTRAL && m.units.some((u) => u.personal > 0)
       ? (s.cities[capital(s)]?.name ?? "京师") + "大营"
-      : campName(s, m.target);
+      : m.target >= 0 &&
+          m.units.some((u) => isGuard(u.source) && u.count > u.personal)
+        ? s.cities[m.target].name +
+          (m.units.every((u) => isGuard(u.source) && !u.personal)
+            ? "禁军"
+            : "各营")
+        : campName(s, m.target);
   return (
     (officers ? officers + " " : "") +
     fmt(moveCount(m)) +
@@ -1469,6 +1650,7 @@ export function transfer(
   if (
     s.battle ||
     source === target ||
+    (isGuard(source) && station(s, source) === station(s, target)) ||
     source === JOINT ||
     (source === PERSONAL && target === CENTRAL) ||
     (target !== CENTRAL && s.cities[target]?.owner !== s.side)
@@ -1476,6 +1658,8 @@ export function transfer(
     return "请选择不同的己方驻地";
   if (!Number.isSafeInteger(count) || count < 1 || count > strength(s, source))
     return "可调兵力不足";
+  if (target === CENTRAL && source >= 0 && count > guardSlots(s).room)
+    return "禁军空额不足，请先调整编制上限";
   const unit = draw(s, source, count);
 
   send(s, "调防", station(s, source), target, [unit], []);
@@ -1507,7 +1691,8 @@ export function reinforce(
   return "";
 }
 function columnPositions(s: Game, b: Front | Move) {
-  if (!b.routes.length) return [position(s, b)];
+  if (!b.routes.length)
+    return [position(s, { ...b, target: station(s, b.target) })];
   return b.routes.map((r) =>
     position(s, { ...r, departed: b.departed, target: station(s, b.target) }),
   );
@@ -1532,10 +1717,11 @@ export function redirectPlan(s: Game, b: Front, dest: number) {
 function divert(s: Game, m: Move) {
   // An interrupted mixed relief force returns by original camp. The commander
   // stays occupied with the last column rather than being assigned multiple times.
-  const positions = m.kind === "休整" ? [m.target] : columnPositions(s, m);
+  const positions =
+    m.kind === "休整" ? [station(s, m.target)] : columnPositions(s, m);
   const columns = m.units.map((u, i) => {
     const origin = positions[i] ?? positions[0];
-    const target = s.cities[u.source]?.owner === s.side ? u.source : CENTRAL;
+    const target = homeTarget(s, u);
     return {
       origin,
       target,
@@ -1580,8 +1766,7 @@ function release(s: Game, b: Front) {
   if (b.pending.length) {
     const msg = "后军 " + fmt(pendingCount(b)) + " 人未参战，分路折返。";
     for (const w of b.pending) {
-      const target =
-        s.cities[w.unit.source]?.owner === s.side ? w.unit.source : CENTRAL;
+      const target = homeTarget(s, w.unit);
       send(s, "回营", wavePosition(s, b, w), target, [w.unit], []);
     }
     b.pending = [];
@@ -1632,7 +1817,9 @@ export function redirect(s: Game, target: number, dest: number, aid: boolean) {
     s,
     describe(s, b) +
       "奉令" +
-      (aid ? "转援" + s.cities[dest].name : "撤往" + campName(s, dest)) +
+      (aid
+        ? "转援" + s.cities[dest].name
+        : "撤往" + s.cities[station(s, dest)].name) +
       "，余 " +
       fmt(sum(b.ours) + pendingCount(b)) +
       " 人。",
@@ -1711,12 +1898,19 @@ function moveColumns(s: Game) {
       report(s, moveLabel(s, m) + "，三日后可调。");
       continue;
     } else {
-      for (const u of m.units) credit(s, m.target, u);
+      // Settle guards first so a mixed column never double-counts them
+      // against the cap when the garrison component joins the reserve.
+      s.moves.splice(s.moves.indexOf(m), 1);
+      for (const u of m.units) if (u.source < 0) credit(s, m.target, u);
+      for (const u of m.units)
+        if (u.source >= 0)
+          credit(s, m.kind === "回营" ? u.source : m.target, u);
       report(
         s,
         moveLabel(s, m) +
           (m.kind === "休整" ? "完毕，可再出征。" : "，已抵达。"),
       );
+      continue;
     }
     s.moves.splice(s.moves.indexOf(m), 1);
   }
@@ -1852,6 +2046,13 @@ export function valid(obj: unknown): obj is Game {
     s.arrears < 0 ||
     s.personal < 0 ||
     s.regular < 0 ||
+    s.guardLimit < 0 ||
+    s.guardLimit > 999999999 ||
+    s.cities.some(
+      (c, i) =>
+        c.imperial < 0 ||
+        (c.imperial > 0 && (c.owner !== s.side || i === capital(s))),
+    ) ||
     s.story < 0 ||
     s.story > 3 ||
     s.side < 0 ||
@@ -1894,7 +2095,11 @@ export function valid(obj: unknown): obj is Game {
           u.count > 0 &&
           u.personal >= 0 &&
           u.personal <= u.count &&
-          (u.source === CENTRAL || (!!s.cities[u.source] && u.personal === 0)),
+          (u.source === CENTRAL ||
+            ((isPost(u.source)
+              ? !!s.cities[postCity(u.source)]
+              : !!s.cities[u.source]) &&
+              u.personal === 0)),
       )
     );
   }

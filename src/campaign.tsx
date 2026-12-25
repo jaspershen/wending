@@ -3,6 +3,14 @@ import { useState } from "react";
 import { Flag, MapPin, Swords, ScrollText, ChevronRight } from "lucide-react";
 import {
   PERSONAL,
+  post,
+  posted,
+  isGuard,
+  isPost,
+  guardSlots,
+  configureGuard,
+  guardDraft,
+  rolls,
   JOINT,
   timings,
   type Timing,
@@ -23,7 +31,6 @@ import {
   station,
   strength,
   campName,
-  localArmy,
   totalArmy,
   transfer,
   reinforce,
@@ -128,12 +135,16 @@ function camps(s: Game) {
     ...s.cities.flatMap((c, i) => (c.owner === s.side ? [i] : [])),
   ];
 }
+function posts(s: Game) {
+  return s.cities.flatMap((c, i) => (c.imperial > 0 ? [post(i)] : []));
+}
 function muster(s: Game, city: number, min: number) {
-  const local = camps(s)
-    .filter((i) => i >= 0 && strength(s, i) >= min)
+  const local = [...posts(s), ...camps(s)]
+    .filter((i) => i !== CENTRAL && strength(s, i) >= min)
     .sort(
       (a, b) =>
-        travel(a, city) - travel(b, city) || strength(s, b) - strength(s, a),
+        travel(station(s, a), city) - travel(station(s, b), city) ||
+        strength(s, b) - strength(s, a),
     );
   return [CENTRAL, PERSONAL, ...local].filter((i) => strength(s, i) >= min);
 }
@@ -141,16 +152,20 @@ function CampOptions({
   s,
   ids,
   city,
+  guardDest = false,
 }: {
   s: Game;
   ids: number[];
   city?: number;
+  guardDest?: boolean;
 }) {
   return (
     <>
       {ids.map((i) => (
         <option key={i} value={i}>
-          {campName(s, i)} · {fmt(strength(s, i))}
+          {guardDest && i >= 0
+            ? s.cities[i].name + "禁军 · " + fmt(s.cities[i].imperial)
+            : campName(s, i) + " · " + fmt(strength(s, i))}
           {city !== undefined ? " · " + travel(station(s, i), city) + "日" : ""}
         </option>
       ))}
@@ -207,33 +222,172 @@ function Columns({ s, rows }: { s: Game; rows: Game["moves"] }) {
     </>
   );
 }
+function GuardPolicy({ s, update }: Props) {
+  const [input, setLimit] = useState(String(s.guardLimit)),
+    [auto, toggle] = useState(s.autoGuard);
+  const cap = Number(input),
+    ok = /^\d+$/.test(input) && cap <= 999999999;
+  const { total, room, reserved } = guardSlots(s, ok ? cap : s.guardLimit);
+  const draft = guardDraft(s, ok ? cap : s.guardLimit);
+  const away = total - s.regular - posted(s);
+  return (
+    <section className="guard-policy">
+      <div className="guard-heading">
+        <strong>禁军编制</strong>
+        <span>
+          {fmt(total)} / {fmt(s.guardLimit)} 人
+        </span>
+      </div>
+      <div className="guard-fill">
+        <i
+          style={{
+            width:
+              (s.guardLimit
+                ? Math.min(100, (100 * total) / s.guardLimit)
+                : total
+                  ? 100
+                  : 0) + "%",
+          }}
+        />
+      </div>
+      <div className="guard-breakdown">
+        <span>
+          京师<b>{fmt(s.regular)}</b>
+        </span>
+        <span>
+          外驻<b>{fmt(posted(s))}</b>
+        </span>
+        <span>
+          出动<b>{fmt(away)}</b>
+        </span>
+      </div>
+      {posts(s).length > 0 && (
+        <div className="post-list">
+          {posts(s).map((id) => (
+            <span key={id}>
+              {campName(s, id)} {fmt(strength(s, id))}
+            </span>
+          ))}
+        </div>
+      )}
+      <details>
+        <summary>
+          设置编制上限 · 自动补员{s.autoGuard ? "已开启" : "已关闭"}
+        </summary>
+        <div className="guard-edit">
+          <div className="field-action">
+            <label htmlFor="guard-limit">编制上限</label>
+            <input
+              id="guard-limit"
+              value={input}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={999999999}
+              onChange={(e) => setLimit(e.target.value)}
+            />
+            人
+          </div>
+          <small>
+            {!ok
+              ? "请输入 0 至 999,999,999 的整数"
+              : total + reserved > cap
+                ? "调低上限只暂停补员，现有兵力不裁减。"
+                : "可补 " +
+                  fmt(room) +
+                  " 人" +
+                  (reserved
+                    ? "，另为调入驻军预留 " + fmt(reserved) + " 人"
+                    : "") +
+                  "。"}
+          </small>
+          <label className="guard-check">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => toggle(e.target.checked)}
+            />
+            自动补员
+          </label>
+          <small>
+            每旬从京师补入至多 800 人，满额花费 900
+            贯。按实际人数扣钱和人口，不耗政令。欠饷、断粮、钱财不足或京师人口不足
+            5,000 时暂停。
+          </small>
+          {auto && ok && (
+            <div className="guard-forecast">
+              {10 - (s.day % 10)} 日后按当时空额结算。
+              {draft.reason
+                ? "当前" + draft.reason + "。"
+                : "预计补 " +
+                  fmt(draft.count) +
+                  " 人，耗 " +
+                  fmt(draft.cost) +
+                  " 贯。"}
+            </div>
+          )}
+          <button
+            className="wide teal"
+            disabled={!ok || (s.guardLimit === cap && auto === s.autoGuard)}
+            onClick={() =>
+              update((g) => configureGuard(g, cap, auto), "禁军编制已保存")
+            }
+          >
+            保存编制
+          </button>
+        </div>
+      </details>
+      {s.autoGuard && (
+        <small>
+          下次结算 · {date(s.day + 10 - (s.day % 10))} ·{" "}
+          {guardDraft(s).reason || "每旬至多 800 人"}
+        </small>
+      )}
+    </section>
+  );
+}
 function Logistics({ s, update, city }: Props & { city: number }) {
   const ids = camps(s);
   const local = s.cities[city].owner === s.side ? city : CENTRAL;
-  const [src, change] = useState(local > 0 ? local : CENTRAL);
+  const [chosen, change] = useState(local > 0 ? local : CENTRAL);
+  const sources = [CENTRAL, PERSONAL, ...posts(s), ...ids.slice(1)];
+  const src = sources.includes(chosen) ? chosen : CENTRAL;
   const [dest, move] = useState(local > 0 ? CENTRAL : 1);
-  const [amount, set] = useState("1000");
+  const [amount, set] = useState(() =>
+    String(Math.min(1000, strength(s, src))),
+  );
   const [filter, search] = useState("");
-  const destinations = ids.filter(
-    (i) => i !== src && !(i === CENTRAL && src === PERSONAL),
+  const destinations = ids.filter((i) =>
+    isGuard(src)
+      ? station(s, i) !== station(s, src) && (i === CENTRAL || i !== capital(s))
+      : i !== src && !(i === CENTRAL && src === PERSONAL),
   );
   const to = destinations.includes(dest) ? dest : destinations[0];
   const n = Number(amount),
     max = strength(s, src),
     ok = Number.isSafeInteger(n) && n >= 1 && n <= max;
-  const choices = ids
+  const converting = to === CENTRAL && src >= 0;
+  const full = converting && n > guardSlots(s).room;
+  const targetName =
+    to !== undefined && isGuard(src) && to >= 0
+      ? campName(s, post(to))
+      : to !== undefined
+        ? campName(s, to)
+        : "";
+  const choices = [...ids, ...posts(s)]
     .filter((i) => campName(s, i).includes(filter.trim()))
     .sort((a, b) => strength(s, b) - strength(s, a));
   return (
     <>
       <MusterRoll s={s} />
+      <GuardPolicy s={s} update={update} />
       <section className="station logistics">
         <b>
           {s.cities[capital(s)].name}留守 · 亲军 {fmt(s.personal)}　禁军{" "}
           {fmt(s.regular)}
         </b>
         <small>
-          调防抵达后按新军种计饷。亲军调往地方会改编为驻军，降低军权。
+          禁军调往各州保留军种和待遇，可从驻地出征。亲军调往地方仍改编为驻军。
         </small>
         <div>
           调出
@@ -245,7 +399,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
               if (+e.target.value === to) move(src);
             }}
           >
-            <CampOptions s={s} ids={[CENTRAL, PERSONAL, ...ids.slice(1)]} />
+            <CampOptions s={s} ids={sources} />
           </select>
         </div>
         <div>
@@ -255,7 +409,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
             value={to}
             onChange={(e) => move(+e.target.value)}
           >
-            <CampOptions s={s} ids={destinations} />
+            <CampOptions s={s} ids={destinations} guardDest={isGuard(src)} />
           </select>
         </div>
         <div>
@@ -272,15 +426,29 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           <button onClick={() => set(String(Math.floor(max / 2)))}>半数</button>
           <button onClick={() => set(String(max))}>全部</button>
         </div>
-        <Route s={s} from={station(s, src)} to={station(s, to)} />
+        {to !== undefined && (
+          <Route s={s} from={station(s, src)} to={station(s, to)} />
+        )}
         <small>
-          {ok
-            ? "原营留守 " + fmt(max - n) + " 人 · 到达后编入" + campName(s, to)
-            : "请输入 1 至 " + fmt(max) + " 人"}
+          {to === undefined
+            ? "暂无其他可驻防城池"
+            : full
+              ? "禁军仅余 " +
+                fmt(guardSlots(s).room) +
+                " 个空额，请调整上限或人数"
+              : ok
+                ? "原营留守 " +
+                  fmt(max - n) +
+                  " 人 · " +
+                  (isGuard(src) ? "抵达后仍为" : "抵达后编入") +
+                  targetName
+                : max
+                  ? "请输入 1 至 " + fmt(max) + " 人"
+                  : "该营暂无可调兵力"}
         </small>
         <button
           className="wide teal"
-          disabled={!ok}
+          disabled={!ok || full || to === undefined}
           onClick={() =>
             (src !== PERSONAL ||
               confirm(
@@ -318,22 +486,30 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           </span>
           <button
             onClick={(e) => {
-              if (i === to) move(src);
+              if (i === to) move(isPost(src) ? CENTRAL : src);
               change(i);
-              e.currentTarget.closest(".content")?.scrollTo(0, 0);
+              e.currentTarget
+                .closest(".content")
+                ?.querySelector(".logistics")
+                ?.scrollIntoView({ block: "start" });
             }}
           >
             调出
           </button>
-          <button
-            onClick={(e) => {
-              if (i === src || (src === PERSONAL && i === CENTRAL)) change(to);
-              move(i);
-              e.currentTarget.closest(".content")?.scrollTo(0, 0);
-            }}
-          >
-            调入
-          </button>
+          {!isPost(i) && (
+            <button
+              disabled={!destinations.includes(i)}
+              onClick={(e) => {
+                move(i);
+                e.currentTarget
+                  .closest(".content")
+                  ?.querySelector(".logistics")
+                  ?.scrollIntoView({ block: "start" });
+              }}
+            >
+              {isGuard(src) && i >= 0 ? "驻此" : "调入"}
+            </button>
+          )}
         </div>
       ))}
       {!choices.length && <p>未找到己方军营。</p>}
@@ -824,8 +1000,8 @@ function Orders({ s, b, update }: Props & { b: Front }) {
               全军 {fmt(sum(b.ours) + pendingCount(b))} 人脱离{c.name}战场，
               {tab === 1
                 ? to === CENTRAL
-                  ? "休整三日，亲军归原营，其余编入禁军。"
-                  : "休整三日，全军改编为地方驻军。"
+                  ? "休整三日，亲军与禁军归营，地方兵按空额补禁军，余留京师驻军。"
+                  : "休整三日，禁军留驻并保留编制，其余编入当地驻军。"
                 : "随原将领赶往新战场，抵达后会师。"}
             </small>
             <button
@@ -1091,6 +1267,7 @@ export function Command({
         Number(!!reason(s, a)) - Number(!!reason(s, b)) ||
         s.cities[a].guards - s.cities[b].guards,
     );
+  const [personal, regular, local] = rolls(s);
   const opponents = factions.filter((_, i) => s.wars[i]);
   return (
     <section className="command">
@@ -1103,18 +1280,18 @@ export function Command({
         </div>
         <div>
           <span>
-            亲军 <b>{fmt(s.personal)}</b>
+            亲军 <b>{fmt(personal.total)}</b>
           </span>
           <span>
-            禁军 <b>{fmt(s.regular)}</b>
+            禁军 <b>{fmt(regular.total)}</b>
           </span>
           <span>
-            驻军 <b>{fmt(localArmy(s))}</b>
+            驻军 <b>{fmt(local.total)}</b>
           </span>
         </div>
         <div>
           <small>
-            在外 {fmt(fieldArmy(s))} · 训练 {s.drill} · 军心 {s.trust} · 粮{" "}
+            其中出动 {fmt(fieldArmy(s))} · 训练 {s.drill} · 军心 {s.trust} · 粮{" "}
             {fmt(s.grain)}
           </small>
         </div>

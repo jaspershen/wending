@@ -62,6 +62,9 @@ import {
   rations,
   leaders,
   localArmy,
+  rolls,
+  posted,
+  cityDefense,
   capital,
   totalArmy,
   canContinue,
@@ -824,8 +827,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   [UsersRound, "人口", c.pop],
                   [
                     Shield,
-                    own && city === capital(s) ? "总兵力" : "驻军",
-                    c.guards + (own && city === capital(s) ? army(s) : 0),
+                    own && (city === capital(s) || c.imperial)
+                      ? "总兵力"
+                      : "驻军",
+                    cityDefense(s, city) +
+                      (own && city === capital(s) ? army(s) : 0),
                   ],
                   [Castle, "城防", c.wall],
                   [UserRound, "流民", c.refugees],
@@ -838,6 +844,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </div>
               ))}
             </div>
+            {own && c.imperial > 0 && (
+              <small>
+                外驻禁军 {fmt(c.imperial)} · 地方驻军 {fmt(c.guards)}
+              </small>
+            )}
             <Meter label="民心" n={c.love} />
             <div className="actions">
               {own ? (
@@ -1004,7 +1015,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     点顶部「兵力」或「军务 →
-                    调防」查看全国兵力。亲军与中央禁军分列，常驻开封，另有各州驻军。调防可在各营间调兵。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
+                    调防」查看全国兵力。禁军可分驻各城，保持原战力和军饷，出征后归原驻地。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从京师补至多
+                    800
+                    人，在途、在战和外驻禁军都占编制。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
                   </p>
                   <p>
                     军报抵达会暂停推进。进「军务 →
@@ -1097,8 +1110,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : ""}
                   </p>
                   <div className="row">
-                    京师留守 {fmt(army(s))}　驻军 {fmt(localArmy(s))}　在外{" "}
-                    {fmt(fieldArmy(s))}
+                    京师留守 {fmt(army(s))}　外驻禁军 {fmt(posted(s))}　驻军{" "}
+                    {fmt(localArmy(s))}　出动 {fmt(fieldArmy(s))}
                   </div>
                   <p>
                     政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
@@ -1197,8 +1210,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </div>
                   <Position s={s} city={city} update={update} />
                   <div className="row">
-                    亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}　在外{" "}
-                    {fmt(fieldArmy(s))}
+                    亲军 {fmt(rolls(s)[0].total)}　禁军 {fmt(rolls(s)[1].total)}
+                    　全军出动 {fmt(fieldArmy(s))}
                   </div>
                   <Meter label="声望" n={s.glory} />
                   <Meter label="军心" n={s.trust} />
@@ -1223,7 +1236,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.8　{cache}</p>
+                  <p>陈桥风云　V0.9　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1318,7 +1331,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         "军 " +
                         fmt(Math.min(9200, 3400 + s.day * 8)) +
                         " 人来袭！本城驻军 " +
-                        fmt(s.cities[s.ambush].guards) +
+                        fmt(cityDefense(s, s.ambush)) +
                         "，京师合兵 " +
                         fmt(army(s)) +
                         " 人，府库余 " +
@@ -1337,7 +1350,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       disabled={
                         (s.event === "边关急报" &&
                           (((i === 0 || i === 3) && defender(s) < 0) ||
-                            (i === 3 && s.cities[s.ambush].guards < 1000) ||
+                            (i === 3 && cityDefense(s, s.ambush) < 1000) ||
                             (i === 0 && army(s) < 1000) ||
                             (i === 1 && s.money < 1800))) ||
                         (s.event === "河朔流民" && !i && s.grain < 2000) ||

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { seats } from "./prefectures.ts";
 import { geo } from "./geography.ts";
-import { factions, fmt, fieldArmy, type Game } from "./game.ts";
+import { factions, fmt, rolls, fieldArmy, type Game } from "./game.ts";
 import { fills, inks, type Realm } from "./realms.ts";
 
 export const districts = geo.cities.map(([x, y]) => ({
@@ -431,8 +431,8 @@ export function RealmProfile({
         <div className="mobile-army">
           <b>全国兵力 {fmt(guards + mobile + fieldArmy(s))}</b>
           <small>
-            亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}　在外{" "}
-            {fmt(fieldArmy(s))}
+            亲军 {fmt(rolls(s)[0].total)}　禁军 {fmt(rolls(s)[1].total)}
+            　全军出动 {fmt(fieldArmy(s))}
           </small>
         </div>
       )}

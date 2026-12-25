@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   capital,
+  guardSlots,
   clamp,
   corps,
   enact,
@@ -38,7 +39,7 @@ export function MusterRoll({ s }: { s: Game }) {
           <tr>
             <th>军种</th>
             <th>总兵力</th>
-            <th>在外</th>
+            <th>出动</th>
             <th>战力</th>
             <th>日饷</th>
           </tr>
@@ -60,7 +61,7 @@ export function MusterRoll({ s }: { s: Game }) {
           })}
         </tbody>
       </table>
-      <small>日饷按每万人计，总兵力含在外部队。军饷全军合计后向上取整。</small>
+      <small>出动含行军、作战及休整，已计入总兵力。外驻禁军仍属中央禁军。日饷按每万人计。</small>
       {s.arrears > 0 && (
         <strong className="caution">
           欠饷 {fmt(s.arrears)} 贯，从次日起优先补发。
@@ -189,6 +190,12 @@ export function Administration({ s, city, startLocal, focus, update }: Props) {
             "。日饷按每万人计。"
           : (training ? "" : "每城") + policies[kind][1] + "。"}
       </small>
+      {kind === 3 && tier === 1 && (
+        <small>
+          全国禁军 {fmt(guardSlots(s).total)} / {fmt(s.guardLimit)} · 可补{" "}
+          {fmt(guardSlots(s).room)} 人。最后一城按空额征兵计费。
+        </small>
+      )}
       {!training &&
         (local ? (
           <div className="field-action">

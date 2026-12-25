@@ -2890,3 +2890,88 @@ input[type="range"] {
   text-wrap: balance;
   line-height: 1.5;
 }
+
+/* 禁军分驻与编制 */
+.guard-policy,
+.guard-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.guard-policy {
+  padding: 12px;
+  color: #214339;
+  border: 1px solid #a68a56;
+  background: linear-gradient(130deg, #fdf6e0, #f4e7c8);
+  border-radius: 5px;
+  font-size: 14px;
+}
+.guard-heading,
+.guard-breakdown,
+.guard-check,
+.post-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.guard-heading,
+.guard-breakdown {
+  justify-content: space-between;
+}
+.guard-heading strong {
+  font-size: 17px;
+}
+.guard-fill {
+  height: 5px;
+  background: #dac69c;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.guard-fill i {
+  height: 100%;
+  display: block;
+  background: #226256;
+}
+.guard-breakdown span {
+  display: grid;
+  gap: 3px;
+  color: #705630;
+  font-size: 13px;
+}
+.guard-breakdown b {
+  font-size: 16px;
+  color: #143b39;
+}
+.post-list span,
+.guard-forecast {
+  background: #2d625516;
+  padding: 5px 7px;
+  border-radius: 3px;
+}
+.guard-policy summary {
+  cursor: pointer;
+  color: #803118;
+  font-weight: 600;
+  border-top: 1px solid #a68a5670;
+  padding: 12px 0 3px;
+}
+.guard-policy small {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.guard-edit {
+  padding-top: 10px;
+}
+.guard-check {
+  min-height: 38px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+}
+.guard-check input {
+  width: 21px;
+  height: 21px;
+  accent-color: #194e46;
+  margin: 0 4px 0 0;
+}

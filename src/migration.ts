@@ -1,4 +1,13 @@
-import { factions, fresh, valid, SAVE_VERSION, type Game } from "./game.ts";
+import {
+  post,
+  postCity,
+  isPost,
+  factions,
+  fresh,
+  valid,
+  SAVE_VERSION,
+  type Game,
+} from "./game.ts";
 
 // These are the immutable keys present in the original release. Never derive
 // them from the current atlas: a truncated save must not look like a new city.
@@ -216,6 +225,21 @@ function fromV7(old: Record<string, unknown>) {
   };
 }
 
+// V8 never recorded which settled garrison soldiers once belonged to the
+// imperial guard. Only columns still on the road retain that information.
+function fromV8(old: Record<string, unknown>) {
+  if (!Array.isArray(old.cities)) invalid();
+  return {
+    ...old,
+    version: 9,
+    guardLimit: 50000,
+    autoGuard: false,
+    cities: old.cities.map((c) => {
+      if (!record(c)) invalid();
+      return { ...c, imperial: 0 };
+    }),
+  };
+}
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
@@ -228,6 +252,7 @@ const migrations: Record<
   5: fromV5,
   6: fromV6,
   7: fromV7,
+  8: fromV8,
 };
 
 // Stable IDs allow the display order to change without changing battle targets.
@@ -299,7 +324,13 @@ export function migrate(input: unknown): Game {
     if (!Array.isArray(rows)) invalid();
     return rows.map((u) => {
       if (!record(u)) invalid();
-      return { ...u, source: camp(u.source) };
+      return {
+        ...u,
+        source:
+          typeof u.source === "number" && isPost(u.source)
+            ? post(cities.index(postCity(u.source)))
+            : camp(u.source),
+      };
     });
   }
   function routes(rows: unknown) {

@@ -34,8 +34,10 @@ for (const name of ["siege", "event", "campaign"]) {
     const copy = structuredClone(raw);
     const s = migrate(raw);
     assert.deepEqual(raw, copy);
-    const withoutId = ({ id, ...other }: any) => other;
+    const withoutId = ({ id, imperial, ...other }: any) => other;
     const {
+      guardLimit,
+      autoGuard,
       arrears,
       moves,
       fronts,
