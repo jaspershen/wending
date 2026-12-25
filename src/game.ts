@@ -113,9 +113,10 @@ export type Battle = {
   outcome: string;
   spent: number;
 };
+export const SAVE_VERSION = 2;
 export function fresh() {
   return {
-    version: 1,
+    version: SAVE_VERSION,
     day: 0,
     side: 0,
     path: "",
@@ -136,6 +137,7 @@ export function fresh() {
     ending: "",
     wins: 0,
     cities: atlas.map(([name, x, y, owner, pop, guards, cap], i) => ({
+      id: name,
       name,
       x,
       y,
@@ -148,6 +150,7 @@ export function fresh() {
       wall: cap ? 85 : 52 + (i % 4) * 6,
     })),
     officers: names.map((name, i) => ({
+      id: name,
       name,
       skill: [96, 90, 88, 80, 70, 91][i] || 72 + ((i * 7) % 21),
       style: i % 5,
@@ -739,12 +742,24 @@ export function valid(obj: unknown): obj is Game {
   const { battle, log, ...base } = fresh();
   if (
     !matches(base, s) ||
-    s.version !== 1 ||
+    s.version !== SAVE_VERSION ||
     ![0, 7, 8].includes(s.side) ||
     s.day < 0 ||
     s.points < 0 ||
     s.points > 4 ||
-    s.cities.some((c, i) => c.name !== atlas[i][0] || !factions[c.owner]) ||
+    s.cities.some(
+      (c, i) =>
+        c.id !== base.cities[i].id ||
+        c.name !== atlas[i][0] ||
+        !factions[c.owner],
+    ) ||
+    s.officers.some(
+      (o, i) =>
+        o.id !== base.officers[i].id ||
+        o.name !== base.officers[i].name ||
+        !styles[o.style],
+    ) ||
+    (s.ambush !== -1 && !s.cities[s.ambush]) ||
     !Array.isArray(s.log) ||
     !s.log.every((x) => typeof x === "string") ||
     (s.event && !Object.hasOwn(events, s.event)) ||
@@ -775,7 +790,10 @@ export function valid(obj: unknown): obj is Game {
     [0, 1].includes(s.battle.phase) &&
     s.battle.start >= 1000 &&
     s.battle.foes > 0 &&
-    s.battle.order.every((k) => k >= 0 && k < orders.length) &&
+    [...s.battle.order, ...s.battle.auto].every(
+      (k) => k >= 0 && k < orders.length,
+    ) &&
+    [...s.battle.ours, ...s.battle.enemy].every((n) => n >= 0) &&
     Array.isArray(s.battle.notes) &&
     s.battle.notes.every((x) => typeof x === "string") &&
     !!s.cities[s.battle.target] &&

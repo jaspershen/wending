@@ -1,4 +1,5 @@
-import { valid, type Game } from "./game.ts";
+import { decode, SaveError } from "./migration.ts";
+import { valid, SAVE_VERSION, type Game } from "./game.ts";
 let connection: Promise<IDBDatabase> | null = null;
 function connect() {
   if (!connection)
@@ -11,8 +12,37 @@ function connect() {
     });
   return connection;
 }
-export async function save(s: Game, key = "auto") {
-  const json = JSON.stringify(s);
+export type Slot = "auto" | "manual";
+function keyFor(slot: Slot, version: number) {
+  return version === 1 ? slot : slot + ":v" + version;
+}
+async function raw(key: string): Promise<string | null> {
+  let fallback: string | null = null;
+  try {
+    fallback = localStorage.getItem("wd959-" + key);
+  } catch (e) {
+    if (typeof indexedDB === "undefined") throw e;
+  }
+  if (fallback !== null || typeof indexedDB === "undefined") return fallback;
+  const db = await connect();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction("records").objectStore("records").get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Old versions retain their own immutable slots. A tab still running the
+// previous build cannot overwrite a newer campaign when it saves.
+export async function latest(slot: Slot, from = SAVE_VERSION) {
+  for (let v = from; v > 0; v--) {
+    const json = await raw(keyFor(slot, v));
+    if (json !== null) return { json, version: v };
+  }
+  return null;
+}
+async function write(key: string, json: string) {
+  const fallback = "wd959-" + key;
   try {
     const db = await connect();
     await new Promise<void>((resolve, reject) => {
@@ -22,28 +52,28 @@ export async function save(s: Game, key = "auto") {
       tx.objectStore("records").put(json, key);
     });
   } catch {
-    localStorage.setItem("wd959-" + key, json);
+    localStorage.setItem(fallback, json);
     return;
   }
   try {
-    localStorage.removeItem("wd959-" + key);
+    localStorage.removeItem(fallback);
   } catch {}
 }
-export async function read(key = "auto"): Promise<Game | null> {
-  let json;
-  try {
-    json = localStorage.getItem("wd959-" + key);
-  } catch {}
-  if (!json) {
-    const db = await connect();
-    json = await new Promise<string>((resolve, reject) => {
-      const r = db.transaction("records").objectStore("records").get(key);
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-    });
-  }
-  if (!json) return null;
-  const s = JSON.parse(json);
-  if (!valid(s)) throw new Error("invalid");
-  return s;
+
+let pending = Promise.resolve();
+export async function save(s: Game, slot: Slot = "auto") {
+  if (!valid(s)) throw new SaveError("状态异常，未写入存档");
+  const json = JSON.stringify(s);
+  const task = pending.then(() => write(keyFor(slot, SAVE_VERSION), json));
+  pending = task.catch(() => {});
+  return task;
+}
+export async function read(slot: Slot = "auto") {
+  await pending;
+  const data = await latest(slot);
+  if (!data) return null;
+  const game = decode(data.json);
+  const upgraded = data.version < SAVE_VERSION;
+  if (upgraded) await save(game, slot);
+  return { game, upgraded };
 }

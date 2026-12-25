@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prebuild": "tsc && npm test",
     "build": "node build.mjs",
     "test": "node --experimental-strip-types --test src/*.test.ts"
   },

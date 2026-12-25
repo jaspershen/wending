@@ -56,12 +56,32 @@ import {
   modes,
   orders,
   styles,
-  valid,
+  SAVE_VERSION,
   sum,
   clamp,
   type Game,
 } from "./game.ts";
-import { save, read } from "./store.ts";
+import { save, read, latest, type Slot } from "./store.ts";
+import { decode, SaveError } from "./migration.ts";
+function message(e: unknown) {
+  return e instanceof SaveError
+    ? e.message
+    : "暂时无法读写存档，请检查设备存储空间";
+}
+function exportRaw(json: string, label: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([json], { type: "application/json" }),
+  );
+  link.download = "陈桥风云-" + label + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+async function parseFile(file: File) {
+  if (file.size > 1000000) throw new SaveError("存档文件过大");
+  return decode(await file.text());
+}
+
 const image = (name: string) => (
   <img draggable={false} src={assets[name]} alt="" />
 );
@@ -154,11 +174,11 @@ const portrait = [
   [37, 67],
   [10, 61],
 ];
-function App({ initial, error }: { initial: Game; error: boolean }) {
+function App({ initial, notice }: { initial: Game; notice: string }) {
   const [s, set] = useState(initial),
     [city, select] = useState(0),
     [view, open] = useState(""),
-    [toast, tell] = useState(error ? "自动存档不可用，请及时导出进度" : "");
+    [toast, tell] = useState(notice);
   const [zoom, scale] = useState(1),
     [step, days] = useState(10),
     [leader, appoint] = useState(0),
@@ -169,13 +189,7 @@ function App({ initial, error }: { initial: Game; error: boolean }) {
     [roster, filter] = useState(true),
     [panel, show] = useState(true);
   const [size, resize] = useState([0, 0]);
-  const [cache, cached] = useState(
-    location.protocol === "file:"
-      ? "单文件离线版"
-      : "serviceWorker" in navigator
-        ? "正在准备离线资源…"
-        : "当前环境无法离线缓存",
-  );
+  const [cache, cached] = useState("正在准备离线资源…");
   const wrap = useRef<HTMLDivElement>(null),
     board = useRef<HTMLDivElement>(null),
     timer = useRef<number>(0);
@@ -250,17 +264,35 @@ function App({ initial, error }: { initial: Game; error: boolean }) {
     focus(0);
     say("已载入 " + date(g.day));
   }
-  const failed = () => say("存档不可用，请从菜单导出备份");
+  const failed = (e: unknown) => say(message(e));
+  const [writeFailed, setWriteFailed] = useState(false);
+  const [archives, setArchives] = useState<
+    { slot: Slot; json: string; version: number }[]
+  >([]);
+  const [manualError, manualWarning] = useState("");
   useEffect(() => {
-    if (!error || s !== initial) save(s).catch(failed);
+    read("manual").catch((e) => manualWarning(message(e)));
+    Promise.all(
+      (["auto", "manual"] as const).map(async (slot) => {
+        const backup = await latest(slot, SAVE_VERSION - 1);
+        return backup ? [{ slot, ...backup }] : [];
+      }),
+    )
+      .then((items) => setArchives(items.flat()))
+      .catch(failed);
+  }, []);
+
+  useEffect(() => {
+    if (s !== initial)
+      save(s)
+        .then(() => setWriteFailed(false))
+        .catch((e) => {
+          setWriteFailed(true);
+          failed(e);
+        });
   }, [s]);
   useEffect(() => {
-    if ("serviceWorker" in navigator && location.protocol !== "file:")
-      navigator.serviceWorker
-        .register("./sw.js", { updateViaCache: "none" })
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => cached("离线缓存就绪"))
-        .catch(() => cached("离线缓存失败，请联网刷新"));
+    offlineStatus.then(cached);
     const observe = new ResizeObserver(() => {
       if (wrap.current)
         resize([wrap.current.clientWidth, wrap.current.clientHeight]);
@@ -312,22 +344,32 @@ function App({ initial, error }: { initial: Game; error: boolean }) {
   async function upload(file?: File) {
     if (!file) return;
     try {
-      if (file.size > 1000000) throw Error();
-      const g = JSON.parse(await file.text());
-      if (!valid(g)) throw Error();
+      const g = await parseFile(file);
       if (confirm("导入 " + date(g.day) + " 的存档并替换当前进度？")) load(g);
-    } catch {
-      say("无法读取，请使用本游戏导出的有效存档");
+    } catch (e) {
+      failed(e);
     }
   }
   function download() {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(s)], { type: "application/json" }),
-    );
-    link.download = "陈桥风云-" + date(s.day) + ".json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    exportRaw(JSON.stringify(s), date(s.day));
+  }
+  async function saveManual() {
+    try {
+      if (manualError) {
+        const original = await latest("manual");
+        if (!original) throw new SaveError("未能读取原手动档，请重新打开游戏");
+        exportRaw(original.json, "未能载入的手动档");
+        if (
+          !confirm("原手动存档无法读取。请确认已导出备份，是否用当前进度替换？")
+        )
+          return;
+      }
+      await save(s, "manual");
+      manualWarning("");
+      say("已手动保存");
+    } catch (e) {
+      failed(e);
+    }
   }
   const metrics = [
     [Coins, "钱财", s.money],
@@ -974,25 +1016,19 @@ function App({ initial, error }: { initial: Game; error: boolean }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.1　{cache}</p>
+                  <p>陈桥风云　V0.1.1　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
-                  <button
-                    className="choice"
-                    onClick={() =>
-                      save(s, "manual")
-                        .then(() => say("已手动保存"))
-                        .catch(failed)
-                    }
-                  >
+                  <button className="choice" onClick={saveManual}>
                     <Save /> 手动保存
                   </button>
                   <button
                     className="choice"
                     onClick={() =>
                       read("manual")
-                        .then((g) => {
+                        .then((record) => {
+                          const g = record?.game;
                           if (!g) say("尚无手动存档");
                           else if (
                             confirm(
@@ -1008,6 +1044,27 @@ function App({ initial, error }: { initial: Game; error: boolean }) {
                   >
                     <RotateCcw /> 读取手动存档
                   </button>
+                  {manualError && (
+                    <p role="alert">手动档受保护 · {manualError}</p>
+                  )}
+                  {archives.map(({ slot, json, version }) => (
+                    <button
+                      key={slot}
+                      className="choice"
+                      onClick={() =>
+                        exportRaw(
+                          json,
+                          "升级前" +
+                            (slot === "auto" ? "自动" : "手动") +
+                            "档-v" +
+                            version,
+                        )
+                      }
+                    >
+                      <Download /> 导出升级前{slot === "auto" ? "自动" : "手动"}
+                      档
+                    </button>
+                  ))}
                   <button className="choice" onClick={download}>
                     <Download /> 导出存档
                   </button>
@@ -1336,6 +1393,11 @@ function App({ initial, error }: { initial: Game; error: boolean }) {
           </article>
         </div>
       )}
+      {writeFailed && !toast && (
+        <div className="toast" role="alert">
+          自动保存失败，请导出进度
+        </div>
+      )}
       {toast && (
         <div className="toast" role="status">
           {toast}
@@ -1344,16 +1406,130 @@ function App({ initial, error }: { initial: Game; error: boolean }) {
     </main>
   );
 }
-async function boot() {
-  let initial = fresh(),
-    error = false;
-  try {
-    initial = (await read()) || initial;
-  } catch {
-    error = true;
+
+// Never start a writable new game after a failed load. Keep the exact original
+// available to the player, even if the current build cannot parse it.
+function Recovery({ error }: { error: unknown }) {
+  const [warning, warn] = useState(message(error));
+  const [original, setOriginal] = useState<string | null>(null);
+  const [choices, setChoices] = useState<{ label: string; game: Game }[]>([]);
+  useEffect(() => {
+    async function inspect() {
+      const auto = await latest("auto");
+      setOriginal(auto?.json ?? null);
+      for (const [label, slot, from] of [
+        ["手动存档", "manual", SAVE_VERSION],
+        ["升级前自动档", "auto", SAVE_VERSION - 1],
+        ["升级前手动档", "manual", SAVE_VERSION - 1],
+      ] as const) {
+        const prev = await latest(slot, from);
+        if (prev) {
+          try {
+            const game = decode(prev.json);
+            setChoices((arr) => [...arr, { label, game }]);
+          } catch {}
+        }
+      }
+    }
+    inspect().catch((e) => warn(message(e)));
+  }, []);
+  async function replace(game: Game) {
+    if (original === null) {
+      warn("无法读取原档，请重新打开后再试");
+      return;
+    }
+    if (
+      !confirm(
+        "请先导出原档备份。确认替换自动档并载入 " +
+          date(game.day) +
+          " 的进度？",
+      )
+    )
+      return;
+    try {
+      await save(game);
+      root.render(<App initial={game} notice="已载入进度" />);
+    } catch (e) {
+      warn(message(e));
+    }
   }
-  createRoot(document.getElementById("root")!).render(
-    <App initial={initial} error={error} />,
+  return (
+    <main>
+      <div className="overlay">
+        <article>
+          <div className="content">
+            <h3>自动存档未能载入</h3>
+            <p role="alert">{warning}。原档已保留，游戏已暂停写入。</p>
+            <button className="choice" onClick={() => location.reload()}>
+              重新加载
+            </button>
+            {original !== null && (
+              <>
+                <button
+                  className="choice"
+                  onClick={() => exportRaw(original, "原始自动档")}
+                >
+                  导出原档
+                </button>
+                {choices.map(({ game, label }) => (
+                  <button
+                    className="choice"
+                    key={label}
+                    onClick={() => replace(game)}
+                  >
+                    恢复{label} · {date(game.day)}
+                  </button>
+                ))}
+                <label className="choice">
+                  导入备份
+                  <input
+                    type="file"
+                    hidden
+                    accept=".json,application/json"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file)
+                        parseFile(file)
+                          .then(replace)
+                          .catch((err) => warn(message(err)));
+                    }}
+                  />
+                </label>
+                <button className="choice" onClick={() => replace(fresh())}>
+                  放弃自动档并重新开始
+                </button>
+              </>
+            )}
+          </div>
+        </article>
+      </div>
+    </main>
   );
+}
+// Check for an update even on the recovery screen, where a newer reader may be needed.
+const offlineStatus =
+  location.protocol === "file:"
+    ? Promise.resolve("单文件离线版")
+    : !("serviceWorker" in navigator)
+      ? Promise.resolve("当前环境无法离线缓存")
+      : navigator.serviceWorker
+          .register("./sw.js", { updateViaCache: "none" })
+          .then(() => navigator.serviceWorker.ready)
+          .then(() => "离线缓存就绪")
+          .catch(() => "离线缓存失败，请联网刷新");
+const root = createRoot(document.getElementById("root")!);
+async function boot() {
+  try {
+    const result = await read();
+    root.render(
+      <App
+        initial={result?.game ?? fresh()}
+        notice={result?.upgraded ? "已升级存档，原档已保留" : ""}
+      />,
+    );
+  } catch (error) {
+    root.render(<Recovery error={error} />);
+  }
 }
 boot();

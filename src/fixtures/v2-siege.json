@@ -1,0 +1,555 @@
+{
+  "version": 2,
+  "day": 10,
+  "side": 0,
+  "path": "",
+  "money": 11950,
+  "grain": 31123,
+  "personal": 2800,
+  "regular": 6800,
+  "drill": 74,
+  "glory": 55,
+  "trust": 63,
+  "fear": 33,
+  "points": 4,
+  "truce": [
+    0,
+    0,
+    0,
+    60,
+    0,
+    0,
+    0
+  ],
+  "nextRaid": 43,
+  "ambush": -1,
+  "story": 1,
+  "event": "",
+  "ending": "",
+  "wins": 0,
+  "cities": [
+    {
+      "name": "开封",
+      "x": 49,
+      "y": 51,
+      "owner": 0,
+      "pop": 181356,
+      "guards": 8500,
+      "cap": true,
+      "refugees": 2100,
+      "love": 78,
+      "wall": 86,
+      "id": "开封"
+    },
+    {
+      "name": "洛阳",
+      "x": 31,
+      "y": 49,
+      "owner": 0,
+      "pop": 94132,
+      "guards": 5100,
+      "cap": false,
+      "refugees": 800,
+      "love": 66,
+      "wall": 59,
+      "id": "洛阳"
+    },
+    {
+      "name": "潞州",
+      "x": 34,
+      "y": 29,
+      "owner": 0,
+      "pop": 52124,
+      "guards": 3800,
+      "cap": false,
+      "refugees": 900,
+      "love": 62,
+      "wall": 65,
+      "id": "潞州"
+    },
+    {
+      "name": "太原",
+      "x": 26,
+      "y": 15,
+      "owner": 1,
+      "pop": 87000,
+      "guards": 6165,
+      "cap": true,
+      "refugees": 900,
+      "love": 58,
+      "wall": 85,
+      "id": "太原"
+    },
+    {
+      "name": "辽州",
+      "x": 47,
+      "y": 16,
+      "owner": 1,
+      "pop": 33000,
+      "guards": 2865,
+      "cap": false,
+      "refugees": 1000,
+      "love": 54,
+      "wall": 52,
+      "id": "辽州"
+    },
+    {
+      "name": "幽州",
+      "x": 69,
+      "y": 12,
+      "owner": 2,
+      "pop": 91000,
+      "guards": 7265,
+      "cap": true,
+      "refugees": 1100,
+      "love": 70,
+      "wall": 85,
+      "id": "幽州"
+    },
+    {
+      "name": "大名",
+      "x": 60,
+      "y": 32,
+      "owner": 0,
+      "pop": 72132,
+      "guards": 3600,
+      "cap": false,
+      "refugees": 1300,
+      "love": 66,
+      "wall": 65,
+      "id": "大名"
+    },
+    {
+      "name": "青州",
+      "x": 86,
+      "y": 29,
+      "owner": 0,
+      "pop": 57124,
+      "guards": 3300,
+      "cap": false,
+      "refugees": 1400,
+      "love": 62,
+      "wall": 71,
+      "id": "青州"
+    },
+    {
+      "name": "徐州",
+      "x": 75,
+      "y": 52,
+      "owner": 0,
+      "pop": 61116,
+      "guards": 4100,
+      "cap": false,
+      "refugees": 1500,
+      "love": 58,
+      "wall": 53,
+      "id": "徐州"
+    },
+    {
+      "name": "寿州",
+      "x": 60,
+      "y": 70,
+      "owner": 0,
+      "pop": 40108,
+      "guards": 3200,
+      "cap": false,
+      "refugees": 1600,
+      "love": 54,
+      "wall": 59,
+      "id": "寿州"
+    },
+    {
+      "name": "金陵",
+      "x": 73,
+      "y": 82,
+      "owner": 3,
+      "pop": 142000,
+      "guards": 6865,
+      "cap": true,
+      "refugees": 1600,
+      "love": 70,
+      "wall": 85,
+      "id": "金陵"
+    },
+    {
+      "name": "杭州",
+      "x": 90,
+      "y": 71,
+      "owner": 5,
+      "pop": 103000,
+      "guards": 5765,
+      "cap": true,
+      "refugees": 1700,
+      "love": 66,
+      "wall": 85,
+      "id": "杭州"
+    },
+    {
+      "name": "江陵",
+      "x": 31,
+      "y": 85,
+      "owner": 6,
+      "pop": 54000,
+      "guards": 3465,
+      "cap": true,
+      "refugees": 1800,
+      "love": 62,
+      "wall": 85,
+      "id": "江陵"
+    },
+    {
+      "name": "襄州",
+      "x": 40,
+      "y": 69,
+      "owner": 0,
+      "pop": 66116,
+      "guards": 3100,
+      "cap": false,
+      "refugees": 2000,
+      "love": 58,
+      "wall": 59,
+      "id": "襄州"
+    },
+    {
+      "name": "兴元",
+      "x": 10,
+      "y": 61,
+      "owner": 4,
+      "pop": 52000,
+      "guards": 4765,
+      "cap": false,
+      "refugees": 2000,
+      "love": 54,
+      "wall": 64,
+      "id": "兴元"
+    }
+  ],
+  "officers": [
+    {
+      "name": "赵匡胤",
+      "skill": 96,
+      "style": 0,
+      "loyal": 100,
+      "hired": true,
+      "merit": 0,
+      "id": "赵匡胤"
+    },
+    {
+      "name": "石守信",
+      "skill": 90,
+      "style": 1,
+      "loyal": 91,
+      "hired": true,
+      "merit": 0,
+      "id": "石守信"
+    },
+    {
+      "name": "王审琦",
+      "skill": 88,
+      "style": 2,
+      "loyal": 76,
+      "hired": true,
+      "merit": 0,
+      "id": "王审琦"
+    },
+    {
+      "name": "赵光义",
+      "skill": 80,
+      "style": 3,
+      "loyal": 73,
+      "hired": true,
+      "merit": 0,
+      "id": "赵光义"
+    },
+    {
+      "name": "赵普",
+      "skill": 70,
+      "style": 4,
+      "loyal": 70,
+      "hired": true,
+      "merit": 0,
+      "id": "赵普"
+    },
+    {
+      "name": "高怀德",
+      "skill": 91,
+      "style": 0,
+      "loyal": 67,
+      "hired": true,
+      "merit": 0,
+      "id": "高怀德"
+    },
+    {
+      "name": "张令铎",
+      "skill": 72,
+      "style": 1,
+      "loyal": 64,
+      "hired": true,
+      "merit": 0,
+      "id": "张令铎"
+    },
+    {
+      "name": "罗彦瓌",
+      "skill": 79,
+      "style": 2,
+      "loyal": 61,
+      "hired": true,
+      "merit": 0,
+      "id": "罗彦瓌"
+    },
+    {
+      "name": "韩通",
+      "skill": 86,
+      "style": 3,
+      "loyal": 28,
+      "hired": false,
+      "merit": 0,
+      "id": "韩通"
+    },
+    {
+      "name": "李重进",
+      "skill": 72,
+      "style": 4,
+      "loyal": 35,
+      "hired": false,
+      "merit": 0,
+      "id": "李重进"
+    },
+    {
+      "name": "曹彬",
+      "skill": 79,
+      "style": 0,
+      "loyal": 42,
+      "hired": false,
+      "merit": 0,
+      "id": "曹彬"
+    },
+    {
+      "name": "潘美",
+      "skill": 86,
+      "style": 1,
+      "loyal": 49,
+      "hired": false,
+      "merit": 0,
+      "id": "潘美"
+    },
+    {
+      "name": "李处耘",
+      "skill": 72,
+      "style": 2,
+      "loyal": 28,
+      "hired": false,
+      "merit": 0,
+      "id": "李处耘"
+    },
+    {
+      "name": "党进",
+      "skill": 79,
+      "style": 3,
+      "loyal": 35,
+      "hired": false,
+      "merit": 0,
+      "id": "党进"
+    },
+    {
+      "name": "杨光义",
+      "skill": 86,
+      "style": 4,
+      "loyal": 42,
+      "hired": false,
+      "merit": 0,
+      "id": "杨光义"
+    },
+    {
+      "name": "慕容延钊",
+      "skill": 72,
+      "style": 0,
+      "loyal": 49,
+      "hired": false,
+      "merit": 0,
+      "id": "慕容延钊"
+    },
+    {
+      "name": "韩令坤",
+      "skill": 79,
+      "style": 1,
+      "loyal": 28,
+      "hired": false,
+      "merit": 0,
+      "id": "韩令坤"
+    },
+    {
+      "name": "王全斌",
+      "skill": 86,
+      "style": 2,
+      "loyal": 35,
+      "hired": false,
+      "merit": 0,
+      "id": "王全斌"
+    },
+    {
+      "name": "郭进",
+      "skill": 72,
+      "style": 3,
+      "loyal": 42,
+      "hired": false,
+      "merit": 0,
+      "id": "郭进"
+    },
+    {
+      "name": "张永德",
+      "skill": 79,
+      "style": 4,
+      "loyal": 49,
+      "hired": false,
+      "merit": 0,
+      "id": "张永德"
+    },
+    {
+      "name": "向拱",
+      "skill": 86,
+      "style": 0,
+      "loyal": 28,
+      "hired": false,
+      "merit": 0,
+      "id": "向拱"
+    },
+    {
+      "name": "王彦升",
+      "skill": 72,
+      "style": 1,
+      "loyal": 35,
+      "hired": false,
+      "merit": 0,
+      "id": "王彦升"
+    },
+    {
+      "name": "赵彦徽",
+      "skill": 79,
+      "style": 2,
+      "loyal": 42,
+      "hired": false,
+      "merit": 0,
+      "id": "赵彦徽"
+    },
+    {
+      "name": "杨业",
+      "skill": 86,
+      "style": 3,
+      "loyal": 49,
+      "hired": false,
+      "merit": 0,
+      "id": "杨业"
+    },
+    {
+      "name": "郭无为",
+      "skill": 72,
+      "style": 4,
+      "loyal": 28,
+      "hired": false,
+      "merit": 0,
+      "id": "郭无为"
+    },
+    {
+      "name": "耶律休哥",
+      "skill": 79,
+      "style": 0,
+      "loyal": 35,
+      "hired": false,
+      "merit": 0,
+      "id": "耶律休哥"
+    },
+    {
+      "name": "林仁肇",
+      "skill": 86,
+      "style": 1,
+      "loyal": 42,
+      "hired": false,
+      "merit": 0,
+      "id": "林仁肇"
+    },
+    {
+      "name": "卢绛",
+      "skill": 72,
+      "style": 2,
+      "loyal": 49,
+      "hired": false,
+      "merit": 0,
+      "id": "卢绛"
+    },
+    {
+      "name": "钱俶",
+      "skill": 79,
+      "style": 3,
+      "loyal": 28,
+      "hired": false,
+      "merit": 0,
+      "id": "钱俶"
+    },
+    {
+      "name": "孟昶",
+      "skill": 86,
+      "style": 4,
+      "loyal": 35,
+      "hired": false,
+      "merit": 0,
+      "id": "孟昶"
+    }
+  ],
+  "battle": {
+    "target": 4,
+    "leader": 1,
+    "defense": false,
+    "mode": 0,
+    "phase": 1,
+    "tick": 1,
+    "wall": 549,
+    "maxWall": 832,
+    "ours": [
+      2077,
+      3514,
+      2063
+    ],
+    "enemy": [
+      277,
+      568,
+      286
+    ],
+    "start": 8100,
+    "foes": 2865,
+    "morale": 77,
+    "will": 64,
+    "order": [
+      4,
+      5,
+      4
+    ],
+    "auto": [
+      5,
+      5,
+      5
+    ],
+    "line": [
+      14,
+      16,
+      14
+    ],
+    "duration": 5,
+    "notes": [
+      "第4刻 · 野战告捷！弓手掩护，冲车破门。",
+      "敌军出城列阵，先破野战，再攻城门。"
+    ],
+    "outcome": "",
+    "spent": 1417
+  },
+  "log": [
+    "959年7月11日　石守信领军征讨辽州。",
+    "959年7月11日　河朔流民 · 招为亲兵",
+    "959年7月1日　赏赐石守信，军心振奋。",
+    "959年7月1日　与南唐停战六十日。",
+    "959年7月1日　洛阳 · 整训禁军",
+    "959年7月1日　开封 · 安置流民",
+    "【开封】北汉边军蠢动。可先整训禁军，再取辽州。",
+    "【显德六年】幼主新立，你以殿前都点检之职统军。安顿流民，稳住军心。"
+  ]
+}

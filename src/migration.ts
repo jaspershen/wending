@@ -1,0 +1,131 @@
+import { fresh, valid, SAVE_VERSION, type Game } from "./game.ts";
+
+// These are the immutable keys present in the original release. Never derive
+// them from the current atlas: a truncated save must not look like a new city.
+const originalCities =
+  "开封 洛阳 潞州 太原 辽州 幽州 大名 青州 徐州 寿州 金陵 杭州 江陵 襄州 兴元".split(
+    " ",
+  );
+const originalOfficers =
+  "赵匡胤 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 韩通 李重进 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽 杨业 郭无为 耶律休哥 林仁肇 卢绛 钱俶 孟昶".split(
+    " ",
+  );
+
+export class SaveError extends Error {}
+function invalid(): never {
+  throw new SaveError("存档不完整或格式异常");
+}
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function upgradeRoster(rows: unknown, names: string[]) {
+  if (!Array.isArray(rows) || rows.length !== names.length) invalid();
+  return rows.map((row, i) => {
+    if (!record(row) || row.name !== names[i]) invalid();
+    return { ...row, id: names[i] };
+  });
+}
+function fromV1(old: Record<string, unknown>) {
+  return {
+    ...old,
+    version: 2,
+    cities: upgradeRoster(old.cities, originalCities),
+    officers: upgradeRoster(old.officers, originalOfficers),
+  };
+}
+
+// Add a separate step for each future schema. Earlier steps must remain runnable.
+const migrations: Record<
+  number,
+  (data: Record<string, unknown>) => Record<string, unknown>
+> = { 1: fromV1 };
+
+// Stable IDs allow the display order to change without changing battle targets.
+export function alignRoster<T extends { id: string; name: string }>(
+  input: unknown,
+  defaults: T[],
+  required: string[],
+) {
+  if (!Array.isArray(input)) invalid();
+  const incoming = new Map<string, Record<string, unknown>>();
+  const positions = new Map(defaults.map((row, i) => [row.id, i]));
+  for (const row of input) {
+    if (
+      !record(row) ||
+      typeof row.id !== "string" ||
+      !positions.has(row.id) ||
+      incoming.has(row.id) ||
+      typeof row.name !== "string"
+    )
+      invalid();
+    incoming.set(row.id, row);
+  }
+  if (required.some((id) => !incoming.has(id))) invalid();
+  return {
+    rows: defaults.map((row) => {
+      const saved = incoming.get(row.id);
+      // Only new roster entries may use initial stats, never reset a saved stat.
+      return saved ? { ...saved, name: row.name } : row;
+    }),
+    index: (old: unknown) => {
+      if (
+        typeof old !== "number" ||
+        !Number.isInteger(old) ||
+        old < 0 ||
+        old >= input.length
+      )
+        invalid();
+      return positions.get(input[old].id)!;
+    },
+  };
+}
+
+export function migrate(input: unknown): Game {
+  if (
+    !record(input) ||
+    typeof input.version !== "number" ||
+    !Number.isSafeInteger(input.version) ||
+    input.version < 1
+  )
+    invalid();
+  if (input.version > SAVE_VERSION)
+    throw new SaveError("存档来自更高版本，请联网更新游戏");
+  let data = input;
+  for (let v = input.version; v < SAVE_VERSION; v++) {
+    const step = migrations[v];
+    if (!step) throw new SaveError("缺少此版本的迁移规则");
+    data = step(data);
+    if (data.version !== v + 1) invalid();
+  }
+  const model = fresh();
+  const cities = alignRoster(data.cities, model.cities, originalCities);
+  const officers = alignRoster(data.officers, model.officers, originalOfficers);
+  let battle = data.battle;
+  if (battle !== null) {
+    if (!record(battle)) invalid();
+    battle = {
+      ...battle,
+      target: cities.index(battle.target),
+      leader: officers.index(battle.leader),
+    };
+  }
+  const result = {
+    ...data,
+    cities: cities.rows,
+    officers: officers.rows,
+    battle,
+    ambush: data.ambush === -1 ? -1 : cities.index(data.ambush),
+  };
+  if (!valid(result)) invalid();
+  return result;
+}
+
+export function decode(raw: string): Game {
+  let obj: unknown;
+  try {
+    obj = JSON.parse(raw);
+  } catch {
+    invalid();
+  }
+  return migrate(obj);
+}
