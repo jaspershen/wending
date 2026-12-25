@@ -3354,3 +3354,333 @@ input[type="range"] {
     font-size: 12px;
   }
 }
+
+/* 军区舆图、军令和招募 */
+.zone-marker {
+  position: absolute;
+  translate: -50% -50%;
+  z-index: 1;
+  white-space: nowrap;
+  min-height: 23px;
+  border: 1px solid #584421;
+  border-radius: 4px;
+  color: #292013;
+  font-weight: 800;
+  padding: 2px 6px;
+  font-size: 13px;
+  line-height: 1.15;
+  box-shadow:
+    inset 0 0 0 2px #fffad977,
+    0 2px 3px #392c1850;
+}
+.zone-marker.compact {
+  min-height: 11px;
+  width: 11px;
+  padding: 0;
+  rotate: 45deg;
+}
+.map.defense .hills {
+  opacity: 0.23;
+}
+.map.defense .map-note {
+  display: block;
+  bottom: 56px;
+  right: 12px;
+}
+.zone-tools {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  background: #153a35;
+  color: #ffefc6;
+  border-radius: 5px;
+  border: 1px solid #c1a05c;
+}
+.zone-tools button {
+  font-size: 14px;
+  min-height: 38px;
+  padding: 0 12px;
+}
+.zone-tools button + button {
+  border-left: 1px solid #be985896;
+}
+.military-tabs {
+  grid-template-columns: 1.25fr 1fr 1.28fr 1fr 1fr 1fr;
+}
+.district-inspect {
+  color: #234e42;
+  font-size: 14px;
+  background: #e5deb347;
+  margin-inline: 10px;
+  padding: 9px 6px;
+  justify-content: space-between;
+  border-block: 1px solid #b7985a5c;
+}
+.district-desk,
+.district-banner,
+.zone-selected,
+.recruit-pool {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.district-desk small {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.district-desk .sector-heading {
+  border-radius: 4px;
+}
+.district-banner {
+  background: linear-gradient(125deg, #103b38, #28615b);
+  border: 1px solid #957646;
+  box-shadow: inset 0 0 0 3px #fff3c211;
+  border-radius: 5px;
+  padding: 15px;
+  color: #ffefc9;
+}
+.district-banner > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.district-banner > div + div {
+  border-top: 1px solid #dbb9655c;
+  padding-top: 9px;
+}
+.district-banner i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #ffdf98;
+  rotate: 45deg;
+  flex-shrink: 0;
+  margin: 0 5px;
+}
+.district-banner strong {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+  color: #ffdc92;
+}
+.district-banner span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.district-desk .city-troops {
+  padding: 12px 0;
+  font-size: 14px;
+}
+.district-desk .city-troops b {
+  font-size: 17px;
+}
+.zone-staff,
+.zone-filter,
+.zone-towns,
+.recruit-path,
+.recruit-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.zone-staff > div,
+.zone-selected,
+.recruit-pool,
+.zone-towns button,
+.recruit-path button {
+  border-radius: 4px;
+  border: 1px solid #b69a68;
+  background: #fff9e9;
+  padding: 10px;
+}
+.zone-staff > div,
+.recruit-path button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.zone-staff > div b {
+  color: #74361e;
+  font-size: 18px;
+}
+.zone-staff small,
+.zone-choices small {
+  font-size: 13px;
+}
+.zone-towns,
+.recruit-path {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.zone-towns button {
+  font-size: 14px;
+  padding: 8px 1px;
+  min-height: 39px;
+}
+.zone-filter input,
+.zone-filter select {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  padding: 6px;
+  border: 1px solid #ae8b57;
+  border-radius: 4px;
+  background: #fff9e9;
+}
+.zone-choices {
+  border: 1px solid #c3ab7b;
+  border-radius: 4px;
+  max-height: clamp(155px, 29dvh, 300px);
+  overflow: auto;
+  background: #fff9ec;
+}
+.zone-choices label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 15px;
+  min-height: 42px;
+  padding: 5px 9px;
+}
+.zone-choices label + label {
+  border-top: 1px solid #97713c47;
+}
+.zone-choices label.picked {
+  background: #e0ebdb;
+  color: #164b46;
+}
+.zone-choices input {
+  width: 18px;
+  height: 18px;
+  accent-color: #24574b;
+  flex-shrink: 0;
+}
+.zone-choices small {
+  margin-left: auto;
+  text-align: right;
+}
+.zone-selected {
+  gap: 4px;
+}
+.zone-selected small {
+  max-height: 72px;
+  overflow: auto;
+}
+.recruit-path button {
+  padding: 10px 1px;
+  color: #50311e;
+  font-size: 14px;
+  gap: 4px;
+}
+.recruit-path button[aria-pressed="true"] {
+  background: #1b514b;
+  color: #ffe8ab;
+  border-color: #1b514b;
+}
+.recruit-path span {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.recruit-pool > b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #883e22;
+  gap: 9px;
+  font-size: 17px;
+}
+.recruit-numbers {
+  background: #ecdfbf77;
+  padding: 9px 0;
+}
+.recruit-numbers span {
+  display: grid;
+  text-align: center;
+  gap: 3px;
+  font-size: 13px;
+}
+.recruit-numbers b {
+  font-size: 17px;
+  color: #184e49;
+}
+.recruit-numbers span + span {
+  border-left: 1px solid #bb9b6d;
+}
+@media (max-width: 760px) {
+  .map .objective {
+    max-width: calc(100% - 215px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .map .map-tools > div svg {
+    display: none;
+  }
+  .map .map-tools button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .map .map-tools {
+    gap: 4px;
+  }
+  .map .map-tools button svg {
+    width: 14px;
+  }
+  .map.defense .map-note {
+    font-size: 11px;
+    right: 10px;
+  }
+  .map .objective svg:last-child {
+    display: none;
+  }
+  .high-command > div:nth-child(2) {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.25fr;
+    gap: 3px;
+    text-align: center;
+  }
+  .high-command > div:nth-child(2) b {
+    display: block;
+    margin-top: 3px;
+  }
+  .command .military-tabs {
+    gap: 3px;
+  }
+}
+@media (max-width: 370px) {
+  .map .objective {
+    max-width: calc(100% - 186px);
+  }
+  .map .map-tools button {
+    padding-inline: 6px;
+  }
+  .map .objective svg,
+  .map .map-tools button svg {
+    display: none;
+  }
+  .map .map-tools button {
+    min-width: 39px;
+  }
+  .district-desk .city-troops b,
+  .district-banner strong {
+    font-size: 15px;
+  }
+  .zone-staff small,
+  .district-banner > div,
+  .zone-choices small {
+    font-size: 12px;
+  }
+  .district-desk .tabs button {
+    padding-inline: 3px;
+    font-size: 14px;
+  }
+  .recruit-path button,
+  .recruit-path span {
+    font-size: 12px;
+  }
+  .district-desk small {
+    font-size: 13px;
+  }
+}

@@ -10,9 +10,7 @@ import {
   Flag,
 } from "lucide-react";
 import {
-  capital,
   cityTroops,
-  guardSlots,
   clamp,
   corps,
   enact,
@@ -90,40 +88,41 @@ type Props = {
   s: Game;
   city: number;
   startLocal: boolean;
+  enlist: (single: boolean) => void;
   focus: (id: number) => void;
   update: (effect: (g: Game) => string, msg: string) => void;
 };
-export function Administration({ s, city, startLocal, focus, update }: Props) {
+export function Administration({
+  s,
+  city,
+  startLocal,
+  enlist,
+  focus,
+  update,
+}: Props) {
   const [local, setLocal] = useState(startLocal);
   const [scope, setScope] = useState<(typeof scopes)[number]>("全国");
-  const [kind, select] = useState(3);
-  const [tier, recruit] = useState(1);
+  const [kind, select] = useState(1);
   const [limit, count] = useState("5");
   const [receipt, record] = useState("");
-  const group = corps[tier],
-    training = kind === 4;
+  const training = kind === 4;
   const order: Order = {
     kind,
-    tier,
+    tier: 2,
     scope: local ? city : scope,
     limit: training || local ? 1 : Number(limit),
   };
   const preview = plan(s, order),
     n = preview.ids.length;
   const place = local ? s.cities[city].name : scope + " " + n + " 城";
-  const description =
-    kind === 3
-      ? "招募" + group.name + " " + fmt(preview.recruits) + " 人"
-      : policies[kind][0];
+  const description = policies[kind][0];
   const result = [
     preview.money ? sign(preview.money) + " 贯" : "",
     preview.grain ? sign(preview.grain) + " 石" : "",
     preview.gain ? "安置 " + fmt(preview.gain) + " 人" : "",
     preview.recruits ? "人口 −" + fmt(preview.recruits) : "",
     preview.recruits
-      ? "日饷合计 " +
-        fmt(payroll(s, preview.recruits, kind === 3 ? tier : 2)) +
-        " 贯"
+      ? "日饷合计 " + fmt(payroll(s, preview.recruits, 2)) + " 贯"
       : "",
     kind === 5 ? "城防军队 +" + fmt(preview.recruits) : "",
     preview.glory
@@ -167,51 +166,18 @@ export function Administration({ s, city, startLocal, focus, update }: Props) {
         {[3, 1, 0, 5, 2, 4].map((k) => {
           const Icon = acts[k];
           return (
-            <button key={k} aria-pressed={kind === k} onClick={() => select(k)}>
+            <button
+              key={k}
+              aria-pressed={kind === k}
+              onClick={() => (k === 3 ? enlist(local) : select(k))}
+            >
               <Icon size={15} />
               {policies[k][0]}
             </button>
           );
         })}
       </div>
-      {kind === 3 && (
-        <div className="corps-choice">
-          {corps.map((t, i) => {
-            const Icon = emblems[i];
-            return (
-              <button
-                key={t.name}
-                aria-pressed={tier === i}
-                onClick={() => recruit(i)}
-              >
-                <Icon size={18} />
-                <b>{t.name}</b>
-                <span>战力 {t.power}%</span>
-                <span>日饷 {t.pay} 贯</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <small>
-        {kind === 3
-          ? "每城耗 " +
-            fmt(group.cost) +
-            " 贯，征 " +
-            fmt(group.levy) +
-            " 人" +
-            (tier === 2
-              ? "留驻当地"
-              : "入" + s.cities[capital(s)].name + "大营") +
-            "。日饷按每万人计。"
-          : (training ? "" : "每城") + policies[kind][1] + "。"}
-      </small>
-      {kind === 3 && tier === 1 && (
-        <small>
-          全国禁军 {fmt(guardSlots(s).total)} / {fmt(s.guardLimit)} · 可补{" "}
-          {fmt(guardSlots(s).room)} 人。最后一城按空额征兵计费。
-        </small>
-      )}
+      <small>{(training ? "" : "每城") + policies[kind][1] + "。"}</small>
       {!training &&
         (local ? (
           <div className="field-action">
@@ -272,7 +238,7 @@ export function Administration({ s, city, startLocal, focus, update }: Props) {
                   "流民多者优先",
                   "民心低者优先",
                   "民心高者优先",
-                  tier === 2 ? "军区城防兵少者优先" : "人口多者优先",
+                  "",
                   "",
                   "城防低者优先",
                 ][kind]

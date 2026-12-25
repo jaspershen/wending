@@ -1,4 +1,4 @@
-import { district, depot } from "./regions.ts";
+import { bases, color, district, depot } from "./regions.ts";
 import { CityTroops } from "./administration.tsx";
 import { useState } from "react";
 import {
@@ -48,7 +48,15 @@ export function TerritoryMap({
   selected,
   detail,
   pick,
+  defense,
+  zone,
+  width,
+  height,
 }: {
+  defense: boolean;
+  zone: (i: number) => void;
+  width: number;
+  height: number;
   s: Game;
   relief: string;
   all: Realm[];
@@ -58,9 +66,13 @@ export function TerritoryMap({
   pick: (i: number) => void;
 }) {
   const [hover, setHover] = useState(-1);
-  const lines = geo.borders.filter(
-    ({ a, b }) => s.cities[a].owner !== s.cities[b].owner,
-  );
+  const keyFor = (i: number) =>
+    defense && s.cities[i].owner === s.side
+      ? 100 + district(i, s).id
+      : s.cities[i].owner;
+  const lines = geo.borders.filter(({ a, b }) => keyFor(a) !== keyFor(b));
+  const marks: { x: number; y: number; w: number }[] = [];
+
   return (
     <>
       <svg
@@ -84,6 +96,12 @@ export function TerritoryMap({
         <path d={geo.land} stroke="#60796d" fill="#e9dfbf" />
         {geo.districts.map((d, i) => {
           const owner = s.cities[i].owner;
+          const ours = defense && owner === s.side;
+          const fill = defense
+            ? ours
+              ? color(district(i, s).id)
+              : ["#d5cdb4", "#cfcbbe", "#bccac5"][owner % 3]
+            : fills[owner];
           return (
             <path
               key={i}
@@ -91,13 +109,23 @@ export function TerritoryMap({
               data-city={s.cities[i].name}
               data-owner={factions[owner]}
               d={d}
-              stroke={fills[owner]}
-              fill={fills[owner]}
+              stroke={fill}
+              fill={fill}
+              data-zone={ours ? district(i, s).name : undefined}
               onPointerEnter={(e) => {
-                if (e.pointerType === "mouse" && !detail) setHover(owner);
+                if (e.pointerType === "mouse" && (!detail || defense))
+                  setHover(keyFor(i));
               }}
               onPointerLeave={() => setHover(-1)}
-              onClick={() => (detail ? pick(i) : inspect(owner))}
+              onClick={() =>
+                defense
+                  ? ours
+                    ? zone(i)
+                    : inspect(owner)
+                  : detail
+                    ? pick(i)
+                    : inspect(owner)
+              }
             />
           );
         })}
@@ -110,13 +138,11 @@ export function TerritoryMap({
             height="1040"
             preserveAspectRatio="none"
           />
-          {!detail &&
+          {(!detail || defense) &&
             hover !== -1 &&
             geo.districts.map(
               (d, i) =>
-                hover === s.cities[i].owner && (
-                  <path key={i} d={d} fill="#fff9ce38" />
-                ),
+                hover === keyFor(i) && <path key={i} d={d} fill="#fff9ce38" />,
             )}
           <g
             fill="none"
@@ -200,7 +226,37 @@ export function TerritoryMap({
           />
         </svg>
       </div>
-      {!detail &&
+      {defense &&
+        bases(s).map((i) => {
+          const loc = districts[i],
+            z = district(i, s),
+            label = z.name.slice(0, -2);
+          const x = (loc.x * width) / 100,
+            y = (loc.y * height) / 100,
+            w = 14 + label.length * 13;
+          const crowded = marks.some(
+            (m) =>
+              Math.abs(m.x - x) < (w + m.w) / 2 + 3 && Math.abs(m.y - y) < 26,
+          );
+          if (!crowded) marks.push({ x, y, w });
+          return (
+            <button
+              key={i}
+              className={"zone-marker" + (crowded ? " compact" : "")}
+              style={{
+                left: loc.x + "%",
+                top: loc.y + "%",
+                background: color(z.id),
+              }}
+              aria-label={"查看" + z.name}
+              onClick={() => zone(i)}
+            >
+              {!crowded && label}
+            </button>
+          );
+        })}
+      {!defense &&
+        !detail &&
         all.map(({ cities, id, name }) => {
           const [seat, ax, ay] = anchors[id];
           const home = cities.some((i) => s.cities[i].id === seat);
@@ -289,7 +345,7 @@ export function CitySearch({
             <ChevronRight size={15} />
             {c.owner === s.side && (
               <small className="area-hint">
-                {district(i).name} · {s.cities[base].name}大营共辖
+                {district(i, s).name} · {s.cities[base].name}大营共辖
               </small>
             )}
             <CityTroops s={s} id={base} />

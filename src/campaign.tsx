@@ -181,16 +181,13 @@ function CampOptions({
     <>
       {ids.map((i) => (
         <option key={i} value={i}>
-          {district(station(s, i)).name.slice(0, -2) + " · "}
+          {district(station(s, i), s).name.slice(0, -2) + " · "}
           {transferSource !== undefined && transferSource < 0
             ? s.cities[station(s, i)].name +
               (isRoyal(transferSource) ? "亲军" : "禁军") +
               " · " +
               fmt(cityTroops(s, station(s, i))[isRoyal(transferSource) ? 0 : 1])
-            : campName(s, i) +
-              " · " +
-              fmt(strength(s, i)) +
-              (transferSource !== undefined && i === CENTRAL ? "（改编）" : "")}
+            : campName(s, i) + " · " + fmt(strength(s, i))}
           {city !== undefined ? " · " + travel(station(s, i), city) + "日" : ""}
         </option>
       ))}
@@ -247,7 +244,7 @@ function Columns({ s, rows }: { s: Game; rows: Game["moves"] }) {
     </>
   );
 }
-function GuardPolicy({ s, update }: Props) {
+export function GuardPolicy({ s, update }: Props) {
   const [input, setLimit] = useState(String(s.guardLimit)),
     [auto, toggle] = useState(s.autoGuard);
   const cap = Number(input),
@@ -335,9 +332,8 @@ function GuardPolicy({ s, update }: Props) {
             自动补员
           </label>
           <small>
-            每旬从京师补入至多 800 人，满额花费 900
-            贯。按实际人数扣钱和人口，不耗政令。欠饷、断粮、钱财不足或京师人口不足
-            5,000 时暂停。
+            每旬从全国城防军队中择优选拔至多 800 人入禁军，满额花费 900
+            贯。按实际人数扣减城防军，不扣人口和政令。欠饷、断粮、钱财或合格兵源不足时暂停。
           </small>
           {auto && ok && (
             <div className="guard-forecast">
@@ -485,14 +481,13 @@ function Logistics({ s, update, city }: Props & { city: number }) {
   const destinations = ids.filter((i) =>
     src < 0
       ? station(s, i) !== station(s, src) && (i === CENTRAL || i !== capital(s))
-      : i !== src && !(i === CENTRAL && src === PERSONAL),
+      : i !== src && i !== CENTRAL,
   );
   const to = destinations.includes(dest) ? dest : destinations[0];
   const n = Number(amount),
     max = strength(s, src),
     ok = Number.isSafeInteger(n) && n >= 1 && n <= max;
-  const converting = to === CENTRAL && src >= 0;
-  const full = converting && n > guardSlots(s).room;
+
   const targetName =
     to === undefined
       ? ""
@@ -503,7 +498,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
     .slice(1)
     .filter(
       (i) =>
-        (district(i).name + s.cities[i].name).includes(filter.trim()) ||
+        (district(i, s).name + s.cities[i].name).includes(filter.trim()) ||
         corps.some(
           (type, k) =>
             type.name.includes(filter.trim()) && cityTroops(s, i)[k] > 0,
@@ -534,9 +529,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           {s.cities[capital(s)].name}留守 · 亲军 {fmt(s.personal)}　禁军{" "}
           {fmt(s.regular)}
         </b>
-        <small>
-          三军可跨军区调防。城防军队保留原军区，调入京师禁军则改编。
-        </small>
+        <small>调防保留军种。需晋升时请到「募兵」选拔。</small>
         <div>
           调出
           <select
@@ -580,34 +573,20 @@ function Logistics({ s, update, city }: Props & { city: number }) {
         <small>
           {to === undefined
             ? "暂无其他可驻防城池"
-            : full
-              ? "禁军仅余 " +
-                fmt(guardSlots(s).room) +
-                " 个空额，请调整上限或人数"
-              : ok
-                ? "原营留守 " +
-                  fmt(max - n) +
-                  " 人 · " +
-                  (src < 0
-                    ? "抵达后仍为"
-                    : converting
-                      ? "抵达后改编为"
-                      : "抵达后驻防") +
-                  targetName
-                : max
-                  ? "请输入 1 至 " + fmt(max) + " 人"
-                  : "该营暂无可调兵力"}
+            : ok
+              ? "原营留守 " +
+                fmt(max - n) +
+                " 人 · " +
+                (src < 0 ? "抵达后仍为" : "抵达后驻防") +
+                targetName
+              : max
+                ? "请输入 1 至 " + fmt(max) + " 人"
+                : "该营暂无可调兵力"}
         </small>
         <button
           className="wide teal"
-          disabled={!ok || full || to === undefined}
+          disabled={!ok || to === undefined}
           onClick={() =>
-            (!converting ||
-              confirm(
-                "将 " +
-                  fmt(n) +
-                  " 名城防军队改编为中央禁军？改编后将随禁军回京。",
-              )) &&
             update(
               (g) => transfer(g, src, to, n),
               "调防令已发，推进日期查看到达军报",
@@ -663,7 +642,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
                   }}
                 >
                   {c.name}
-                  <small>{district(i).name.slice(0, -2)}</small>
+                  <small>{district(i, s).name.slice(0, -2)}</small>
                 </button>
                 {cityTroops(s, i).map((n, k) => (
                   <button
@@ -767,7 +746,9 @@ function Muster({
   const active = new Set(rows.map((r) => r.source));
   const list = ids.filter(
     (i) =>
-      (district(station(s, i)).name + campName(s, i)).includes(query.trim()) ||
+      (district(station(s, i), s).name + campName(s, i)).includes(
+        query.trim(),
+      ) ||
       (i === CENTRAL && "中央禁军".includes(query.trim())),
   );
   const toggle = (source: number) =>
@@ -816,7 +797,7 @@ function Muster({
                 <span>{active.has(i) ? "✓" : "＋"}</span>
                 <b>
                   {campName(s, i)}
-                  <small>{district(station(s, i)).name}</small>
+                  <small>{district(station(s, i), s).name}</small>
                 </b>
                 <span>{fmt(strength(s, i))} 人</span>
                 <span>{travel(station(s, i), target)} 日</span>
@@ -1198,7 +1179,7 @@ function Orders({ s, b, update }: Props & { b: Front }) {
                 onChange={(e) => (tab === 1 ? move : switchTo)(+e.target.value)}
               >
                 {tab === 1 ? (
-                  <CampOptions s={s} ids={camps(s)} />
+                  <CampOptions s={s} ids={camps(s).slice(1)} />
                 ) : (
                   fronts.map((f) => (
                     <option key={f.target} value={f.target}>
@@ -1212,9 +1193,7 @@ function Orders({ s, b, update }: Props & { b: Front }) {
             <small>
               全军 {fmt(sum(b.ours) + pendingCount(b))} 人脱离{c.name}战场，
               {tab === 1
-                ? to === CENTRAL
-                  ? "休整三日，亲军与禁军归营，城防军队按空额补禁军，余留京师。"
-                  : "休整三日，亲军和禁军保留编制，城防军队记住原驻地。"
+                ? "休整三日，三军保留编制和原驻地。"
                 : "随原将领赶往新战场，抵达后会师。"}
             </small>
             <button
@@ -1351,7 +1330,7 @@ export function Deployment({
           >
             {sites.map((i) => (
               <option key={i} value={i}>
-                {s.cities[i].name} · {district(i).name}
+                {s.cities[i].name} · {district(i, s).name}
               </option>
             ))}
           </select>
@@ -1493,7 +1472,9 @@ function Districts({
   locate,
   transfer,
   raise,
+  zone,
 }: {
+  zone: (i: number) => void;
   s: Game;
   city: number;
   locate: (i: number) => void;
@@ -1509,6 +1490,9 @@ function Districts({
         <Swords size={16} />
         组建野战军团
       </button>
+      <button className="wide" onClick={() => zone(-1)}>
+        ＋ 新设军区
+      </button>
       <div className="district-caption">
         <strong>全国 {list.length} 个军区</strong>
         <small>每区共用一座大营，辖州遇袭可调军区迎战。</small>
@@ -1522,7 +1506,7 @@ function Districts({
         onChange={(e) => find(e.target.value)}
       />
       {list.map((i) => {
-        const r = district(i),
+        const r = district(i, s),
           members = r.cities.filter((j) => s.cities[j].owner === s.side);
         const names = members.map((j) => s.cities[j].name).join("、");
         if (!(r.name + names).includes(query.trim())) return null;
@@ -1561,6 +1545,15 @@ function Districts({
               </small>
             </div>
             <CityTroops s={s} id={i} />
+            <button
+              className="district-inspect"
+              aria-label={"管理" + r.name}
+              onClick={() => zone(i)}
+            >
+              主将 {s.officers[r.chief]?.name ?? "待任"}　副将{" "}
+              {s.officers[r.deputy]?.name ?? "待任"}
+              <ChevronRight size={16} />
+            </button>
             <div className="sector-controls">
               <details>
                 <summary>辖区州府</summary>
@@ -1573,8 +1566,8 @@ function Districts({
       })}
       {!list.some((i) =>
         (
-          district(i).name +
-          district(i)
+          district(i, s).name +
+          district(i, s)
             .cities.filter((j) => s.cities[j].owner === s.side)
             .map((j) => s.cities[j].name)
             .join("、")
@@ -1667,7 +1660,7 @@ function FieldCard({
         <summary>原属军区与兵力</summary>
         {a.units.map((u, i) => (
           <small key={i}>
-            {district(station(s, u.source)).name} · {campLabel(s, u)}{" "}
+            {district(station(s, u.source), s).name} · {campLabel(s, u)}{" "}
             {fmt(u.count)} 人
             {a.routes[i]
               ? a.routes[i].arrival <= s.day
@@ -1853,7 +1846,15 @@ export function Command({
   city,
   initial,
   featured,
-}: { city: number; initial: number; featured: number } & Navigate) {
+  zone,
+  enlist,
+}: {
+  city: number;
+  initial: number;
+  featured: number;
+  zone: (i: number) => void;
+  enlist: () => void;
+} & Navigate) {
   const [base, setBase] = useState(
     s.cities[city].owner === s.side ? depot(s, city) : capital(s),
   );
@@ -1912,11 +1913,16 @@ export function Command({
           "军报" + (s.unread ? " " + s.unread : ""),
           "调防",
           "军区",
+          "募兵",
         ].map((t, i) => (
           <button
             className={tab === i ? "teal" : ""}
             key={i}
             onClick={() => {
+              if (i === 5) {
+                enlist();
+                return;
+              }
               show(i);
               if (i === 2 && s.unread)
                 update((g) => {
@@ -1939,6 +1945,7 @@ export function Command({
             show(3);
           }}
           raise={() => show(1)}
+          zone={zone}
         />
       )}
       {tab === 0 && (

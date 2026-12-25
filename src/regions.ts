@@ -38,7 +38,18 @@ function distance(i: number, j: number) {
     b = seats[j];
   return Math.hypot(91 * (a[2] - b[2]), 111 * (a[3] - b[3]));
 }
-export const regions = anchors.map(([name, seat]) => ({
+export type Zone = {
+  id: number;
+  name: string;
+  hub: number;
+  cities: number[];
+  chief: number;
+  deputy: number;
+};
+export const regions: Zone[] = anchors.map(([name, seat], id) => ({
+  id,
+  chief: -1,
+  deputy: -1,
   name: name + "军区",
   hub: seats.findIndex((c) => c[0] === seat),
   cities: [] as number[],
@@ -52,14 +63,51 @@ const byCity = seats.map(([, side], i) => {
 });
 for (const r of regions)
   r.cities.sort((a, b) => distance(a, r.hub) - distance(b, r.hub));
-export const district = (city: number) => byCity[city];
+// Zones are replaced as a whole when their boundaries change. The index
+// is derived, never serialized, and never shared between campaigns.
+const indices = new WeakMap<Zone[], Zone[]>();
+export function district(city: number, s?: Game): Zone {
+  if (!s?.zones.length) return byCity[city];
+  let index = indices.get(s.zones);
+  if (!index) {
+    index = [];
+    for (const zone of s.zones) for (const id of zone.cities) index[id] = zone;
+    indices.set(s.zones, index);
+  }
+  return index[city];
+}
+export const assigned = (s: Game, i: number) =>
+  i < 0 ? undefined : s.zones.find((z) => z.chief === i || z.deputy === i);
+export function color(id: number) {
+  const palette = [
+    "#edb85b",
+    "#82bfa0",
+    "#c996d4",
+    "#88b8e6",
+    "#e39176",
+    "#99cecc",
+    "#c7cf75",
+    "#df9ca8",
+    "#8c9ad8",
+    "#deaa77",
+    "#87bbd3",
+    "#c2a2e3",
+    "#c1cb9d",
+  ];
+  return (
+    palette[id] ?? "hsl(" + ((id * 137.508) % 360).toFixed(2) + " 51% 70%)"
+  );
+}
+
 export function depot(s: Game, city: number) {
   if (!s.regional) return city;
-  const area = district(city);
+  const area = district(city, s);
+  if (s.cities[0].owner === s.side && area === district(0, s)) return 0;
   if (s.cities[0].owner !== s.side) {
     const seat = s.cities.findIndex((c) => c.owner === s.side);
-    if (seat >= 0 && district(seat) === area) return seat;
+    if (seat >= 0 && district(seat, s) === area) return seat;
   }
+  if (s.cities[area.hub].owner === s.side) return area.hub;
   return area.cities.find((i) => s.cities[i].owner === s.side) ?? -1;
 }
 export function bases(s: Game) {

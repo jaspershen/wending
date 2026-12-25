@@ -36,6 +36,9 @@ for (const name of ["siege", "event", "campaign"]) {
     assert.deepEqual(raw, copy);
     const withoutId = ({ id, imperial, royal, guests, ...other }: any) => other;
     const {
+      scaled,
+      eliteUsed,
+      zones,
       regional,
       legions,
       nextLegion,

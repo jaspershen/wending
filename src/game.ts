@@ -1,5 +1,12 @@
 import { roads, seats } from "./prefectures.ts";
-import { bases, depot } from "./regions.ts";
+import {
+  bases,
+  depot,
+  district,
+  assigned,
+  regions,
+  type Zone,
+} from "./regions.ts";
 export { roads };
 export const factions = [
   "后周",
@@ -168,10 +175,13 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    scaled: false,
+    eliteUsed: [0, 0],
+    zones: [] as Zone[],
     regional: false,
     legions: [] as Legion[],
     nextLegion: 1,
@@ -276,6 +286,7 @@ export type Legion = {
 // at campaign entry, and consolidate new levies and returning units on check().
 export function organize(s: Game) {
   s.regional = true;
+  if (!s.zones.length) s.zones = structuredClone(regions);
   // Preserve the exact formation of an old garrison fight until it resolves.
   if (s.battle?.garrison && !s.battle.outcome) return s;
   const seat = capital(s);
@@ -319,6 +330,141 @@ export function organize(s: Game) {
   }
   return s;
 }
+// The old scenario is also used to reconstruct pre-district saves. Only a
+// genuinely new campaign receives the larger establishment and revenue scale.
+export function newCampaign() {
+  const s = fresh();
+  s.scaled = true;
+  s.personal = 30000;
+  s.regular = 50000;
+  const local = localArmy(s);
+  let allotted = 0,
+    base = 0;
+  for (const c of held(s)) {
+    base += c.guards;
+    const target = Math.round((base * 200000) / local);
+    c.guards = target - allotted;
+    allotted = target;
+  }
+  return organize(s);
+}
+export type ZoneOrder = {
+  id: number;
+  name: string;
+  hub: number;
+  cities: number[];
+  giveTo: number;
+  chief: number;
+  deputy: number;
+};
+// In-flight forces retain their city identifiers. A reassigned base brings
+// its reserve with it. Ordinary towns carry no separate garrison.
+export function zonePlan(s: Game, order: ZoneOrder) {
+  const { id, hub, chief, deputy, giveTo } = order;
+  const old = s.zones.find((z) => z.id === id);
+  const name = order.name.trim().replace(/军区$/, "").trim() + "军区";
+  const own = (i: number) =>
+    Number.isInteger(i) && s.cities[i]?.owner === s.side;
+  const selected = new Set(order.cities);
+  const dropped = old?.cities.filter((i) => own(i) && !selected.has(i)) ?? [];
+  const target = s.zones.find(
+    (z) => z.id === giveTo && z !== old && z.cities.some(own),
+  );
+  const next = id === -1 ? Math.max(...s.zones.map((z) => z.id)) + 1 : id;
+  let error = "";
+  if (!s.regional || s.battle || s.event || s.ending)
+    error = "请先处理当前事务";
+  else if (id !== -1 && !old?.cities.some(own)) error = "军区不可用";
+  else if (
+    name.length < 3 ||
+    name.length > 10 ||
+    s.zones.some((z) => z !== old && z.name === name)
+  )
+    error = "请使用不重复的 1 至 8 字区名";
+  else if (
+    !selected.size ||
+    selected.size !== order.cities.length ||
+    !order.cities.every(own)
+  )
+    error = "至少选择一个己方州府";
+  else if (!selected.has(hub) || !own(hub)) error = "请选择辖区内的大营";
+  else if (selected.has(capital(s)) && hub !== capital(s))
+    error = "京师所在军区须以京师为大营";
+  else if (dropped.length && !target) error = "请选择划出州府的接收军区";
+  else if (deputy !== -1 && (chief === -1 || chief === deputy))
+    error = "请先任命主将，主副将须为不同的人";
+  else if (
+    [chief, deputy].some(
+      (i) =>
+        i !== -1 &&
+        (!Number.isInteger(i) ||
+          i <= 0 ||
+          !s.officers[i]?.hired ||
+          (!available(s, i) && (!old || assigned(s, i) !== old))),
+    )
+  )
+    error = "请任命空闲的麾下将领";
+  const zones: Zone[] = [];
+  const absorbed: string[] = [];
+  for (const z of s.zones) {
+    if (z === old) continue;
+    const towns = z.cities.filter((i) => !selected.has(i));
+    if (z === target) towns.push(...dropped);
+    const held = towns.filter(own);
+    if (!held.length && z.cities.some(own)) absorbed.push(z.name);
+    if (!towns.length) continue;
+    zones.push({
+      ...z,
+      cities: towns,
+      hub: towns.includes(capital(s))
+        ? capital(s)
+        : towns.includes(z.hub)
+          ? z.hub
+          : (held[0] ?? towns[0]),
+      chief: held.length ? z.chief : -1,
+      deputy: held.length ? z.deputy : -1,
+    });
+  }
+  const zone = {
+    id: next,
+    name,
+    hub,
+    chief,
+    deputy,
+    cities: [...selected, ...(old?.cities.filter((i) => !own(i)) ?? [])],
+  };
+  zones.push(zone);
+  zones.sort((a, b) => a.id - b.id);
+  return { zones, zone, dropped, absorbed, error };
+}
+export function issueZone(s: Game, order: ZoneOrder) {
+  const p = zonePlan(s, order);
+  if (p.error) return p.error;
+  s.zones = p.zones;
+  organize(s);
+  log(
+    s,
+    p.zone.name +
+      " · 大营设于" +
+      s.cities[p.zone.hub].name +
+      "，统辖 " +
+      order.cities.length +
+      " 州，主将" +
+      (s.officers[order.chief]?.name ?? "暂缺") +
+      "，副将" +
+      (s.officers[order.deputy]?.name ?? "暂缺") +
+      "。",
+  );
+  return "";
+}
+export function districtDefense(s: Game) {
+  const z = district(s.ambush, s);
+  return {
+    leader: z?.chief >= 0 ? z.chief : defender(s),
+    deputy: z?.deputy ?? -1,
+  };
+}
+
 export const fieldCounts = (a: Legion) => {
   const counts = [0, 0, 0];
   for (const u of a.units) addUnit(counts, u);
@@ -664,10 +810,123 @@ export function configureGuard(s: Game, limit: number, auto: boolean) {
   return "";
 }
 const guardCost = (n: number) => Math.ceil((n * corps[1].cost) / corps[1].levy);
+export type Recruitment = { tier: number; area: number; count: number };
+// Eligibility is measured against the national standing force, not a UI
+// selection. Changing areas or dividing an order cannot refresh the quota.
+export function selection(s: Game, tier: number, area = -1) {
+  const rows = bases(s).flatMap((base) => {
+    const zone = district(base, s);
+    if (tier === 2)
+      return zone.cities
+        .filter((i) => s.cities[i].owner === s.side)
+        .map((i) => ({
+          base,
+          id: i,
+          pool: Math.max(0, s.cities[i].pop - 5000),
+        }));
+    const id = tier === 0 ? (base === capital(s) ? CENTRAL : post(base)) : base;
+    return [{ base, id, pool: strength(s, id) }];
+  });
+  const used = s.eliteUsed[tier] ?? 0;
+  const ratio =
+    tier === 0 ? Math.floor(s.drill / 10) + 4 : Math.floor(s.drill / 5) + 7;
+  const national = sum(rows.map((r) => r.pool));
+  const quota =
+    tier === 2
+      ? national
+      : Math.max(0, Math.floor(((national + used) * ratio) / 100) - used);
+  const sources = rows
+    .filter((r) => r.pool && (area === -1 || r.base === area))
+    .sort((a, b) => b.pool - a.pool);
+  const pool = sum(sources.map((r) => r.pool));
+  return { sources, ratio, pool, quota, eligible: Math.min(pool, quota) };
+}
+function takeRecruits(s: Game, tier: number, area: number, n: number) {
+  const { sources, pool } = selection(s, tier, area);
+  let total = 0,
+    taken = 0;
+  for (const r of sources) {
+    total += r.pool;
+    const k = Math.round((total * n) / pool) - taken;
+    if (!k) continue;
+    taken += k;
+    if (tier === 2) {
+      s.cities[r.id].pop -= k;
+      s.cities[r.base].guards += k;
+    } else draw(s, r.id, k);
+  }
+  if (tier === 0) s.personal += n;
+  if (tier === 1) s.regular += n;
+  if (tier < 2) s.eliteUsed[tier] += n;
+}
+export function recruitPlan(s: Game, order: Recruitment) {
+  const { tier, area, count } = order;
+  const group = corps[tier] ?? corps[2];
+  const source = selection(s, tier, area);
+  const room = tier === 1 ? guardSlots(s).room : Infinity;
+  const budget = Math.floor((s.money * group.levy) / group.cost);
+  const max = Math.min(source.eligible, room, budget);
+  const cost = Math.ceil((count * group.cost) / group.levy);
+  let error = "";
+  if (!s.regional || s.battle || s.event || s.ending)
+    error = "请先处理当前事务";
+  else if (
+    ![0, 1, 2].includes(tier) ||
+    (area !== -1 && !bases(s).includes(area))
+  )
+    error = "兵源无效";
+  else if (!s.points) error = "本旬政令已用尽";
+  else if (!room) error = "禁军已满编，请先选拔亲军或调整禁军上限";
+  else if (!source.pool) error = "该范围没有可用兵源";
+  else if (!source.eligible) error = "本旬选拔名额已用尽，推进至下一旬再试";
+  else if (!Number.isSafeInteger(count) || count < 1)
+    error = "请输入正整数人数";
+  else if (count > source.eligible) error = "超过本旬可招人数";
+  else if (count > room) error = "禁军余缺不足";
+  else if (count > budget) error = "府库钱财不足";
+  const wage = Math.ceil(
+    sum(
+      rolls(s).map(
+        (g, i) =>
+          g.pay *
+          (g.total + (i === tier ? count : i === tier + 1 ? -count : 0)),
+      ),
+    ) / 10000,
+  );
+  return { ...source, max, cost, error, wage };
+}
+export function recruit(s: Game, order: Recruitment) {
+  const p = recruitPlan(s, order);
+  if (p.error) return p.error;
+  const { tier, count, area } = order;
+  takeRecruits(s, tier, area, count);
+  s.points--;
+  s.money -= p.cost;
+  log(
+    s,
+    (area === -1 ? "全国" : district(area, s).name) +
+      " · 自" +
+      (corps[tier + 1]?.name ?? "百姓") +
+      "中" +
+      (tier === 2 ? "招募" : "选拔") +
+      corps[tier].name +
+      " " +
+      fmt(count) +
+      " 人，耗钱 " +
+      fmt(p.cost) +
+      " 贯。",
+  );
+  return "";
+}
+
 export function guardDraft(s: Game, limit = s.guardLimit) {
   const { room } = guardSlots(s, limit);
   const city = s.cities[capital(s)];
-  const count = Math.min(room, corps[1].levy),
+  const count = Math.min(
+      room,
+      corps[1].levy,
+      s.regional ? selection(s, 1).eligible : Infinity,
+    ),
     cost = guardCost(count);
   const reason = !room
     ? "暂无空额"
@@ -675,11 +934,13 @@ export function guardDraft(s: Game, limit = s.guardLimit) {
       ? "尚有欠饷"
       : !s.grain
         ? "军粮耗尽"
-        : !city || city.pop < 5000
-          ? "京师人口不足五千"
-          : s.money < cost
-            ? "府库不足"
-            : "";
+        : !count
+          ? "本旬暂无符合条件的城防军"
+          : !city || (!s.regional && city.pop < 5000)
+            ? "京师人口不足五千"
+            : s.money < cost
+              ? "府库不足"
+              : "";
   return { count, cost, reason };
 }
 function replenish(s: Game) {
@@ -689,9 +950,12 @@ function replenish(s: Game) {
     log(s, "禁军本旬暂停补员，" + reason + "。");
     return;
   }
-  s.cities[capital(s)].pop -= count;
+  if (s.regional) takeRecruits(s, 1, -1, count);
+  else {
+    s.cities[capital(s)].pop -= count;
+    s.regular += count;
+  }
   s.money -= cost;
-  s.regular += count;
   log(s, "禁军自动补员 " + fmt(count) + " 人入京，耗钱 " + fmt(cost) + " 贯。");
 }
 export function payroll(s: Game, additional = 0, tier = 2) {
@@ -770,7 +1034,8 @@ export const income = (s: Game) => supply(s, 220000, true);
 // Garrison subsistence is local. Only the reserve and mobilised troops draw from the treasury.
 export const rations = (s: Game) =>
   Math.ceil((army(s) + posted(s) + postedRoyal(s) + fieldArmy(s)) / 96);
-export const food = (s: Game) => supply(s, 3200, false) - rations(s);
+export const food = (s: Game) =>
+  supply(s, s.scaled ? 520 : 3200, false) - rations(s);
 export const power = (s: Game) =>
   clamp(
     Math.round(
@@ -784,7 +1049,7 @@ export const power = (s: Game) =>
               sum(m.units.map((u) => u.personal)),
             ),
           )) /
-          210 +
+          (s.scaled ? 2800 : 210) +
         s.officers.filter((o) => o.hired && o.loyal >= 75).length * 3,
     ),
   );
@@ -839,6 +1104,15 @@ export function check(s: Game) {
     if (war && (!owners.has(i) || i === s.side)) s.wars[i] = false;
   });
   if (s.regional) {
+    for (const z of s.zones) {
+      if (!z.cities.some((i) => s.cities[i].owner === s.side))
+        z.chief = z.deputy = -1;
+      if (!s.officers[z.deputy]?.hired) z.deputy = -1;
+      if (!s.officers[z.chief]?.hired) {
+        z.chief = z.deputy;
+        z.deputy = -1;
+      }
+    }
     organize(s);
     if (seat < 0) s.legions = [];
     else
@@ -896,6 +1170,7 @@ export function advance(s: Game, days: number) {
     }
     if (s.day % 10 === 0) {
       s.points = 4;
+      s.eliteUsed = [0, 0];
       s.cities.forEach((c) => {
         if (c.owner !== s.side) {
           if (!s.fronts.some((b) => s.cities[b.target] === c))
@@ -973,7 +1248,7 @@ export const policies = [
   ["安置流民", "耗粮 1,000 石，安置至多 1,200 人，民心 +8"],
   ["开垦屯田", "耗钱 600 贯，收粮 4,500 石，民心 +2"],
   ["加征赋税", "钱财 +2,000 贯，民心 −12"],
-  ["招募军队", "从本城人口中招募，按军种编入军营"],
+  ["招募军队", "从百姓中募兵，逐级择优选拔"],
   ["整训三军", "全军统一整训，耗粮 900 石，训练 +9，军心 +3"],
   ["修筑城防", "耗钱 800 贯，城防 +15，城防军队 +500，人口 −500"],
 ] as const;
@@ -1064,6 +1339,7 @@ export function plan(s: Game, order: Order) {
     (!single && !["全国", "边境", "腹地"].includes(scope))
   )
     error = "政令无效";
+  else if (k === 3 && s.regional) error = "请前往军队招募";
   else if (s.event || s.battle || s.ending) error = "请先处理当前事务";
   else if (!s.points) error = "本旬政令已用尽，推进到下旬恢复";
   else if (!possible.length)
@@ -1247,7 +1523,11 @@ export function choose(s: Game, i: number) {
   if (event === "诸将夜宴" && i === 0 && s.money < 1500) return "府库钱财不足";
   if (event === "河朔流民" && i === 0 && s.grain < 2000) return "粮草不足";
   if (event === "边关急报") {
-    if ((i === 0 || i === 3) && defender(s) < 0) return "没有空闲将领";
+    if (
+      (i === 0 && defender(s) < 0) ||
+      (i === 3 && districtDefense(s).leader < 0)
+    )
+      return "没有空闲将领";
     if (i === 0 && army(s) < 1000) return "京师兵力不足一千";
     if (i === 3 && cityDefense(s, depot(s, s.ambush)) < 1000)
       return "守军不足一千";
@@ -1278,14 +1558,11 @@ export function choose(s: Game, i: number) {
       s.fear = 20;
     } else {
       s.fear = 0;
-      const admitted = Math.min(2500, guardSlots(s).room);
+      const admitted = s.regional ? 0 : Math.min(2500, guardSlots(s).room);
       s.regular += admitted;
       if (admitted < 2500) {
         s.cities[capital(s)].guards += 2500 - admitted;
-        log(
-          s,
-          "禁军额满，余 " + fmt(2500 - admitted) + " 人编入京师城防军队。",
-        );
+        log(s, fmt(2500 - admitted) + " 人编入京师城防军队。");
       }
       s.glory += 12;
     }
@@ -1299,11 +1576,11 @@ export function choose(s: Game, i: number) {
       const err = start(
         s,
         s.ambush,
-        defender(s),
+        i === 3 ? districtDefense(s).leader : defender(s),
         i === 0 ? army(s) : cityDefense(s, depot(s, s.ambush)),
         0,
         true,
-        -1,
+        i === 3 ? districtDefense(s).deputy : -1,
         i === 0 ? JOINT : depot(s, s.ambush),
       );
       if (err) return err;
@@ -1325,7 +1602,7 @@ export function choose(s: Game, i: number) {
         s.glory += 8;
         s.trust += 4;
       } else {
-        s.personal += 600;
+        s.cities[capital(s)].guards += 600;
         s.fear += 5;
       }
     }
@@ -1358,7 +1635,7 @@ export const events: Record<string, string[]> = {
   河朔流民: [
     "渡口涌来六百户流民，营外粥棚已经见底。赵普请你定夺。",
     "开仓赈济｜粮草 −2,000，声望 +8，军心 +4",
-    "招为亲兵｜亲军 +600，猜忌 +5",
+    "编入城防｜京畿城防军队 +600，猜忌 +5",
   ],
   禁中密诏: [
     "宫中来使催你交还一千禁军。石守信握着刀柄，一言不发。",
@@ -1372,7 +1649,7 @@ export const events: Record<string, string[]> = {
   ],
   陈桥驿变: [
     "陈桥驿外鼓声大作。诸将捧来黄袍，帐外火光映红半边天。你要把这支军队带往何处？",
-    "护送幼主，效忠后周｜增兵 2,500，优先补禁军，猜忌清零",
+    "护送幼主，效忠后周｜京师城防军队 +2,500，猜忌清零",
     "接受拥立，建立大宋｜需军权 68，禁军按军权比例归附",
     "拥兵自立｜仅保有开封、洛阳、襄州中所辖诸城与 35% 禁军",
   ],
@@ -1552,12 +1829,19 @@ export function start(
           : rows,
       );
   if (error) return error;
-  if (!legion && (!available(s, leader) || (mode === 3 && leader === 0)))
+  const seatStaff = localDefense ? district(id, s) : null;
+  if (
+    !legion &&
+    ((!available(s, leader) && !(leader >= 1 && seatStaff?.chief === leader)) ||
+      (mode === 3 && leader === 0))
+  )
     return "请选择空闲的领军将领";
   if (
     !legion &&
     deputy !== -1 &&
-    (deputy === 0 || leader === deputy || !available(s, deputy))
+    (deputy === 0 ||
+      leader === deputy ||
+      (!available(s, deputy) && seatStaff?.deputy !== deputy))
   )
     return "副将不可用";
   if (defense && (mode === 3 || s.cities[id].owner !== s.side))
@@ -1933,6 +2217,7 @@ export function closeBattle(s: Game) {
 export function available(s: Game, i: number) {
   return (
     !!s.officers[i]?.hired &&
+    !assigned(s, i) &&
     ![...active(s), ...s.legions].some((f) => leaders(f).includes(i)) &&
     !s.moves.some((m) => m.officers.includes(i))
   );
@@ -2201,6 +2486,8 @@ export function transfer(
     return "请选择不同的己方驻地";
   if (!Number.isSafeInteger(count) || count < 1 || count > strength(s, source))
     return "可调兵力不足";
+  if (s.regional && target === CENTRAL && source >= 0)
+    return "请在军队招募中选拔禁军";
   if (target === CENTRAL && source >= 0 && count > guardSlots(s).room)
     return "禁军空额不足，请先调整编制上限";
   const unit = draw(s, source, count);
@@ -2486,6 +2773,7 @@ function recall(s: Game, b: Front, why: string) {
 }
 export function redirect(s: Game, target: number, dest: number, aid: boolean) {
   const b = s.fronts.find((f) => f.target === target);
+  if (s.regional && dest === CENTRAL && !aid) return "请撤往军区大营";
   if (s.battle || !b || target === dest) return "军情已变";
   if (
     aid
@@ -2728,9 +3016,12 @@ export function valid(obj: unknown): obj is Game {
     );
   }
   // Visiting companies have variable length, unlike the fixed city roster.
-  const { cities, legions, ...fixed } = base;
+  const { cities, legions, zones, ...fixed } = base;
   if (
     !matches(fixed, s) ||
+    s.eliteUsed.some((n) => n < 0) ||
+    !Array.isArray(s.zones) ||
+    !!s.zones.length !== s.regional ||
     !Array.isArray(s.legions) ||
     s.nextLegion < 1 ||
     !Array.isArray(s.cities) ||
@@ -2805,6 +3096,43 @@ export function valid(obj: unknown): obj is Game {
   )
     return false;
   if (!Array.isArray(s.moves)) return false;
+  const districtsSeen = new Set<number>(),
+    citySet = new Set<number>(),
+    officerSet = new Set<number>(),
+    districtNames = new Set<string>();
+  for (const z of s.zones) {
+    if (
+      !matches({ id: 0, name: "", chief: 0, deputy: 0, hub: 0 }, z) ||
+      z.id < 0 ||
+      districtsSeen.has(z.id) ||
+      !z.name.endsWith("军区") ||
+      z.name.length < 3 ||
+      z.name.length > 10 ||
+      districtNames.has(z.name) ||
+      !Array.isArray(z.cities) ||
+      !z.cities.includes(z.hub) ||
+      (z.deputy !== -1 && z.chief === -1)
+    )
+      return false;
+    districtsSeen.add(z.id);
+    districtNames.add(z.name);
+    for (const i of z.cities) {
+      if (!Number.isInteger(i) || !s.cities[i] || citySet.has(i)) return false;
+      citySet.add(i);
+    }
+    for (const i of [z.chief, z.deputy])
+      if (i !== -1) {
+        if (
+          i <= 0 ||
+          !s.officers[i]?.hired ||
+          officerSet.has(i) ||
+          !z.cities.some((j) => s.cities[j].owner === s.side)
+        )
+          return false;
+        officerSet.add(i);
+      }
+  }
+  if (s.regional && citySet.size !== s.cities.length) return false;
   const sample = fresh();
   start(sample, 0, 0, 5000, 1, true);
   const { notes, ...bt } = sample.battle!;
@@ -2970,6 +3298,14 @@ export function valid(obj: unknown): obj is Game {
       "origin" in s.battle
     )
       return false;
+  }
+  for (const i of officerSet) {
+    if (
+      used.has(i) &&
+      !(s.battle?.garrison && assigned(s, i) === district(s.battle.target, s))
+    )
+      return false;
+    used.add(i);
   }
   if (
     !s.fronts.every(

@@ -1,3 +1,4 @@
+import { regions } from "./regions.ts";
 import {
   post,
   royalPost,
@@ -269,6 +270,13 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  11: (old) => ({
+    ...old,
+    version: 12,
+    scaled: false,
+    eliteUsed: [0, 0],
+    zones: [],
+  }),
   10: (old) => ({
     ...old,
     version: 11,
@@ -441,8 +449,24 @@ export function migrate(input: unknown): Game {
     if (!record(f)) invalid();
     return { ...rebind(f), origin: cities.index(f.origin) };
   });
+  if (!Array.isArray(data.zones)) invalid();
+  const officer = (i: unknown) => (i === -1 ? -1 : officers.index(i));
+  const zones =
+    input.version < 12 && data.regional
+      ? structuredClone(regions)
+      : data.zones.map((z) => {
+          if (!record(z) || !Array.isArray(z.cities)) invalid();
+          return {
+            ...z,
+            hub: cities.index(z.hub),
+            cities: z.cities.map(cities.index),
+            chief: officer(z.chief),
+            deputy: officer(z.deputy),
+          };
+        });
   const result = {
     ...data,
+    zones,
     legions,
     moves,
     fronts,
