@@ -27,11 +27,12 @@ test("初始化与内政消耗、粮草和新旬", () => {
   const before = s.cities[0].pop;
   for (const k of [0, 1, 3, 4]) assert.equal(govern(s, 0, k), "");
   assert.equal(before + 400, s.cities[0].pop);
-  assert.ok(govern(s, 0, 1));
+  assert.equal(govern(s, 0, 1), "");
+  assert.equal(s.points, 95);
   advance(s, 30);
   assert.equal(s.day, 10);
   assert.equal(s.event, "河朔流民");
-  assert.equal(s.points, 4);
+  assert.equal(s.points, 100);
   choose(s, 0);
   s.grain = 0;
   const prev = army(s);
@@ -111,15 +112,19 @@ test("开局至陈桥三条道路，三线均可扩张获胜", () => {
     assert.equal(g.ending, "");
     for (let j = 0; j < 80 && !g.ending; j++) {
       if (g.event) {
-        choose(g, 1);
+        assert.equal(choose(g, 1), "");
         continue;
       }
-      while (g.points && g.money > 1200) {
-        if (g.fear >= 63) council(g, "上表");
-        else if (g.grain < 9000) buyGrain(g, 1200);
-        else if (g.drill < 72) govern(g, 0, 4);
-        else if (g.cities[0].pop > 5000) govern(g, 0, 3);
+      // Budget for border raids and daily pay instead of recruiting until broke.
+      while (g.points && g.money > 3000) {
+        let error;
+        if (g.fear >= 63) error = council(g, "上表");
+        else if (g.grain < 9000) error = buyGrain(g, 1200);
+        else if (g.drill < 72) error = govern(g, 0, 4);
+        else if (g.cities[0].pop > 5000 && army(g) < 18000)
+          error = govern(g, 0, 3);
         else break;
+        if (error) break;
       }
       if (army(g) < 11300 || g.grain < 3500) {
         advance(g, 10);
@@ -130,9 +135,9 @@ test("开局至陈桥三条道路，三线均可扩张获胜", () => {
         .filter((i) => !reason(g, i))
         .sort((a, b) => g.cities[a].guards - g.cities[b].guards)[0];
       assert.ok(city !== undefined);
-      start(g, city, 0, army(g), 2);
+      assert.equal(start(g, city, 0, army(g), 2), "");
       while (!g.battle && !g.ending) {
-        if (g.event) choose(g, 1);
+        if (g.event) assert.equal(choose(g, 1), "");
         advance(g, 30);
       }
       if (g.ending) break;

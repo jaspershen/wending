@@ -89,7 +89,7 @@ test("临时免征、减半与加征只生效一次，轻重税影响民生，�
   assert.equal(setTax(s, 2, 90, "加征五成"), "");
   assert.equal(setTax(s, 6, 50, "加征五成"), "");
   assert.equal(s.money, 12500);
-  assert.equal(s.points, 4);
+  assert.equal(s.points, 100);
   const g = reload(s);
   advance(g, 1);
   assert.equal(g.cities[0].lastTax, Math.floor(taxBase(s.cities[0]) * 0.275));

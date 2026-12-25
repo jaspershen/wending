@@ -254,7 +254,8 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
+export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -283,7 +284,7 @@ export function fresh() {
     glory: 52,
     trust: 58,
     fear: 28,
-    points: 4,
+    points: ORDERS_PER_TEN_DAYS,
     truce: factions.map(() => 0),
     raidOwner: -1,
     hq: 0,
@@ -2013,7 +2014,7 @@ export function advance(
         log(s, "断粮，士卒逃散。请到「内政 → 市集购粮」补充军粮。");
     }
     if (s.day % 10 === 0) {
-      s.points = 4;
+      s.points = ORDERS_PER_TEN_DAYS;
       s.eliteUsed = [0, 0];
       s.cities.forEach((c) => {
         if (c.owner !== s.side) {
@@ -4480,7 +4481,7 @@ export function valid(obj: unknown): obj is Game {
     s.day < 0 ||
     (s.raidOwner !== -1 && !factions[s.raidOwner]) ||
     s.points < 0 ||
-    s.points > 4 ||
+    s.points > ORDERS_PER_TEN_DAYS ||
     s.cities.some(
       (c, i) =>
         c.id !== base.cities[i].id ||

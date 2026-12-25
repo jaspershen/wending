@@ -176,7 +176,7 @@ test("每旬补员，禁军仅剩 5 人时按 800 人一批恢复，尾批按实
   assert.equal(s.regular, 805);
   assert.equal(off.money - s.money, 900);
   assert.equal(off.cities[0].pop - s.cities[0].pop, 800);
-  assert.equal(s.points, 4);
+  assert.equal(s.points, 100);
   assert.deepEqual(guardDraft(s), { count: 195, cost: 220, reason: "" });
   next(s, 10);
   assert.equal(s.regular, 1000);

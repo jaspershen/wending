@@ -59,7 +59,7 @@ test("开局八国各自任将，敌方在职人员不可直接招揽。后周�
       assert.ok(!available(s, id));
     }
   }
-  assert.equal(s.points, 4);
+  assert.equal(s.points, 100);
   for (const name of ["钱俶", "孟昶"])
     assert.ok(
       !unemployed(
@@ -196,6 +196,7 @@ test("第14版旧档保留旧有招募和俘册，给进行中的战场补上可
   assert.equal(start(s, 4, 1, 3500, 3), "");
   const raw = JSON.parse(JSON.stringify(s));
   raw.version = 14;
+  raw.points = 4;
   raw.wars.length = raw.truce.length = 11;
   raw.officers = raw.officers.slice(0, 30);
   delete raw.fronts[0].rival;

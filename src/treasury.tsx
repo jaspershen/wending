@@ -2,6 +2,7 @@ import { bonus } from "./works.ts";
 import { useState } from "react";
 import { ChevronRight, Coins, Wheat } from "lucide-react";
 import {
+  ORDERS_PER_TEN_DAYS,
   army,
   postedRoyal,
   posted,
@@ -157,7 +158,7 @@ export function Treasury({
             {fmt(own.reduce((n, i) => n + s.cities[i].pop, 0))} 人
           </small>
           <small>
-            政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
+            政令 {s.points}/{ORDERS_PER_TEN_DAYS} · {10 - (s.day % 10)} 日后补满
           </small>
         </>
       )}

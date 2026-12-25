@@ -11,7 +11,15 @@ import {
   ScrollText,
   Check,
 } from "lucide-react";
-import { fmt, date, payroll, rations, develop, type Game } from "./game.ts";
+import {
+  ORDERS_PER_TEN_DAYS,
+  fmt,
+  date,
+  payroll,
+  rations,
+  develop,
+  type Game,
+} from "./game.ts";
 import { ordinary, daysToTax, monthlyTax, grainPrice } from "./finance.ts";
 import {
   reforms,
@@ -109,7 +117,9 @@ export function Growth({ s, local, update }: Props) {
             <ScrollText size={15} />
             政令
           </span>
-          <b>{s.points} / 4</b>
+          <b>
+            {s.points} / {ORDERS_PER_TEN_DAYS}
+          </b>
         </div>
         <div>
           <span>预计月税 {fmt(income)} 贯</span>

@@ -76,7 +76,7 @@ test("遣使求和可还价，双方按签约条款交割。停战到期另开�
   assert.equal(settleWar(s, 1, t), "");
   assert.equal(w.initiator, "我方");
   assert.equal(s.money, before.money + t.cash);
-  assert.equal(s.points, 3);
+  assert.equal(s.points, 99);
   assert.equal(s.truce[1], 60);
   assert.ok(settleWar(s, 1, t));
   assert.ok(declareWar(s, 1));

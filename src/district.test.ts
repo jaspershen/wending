@@ -209,7 +209,7 @@ test("百姓到城防、城防到禁军、禁军到亲军，按人扣除并准�
     assert.equal(totalArmy(s), 281100);
     verify(s);
   }
-  assert.equal(s.points, 1);
+  assert.equal(s.points, 97);
   assert.equal(s.money, 12500 - 660 - 1200 - 450);
   assert.ok(transfer(s, 2, CENTRAL, 1));
   const before = structuredClone(s);

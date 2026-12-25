@@ -276,6 +276,18 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  23: (old) => {
+    // Preserve orders spent this period. These limits belong to the two save formats.
+    const remaining = old.points;
+    if (
+      typeof remaining !== "number" ||
+      !Number.isInteger(remaining) ||
+      remaining < 0 ||
+      remaining > 4
+    )
+      invalid();
+    return { ...old, version: 24, points: 100 - (4 - remaining) };
+  },
   22: (old) => ({ ...old, version: 23 }),
   21: (old) => {
     if (!Array.isArray(old.cities)) invalid();

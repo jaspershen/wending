@@ -11,6 +11,7 @@ import {
   Flag,
 } from "lucide-react";
 import {
+  ORDERS_PER_TEN_DAYS,
   cityTroops,
   clamp,
   corps,
@@ -163,7 +164,9 @@ export function Administration({
       <div className="civil-funds">
         <span>钱 {fmt(s.money)} 贯</span>
         <span>粮 {fmt(s.grain)} 石</span>
-        <b>政令 {s.points}/4</b>
+        <b>
+          政令 {s.points}/{ORDERS_PER_TEN_DAYS}
+        </b>
       </div>
       <div className="tabs">
         <button className="teal" onClick={() => finance(3, local ? city : -1)}>

@@ -214,6 +214,7 @@ test("旧档部分抵达仍按原计划会齐，旧版单场战斗继续，拒�
       wars: old.wars.slice(0, 11),
       truce: old.truce.slice(0, 11),
       version: 7,
+      points: 4,
       battle: legacy,
     }),
     {

@@ -17,7 +17,13 @@ import { unemployed, enemyLabel, rivalFor } from "./command.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
 import { nextRank, ladders, review, type Promotion } from "./loyalty.ts";
-import { organize, rebellionSeat, available, imperialCommand } from "./game.ts";
+import {
+  ORDERS_PER_TEN_DAYS,
+  organize,
+  rebellionSeat,
+  available,
+  imperialCommand,
+} from "./game.ts";
 import { Administration, CityTroops } from "./administration.tsx";
 import {
   ReliefOrders,
@@ -779,7 +785,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </small>
                 <strong>
                   {fmt(n)}
-                  {name === "政令" ? "/4" : ""}
+                  {name === "政令" ? "/" + ORDERS_PER_TEN_DAYS : ""}
                 </strong>
               </span>
             </button>
@@ -1395,8 +1401,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
-                    ① 在「内政」整训三军、安置流民。每旬有 4 道政令，每月按 30
-                    天推演。
+                    ① 在「内政」整训三军、安置流民。每旬补满{" "}
+                    {ORDERS_PER_TEN_DAYS} 道政令，每月按 30 天推演。
                   </p>
                   <p>
                     ② 在「军务 → 组军」选择辽州，带 6,000 至 8,000
@@ -1509,7 +1515,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     ))}
                   </div>
                   <p>
-                    声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/4
+                    声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/
+                    {ORDERS_PER_TEN_DAYS}
                   </p>
                   {roster && (
                     <small>
@@ -1671,7 +1678,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.24　{cache}</p>
+                  <p>陈桥风云　V0.24.1　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

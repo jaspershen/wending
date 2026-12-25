@@ -1,4 +1,5 @@
 import {
+  ORDERS_PER_TEN_DAYS,
   commandCandidates,
   districtDefense,
   readyForRelief,
@@ -143,7 +144,8 @@ export function Position({ s, update, city }: { city: number } & Props) {
           {s.cities[s.hq].name}
         </b>
         <small>
-          {s.hq === 0 ? "开封大营" : "行营"} · 政令 {s.points}/4
+          {s.hq === 0 ? "开封大营" : "行营"} · 政令 {s.points}/
+          {ORDERS_PER_TEN_DAYS}
         </small>
       </div>
       <div>

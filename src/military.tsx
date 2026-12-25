@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { district, depot, bases, color, assigned } from "./regions.ts";
 import {
+  ORDERS_PER_TEN_DAYS,
   issueZone,
   reform,
   reformPlan,
@@ -562,7 +563,9 @@ export function RecruitmentPanel({ s, city, update }: Props) {
     <section className="district-desk recruitment">
       <div className="civil-funds">
         <span>钱 {fmt(s.money)} 贯</span>
-        <span>政令 {s.points}/4</span>
+        <span>
+          政令 {s.points}/{ORDERS_PER_TEN_DAYS}
+        </span>
         <b>{10 - (s.day % 10)} 日后换旬</b>
       </div>
       <div className="recruit-path">

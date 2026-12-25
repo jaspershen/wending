@@ -58,7 +58,7 @@ function firstMonth() {
     ["开封", "洛阳", "大名", "襄州", "徐州"],
   );
   build(s, project(0, ...ids));
-  assert.equal(s.points, 1);
+  assert.equal(s.points, 97);
   assert.equal(s.money, money - 3500);
   assert.equal(monthlyTax(s), 6255);
   assert.equal(s.taxTotal, 0);

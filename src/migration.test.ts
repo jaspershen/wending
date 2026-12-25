@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { alignRoster, decode, migrate, SaveError } from "./migration.ts";
 import {
   advance,
+  newCampaign,
+  relocate,
   choose,
   closeBattle,
   tick,
@@ -82,7 +84,7 @@ for (const name of ["siege", "event", "campaign"]) {
         cities: s.cities.slice(0, 15).map(withoutId),
         officers: s.officers.slice(0, raw.officers.length).map(withoutId),
       },
-      { ...raw, raidOwner: undefined },
+      { ...raw, points: raw.points + 96, raidOwner: undefined },
     );
     if (name === "siege") {
       assert.equal(s.officers[s.battle!.leader].name, "石守信");
@@ -203,4 +205,31 @@ test("旧边报沿用原来的来敌，原州归属保留，新增州按路线�
     () => migrate({ ...v2, cities: v2.cities.slice(1) }),
     SaveError,
   );
+});
+test("每旬可下达一百道政令，第 101 道被拒绝，读档不刷新额度", () => {
+  let s = newCampaign();
+  assert.equal(s.points, 100);
+  for (let i = 1; i <= 100; i++) {
+    assert.equal(relocate(s, i % 2), "");
+    assert.equal(s.points, 100 - i);
+    if (i === 5 || i === 100) s = decode(JSON.stringify(s));
+  }
+  assert.match(relocate(s, 1), /政令已用尽/);
+  assert.equal(s.hq, 0);
+  advance(s, 9);
+  assert.equal(s.points, 0);
+  advance(s, 1);
+  assert.equal(s.points, 100);
+  assert.ok(!valid({ ...s, points: 101 }));
+});
+test("旧档按本旬已用政令折算，保留救援进度，不重复增加额度", () => {
+  const raw = JSON.parse(fixture("v23-relief"));
+  for (let points = 0; points <= 4; points++) {
+    const upgraded = migrate({ ...raw, points });
+    assert.equal(upgraded.points, 96 + points);
+    assert.deepEqual(upgraded.battle, raw.battle);
+    assert.deepEqual(decode(JSON.stringify(upgraded)), upgraded);
+  }
+  for (const points of [-1, 0.5, 5, "4", null])
+    assert.throws(() => migrate({ ...raw, points }), SaveError);
 });

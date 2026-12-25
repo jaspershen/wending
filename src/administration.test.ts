@@ -129,7 +129,7 @@ test("一道征兵令由五城出人，按兵种到营，未选城池不变", ()
     assert.deepEqual(s, before);
     assert.equal(preview.ids.length, 5);
     assert.equal(enact(s, order), "");
-    assert.equal(s.points, 3);
+    assert.equal(s.points, 99);
     assert.equal(s.money, before.money - 5 * group.cost);
     assert.equal(totalArmy(s), totalArmy(before) + 5 * group.levy);
     assert.equal(s.personal - before.personal, tier === 0 ? 2000 : 0);
@@ -191,8 +191,9 @@ test("不重复整训，安民、城防及征税排除不合格城，保留指�
   const prev = s.cities[1].guards;
   assert.equal(govern(s, 1, 3, 2), "");
   assert.equal(s.cities[1].guards, prev + 1000);
-  assert.equal(s.points, 0);
-  assert.ok(enact(s, five));
+  assert.equal(s.points, 96);
+  assert.equal(enact(s, five), "");
+  assert.equal(s.points, 95);
 });
 test("越界、透支、敌城和导致终局的批量政令均不得部分执行", () => {
   const s = fresh(),
@@ -221,7 +222,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 23,
+    version: 24,
+    points: raw.points + 96,
     taxGain: 0,
     reforms: [0, 0, 0],
     taxDay: -1,
