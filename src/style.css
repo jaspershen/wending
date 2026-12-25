@@ -1107,7 +1107,7 @@ input[type="range"] {
     min-height: 33px;
     padding: 4px;
   }
-  .war .content > small {
+  .war .content > small:not(.wave-clock) {
     display: none;
   }
 }
@@ -2804,6 +2804,28 @@ input[type="range"] {
   width: 100%;
   min-width: 0;
   margin: 0;
+}
+.timing {
+  display: grid;
+  gap: 7px;
+  margin-top: 5px;
+}
+.timing .tabs button {
+  min-height: 44px;
+}
+.wave-eta {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px solid #fff2cb33;
+  padding: 2px 0 4px;
+}
+.timing-risk {
+  color: #ffe1a6;
+}
+.waves {
+  border-top: 1px solid #99793f55;
+  padding-top: 7px;
 }
 .muster-total {
   background: linear-gradient(120deg, #173f3c, #236158);

@@ -216,9 +216,14 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 7,
+    version: 8,
     arrears: 0,
-    fronts: raw.fronts.map(upgraded),
+    fronts: raw.fronts.map((f: object) => ({
+      ...upgraded(f),
+      timing: "会齐再战",
+      pending: [],
+      ahead: 0,
+    })),
     moves: raw.moves.map(upgraded),
   });
   assert.deepEqual(

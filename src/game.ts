@@ -123,7 +123,14 @@ export type Move = {
   units: Unit[];
   routes: Route[];
 };
+export const timings = ["会齐再战", "先到先战"] as const;
+export type Timing = (typeof timings)[number];
+type Wave = Route & { unit: Unit };
 export type Front = Battle & {
+  timing: Timing;
+  pending: Wave[];
+  // Days already marched during tactical combat while the world was paused.
+  ahead: number;
   origin: number;
   departed: number;
   arrival: number;
@@ -137,7 +144,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -240,8 +247,15 @@ const active = (s: Game) =>
   s.battle && isFront(s.battle) && !s.battle.outcome
     ? [...s.fronts, s.battle]
     : s.fronts;
+export const pendingCount = (b: Front) =>
+  sum(b.pending.map((w) => w.unit.count));
+const expedition = (b: Front) => [
+  ...remnants(b),
+  ...b.pending.map((w) => w.unit),
+];
 export const fieldArmy = (s: Game) =>
-  active(s).reduce((n, b) => n + sum(b.ours), 0) + sum(s.moves.map(moveCount));
+  active(s).reduce((n, b) => n + sum(b.ours) + pendingCount(b), 0) +
+  sum(s.moves.map(moveCount));
 export const totalArmy = (s: Game) => army(s) + localArmy(s) + fieldArmy(s);
 export const held = (s: Game) => s.cities.filter((c) => c.owner === s.side);
 // Rates in 贯 per 10,000 soldiers per day. Power is relative to a garrison.
@@ -257,7 +271,7 @@ function addUnit(counts: number[], u: Unit) {
 export function rolls(s: Game) {
   const home = [s.personal, s.regular, localArmy(s)],
     away = [0, 0, 0];
-  for (const f of active(s)) for (const u of remnants(f)) addUnit(away, u);
+  for (const f of active(s)) for (const u of expedition(f)) addUnit(away, u);
   for (const m of s.moves) for (const u of m.units) addUnit(away, u);
   return home.map((n, i) => ({
     ...corps[i],
@@ -341,7 +355,7 @@ export const power = (s: Game) =>
       s.trust * 0.4 +
         s.glory * 0.28 +
         (s.personal +
-          sum(active(s).map((b) => sum(remnants(b).map((u) => u.personal)))) +
+          sum(active(s).map((b) => sum(expedition(b).map((u) => u.personal)))) +
           sum(s.moves.map((m) => sum(m.units.map((u) => u.personal))))) /
           210 +
         s.officers.filter((o) => o.hired && o.loyal >= 75).length * 3,
@@ -905,6 +919,7 @@ export function campLabel(s: Game, u: Unit) {
   return u.personal === u.count ? "亲军" : u.personal ? "京师合兵" : "中央禁军";
 }
 export function readyCount(s: Game, b: Front | Move) {
+  if ("ours" in b && s.day >= b.arrival) return sum(b.ours);
   return b.routes.length
     ? sum(b.units.map((u, i) => (b.routes[i].arrival <= s.day ? u.count : 0)))
     : s.day >= b.arrival
@@ -939,8 +954,10 @@ export function start(
   defense = false,
   deputy = -1,
   source = JOINT,
+  timing: Timing = "会齐再战",
 ) {
   if (
+    !timings.includes(timing) ||
     s.battle ||
     !s.cities[id] ||
     ![0, 1, 2, 3].includes(mode) ||
@@ -1000,13 +1017,35 @@ export function start(
     spent: defense ? 0 : 1200,
   };
   if (!defense) {
+    const first = Math.min(...routes.map((r) => r.arrival));
+    const stagger =
+      timing === "先到先战" && routes.some((r) => r.arrival > first);
+    const pending: Wave[] = [],
+      units: Unit[] = [],
+      initial: Route[] = [];
+    rows.forEach((row, i) => {
+      const unit = draw(s, row.source, row.count);
+      if (stagger && routes[i].arrival > first)
+        pending.push({ ...routes[i], unit });
+      else {
+        units.push(unit);
+        initial.push(routes[i]);
+      }
+    });
+    pending.sort((a, b) => a.arrival - b.arrival);
+    const opening = sum(units.map((u) => u.count));
     const front: Front = {
       ...battle,
       mode: mode === 3 ? 2 : mode,
       direct: mode !== 3,
-      ...itinerary(routes),
+      ...itinerary(initial),
       departed: s.day,
-      units: rows.map((row) => draw(s, row.source, row.count)),
+      timing: stagger ? timing : "会齐再战",
+      pending,
+      ahead: 0,
+      units,
+      start: opening,
+      ours: split(opening),
       support: [],
       stance: 0,
     };
@@ -1020,7 +1059,11 @@ export function start(
         fmt(count) +
         " 人，预计" +
         date(front.arrival) +
-        (rows.length > 1 ? "会齐。" : "抵达。"),
+        (stagger
+          ? "先锋 " + fmt(opening) + " 人先战，后军分批加入。"
+          : rows.length > 1
+            ? "会齐。"
+            : "抵达。"),
     );
     return "";
   }
@@ -1101,6 +1144,34 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
       "。",
   );
   check(s);
+}
+// Settle earlier casualties before adding a new contingent at full strength.
+function join(b: Front, units: Unit[]) {
+  const n = sum(units.map((u) => u.count));
+  b.units = [...remnants(b), ...units];
+  b.start += n;
+  const add = split(n);
+  b.ours = b.ours.map((v, i) => v + add[i]);
+  return n;
+}
+function joinWaves(s: Game, b: Front) {
+  const due = b.pending.filter((w) => w.arrival <= s.day + b.ahead);
+  if (!due.length) return;
+  b.pending = b.pending.filter((w) => w.arrival > s.day + b.ahead);
+  const n = join(
+    b,
+    due.map((w) => w.unit),
+  );
+  const msg =
+    due.map((w) => campLabel(s, w.unit)).join("、") +
+    "共 " +
+    fmt(n) +
+    " 人参战，" +
+    (b.pending.length
+      ? "后军尚有 " + fmt(pendingCount(b)) + " 人在途。"
+      : "各营已全部参战。");
+  note(b, msg);
+  report(s, describe(s, b) + " · " + msg);
 }
 export function tick(s: Game, b: Battle = s.battle!) {
   if (!b || b.outcome) return;
@@ -1218,6 +1289,10 @@ export function tick(s: Game, b: Battle = s.battle!) {
     b.line = [0, 0, 0];
     note(b, "野战告捷！弓手掩护，冲车破门。");
   }
+  if (isFront(b) && b.direct && b.pending.length && b.duration % 2 === 0) {
+    b.ahead++;
+    joinWaves(s, b);
+  }
 }
 export function closeBattle(s: Game) {
   const b = s.battle!;
@@ -1268,7 +1343,7 @@ export function travel(from: number, to: number) {
   );
 }
 export function position(
-  s: Game,
+  s: Pick<Game, "day">,
   b: Pick<Front, "origin" | "target" | "departed" | "arrival">,
 ) {
   if (s.day >= b.arrival) return b.target;
@@ -1437,8 +1512,19 @@ function columnPositions(s: Game, b: Front | Move) {
     position(s, { ...r, departed: b.departed, target: station(s, b.target) }),
   );
 }
+function wavePosition(s: Game, b: Front, w: Wave) {
+  return position(
+    { day: s.day + b.ahead },
+    { ...w, departed: b.departed, target: b.target },
+  );
+}
 export function redirectPlan(s: Game, b: Front, dest: number) {
-  return columnPositions(s, b).map((origin) => ({
+  let origins = columnPositions(s, b);
+  if (b.pending.length) {
+    if (!b.routes.length) origins = remnants(b).map(() => origins[0]);
+    origins.push(...b.pending.map((w) => wavePosition(s, b, w)));
+  }
+  return origins.map((origin) => ({
     origin,
     arrival: s.day + travel(origin, station(s, dest)),
   }));
@@ -1491,6 +1577,17 @@ function detach(s: Game, b: Front) {
 function release(s: Game, b: Front) {
   detach(s, b);
   returnUnits(s, remnants(b));
+  if (b.pending.length) {
+    const msg = "后军 " + fmt(pendingCount(b)) + " 人未参战，分路折返。";
+    for (const w of b.pending) {
+      const target =
+        s.cities[w.unit.source]?.owner === s.side ? w.unit.source : CENTRAL;
+      send(s, "回营", wavePosition(s, b, w), target, [w.unit], []);
+    }
+    b.pending = [];
+    note(b, msg);
+    report(s, describe(s, b) + " · " + msg);
+  }
 }
 function disengage(s: Game, b: Front) {
   const c = s.cities[b.target];
@@ -1527,7 +1624,7 @@ export function redirect(s: Game, target: number, dest: number, aid: boolean) {
     aid ? "转援" : "撤军",
     routes[0].origin,
     dest,
-    remnants(b),
+    expedition(b),
     leaders(b),
     routes,
   );
@@ -1537,7 +1634,7 @@ export function redirect(s: Game, target: number, dest: number, aid: boolean) {
       "奉令" +
       (aid ? "转援" + s.cities[dest].name : "撤往" + campName(s, dest)) +
       "，余 " +
-      fmt(sum(b.ours)) +
+      fmt(sum(b.ours) + pendingCount(b)) +
       " 人。",
   );
   return "";
@@ -1596,12 +1693,8 @@ function moveColumns(s: Game) {
         continue;
       }
       if (s.day < b.arrival) continue;
-      const n = moveCount(m);
-      b.units = [...remnants(b), ...m.units];
+      const n = join(b, m.units);
       b.support.push(...m.officers);
-      b.start += n;
-      const add = split(n);
-      b.ours = b.ours.map((v, i) => v + add[i]);
       b.morale = clamp(
         b.morale +
           Math.min(
@@ -1632,8 +1725,10 @@ function march(s: Game) {
   const joining = new Set(
     s.fronts.filter((f) => f.routes.length && f.arrival === s.day),
   );
-  for (const b of s.fronts)
+  for (const b of s.fronts) {
     if (b.routes.length) reportArrival(s, b, describe(s, b));
+    if (b.pending.length) joinWaves(s, b);
+  }
   moveColumns(s);
   for (const b of [...s.fronts]) {
     if (s.ending) break;
@@ -1644,8 +1739,18 @@ function march(s: Game) {
     }
 
     if (s.day < b.arrival) continue;
+    if (s.day === b.arrival && b.timing === "先到先战") {
+      const msg =
+        "先锋 " +
+        fmt(sum(b.ours)) +
+        " 人抵达，立即交战。后军 " +
+        fmt(pendingCount(b)) +
+        " 人在途。";
+      note(b, msg);
+      report(s, title + " · " + msg);
+    }
     if (b.direct) continue;
-    if (s.day === b.arrival) {
+    if (s.day === b.arrival && b.timing === "会齐再战") {
       report(
         s,
         title +
@@ -1667,7 +1772,7 @@ function march(s: Game) {
           ? "城门已破"
           : b.morale < 30
             ? "士气低落，请速决断"
-            : (s.day - b.arrival) % 4 === 0
+            : s.day > b.arrival && (s.day - b.arrival) % 4 === 0
               ? stage(s, b) + "战报"
               : "";
     if (event)
@@ -1805,7 +1910,8 @@ export function valid(obj: unknown): obj is Game {
       b.deputy !== 0 &&
       [0, 1, 2].includes(b.mode) &&
       [0, 1].includes(b.phase) &&
-      b.start >= 1000 &&
+      b.start > 0 &&
+      (isFront(b) || b.start >= 1000) &&
       b.foes > 0 &&
       b.duration >= 0 &&
       [...b.order, ...b.auto].every((k) => k >= 0 && k < orders.length) &&
@@ -1839,7 +1945,24 @@ export function valid(obj: unknown): obj is Game {
         f,
       ) ||
       !roster(f.units) ||
-      !routesValid(f)
+      !routesValid(f) ||
+      !timings.includes(f.timing) ||
+      !matches(0, f.ahead) ||
+      f.ahead < 0 ||
+      f.ahead > Math.floor(f.duration / 2) ||
+      !Array.isArray(f.pending) ||
+      (f.pending.length > 0 && (f.timing !== "先到先战" || !!f.outcome)) ||
+      !f.pending.every(
+        (w, i) =>
+          matches({ origin: 0, arrival: 0 }, w) &&
+          !!s.cities[w.origin] &&
+          w.arrival > Math.max(f.arrival, s.day + f.ahead) &&
+          (!i || w.arrival >= f.pending[i - 1].arrival) &&
+          roster([w.unit]),
+      ) ||
+      (f.start < 1000 &&
+        (f.timing !== "先到先战" ||
+          (!f.outcome && f.start + pendingCount(f) < 1000)))
     )
       return false;
     const n = sum(f.units.map((u) => u.count));

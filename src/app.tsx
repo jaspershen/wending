@@ -58,6 +58,7 @@ import {
   defender,
   delegate,
   isFront,
+  pendingCount,
   rations,
   leaders,
   localArmy,
@@ -999,7 +1000,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
-                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，指定主将和副将，点「添加兵源」多选亲军、禁军和各城驻军，为每营填写人数。各营合计至少一千人，先到的等候全军会齐。选「分路出征」可以同时指挥多个战场。再选另一城发兵，推进时间即可同时作战。
+                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，指定主将和副将，点「添加兵源」多选亲军、禁军和各城驻军，为每营填写人数。各营合计至少一千人，行程不同时，可选「会齐再战」等全军集结，或「先到先战」让先锋抵达即战，后军分批加入。单场战斗每两刻后军行进一日。战斗提前结束，未到的各营会折返。选「分路出征」可以同时指挥多个战场。再选另一城发兵，推进时间即可同时作战。
                   </p>
                   <p>
                     点顶部「兵力」或「军务 →
@@ -1222,7 +1223,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.7　{cache}</p>
+                  <p>陈桥风云　V0.8　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1401,7 +1402,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </h2>
                     <span>
                       {s.officers[b.leader].name}
-                      {b.deputy >= 0 ? " · " + s.officers[b.deputy].name : ""}　
+                      {b.deputy >= 0 ? " · " + s.officers[b.deputy].name : ""}
+                      {" · "}
                       {b.duration} 刻
                     </span>
                   </div>
@@ -1420,7 +1422,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               : "战线收缩，余部撤回。"}
                       </p>
                       <div className="row">
-                        出兵 {fmt(b.start)}　折损 {fmt(b.start - sum(b.ours))}
+                        参战 {fmt(b.start)}　折损 {fmt(b.start - sum(b.ours))}
                         　余部 {fmt(sum(b.ours))}
                       </div>
                       <div className="row">
@@ -1447,6 +1449,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   ) : (
                     <>
                       <small>{formation(battleCounts(s, b))}</small>
+                      {isFront(b) && b.pending.length > 0 && (
+                        <small className="wave-clock">
+                          后军在途 {fmt(pendingCount(b))} 人 · 下一批{" "}
+                          {2 * (b.pending[0].arrival - s.day - b.ahead) -
+                            (b.duration % 2)}{" "}
+                          刻后参战
+                        </small>
+                      )}
                       <div className="forces">
                         <b>
                           我军 {fmt(sum(b.ours))} · 士气 {Math.max(0, b.morale)}

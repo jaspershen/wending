@@ -198,11 +198,37 @@ function fromV6(old: Record<string, unknown>) {
   };
 }
 
+// Keep existing orders, including partly assembled forces, on their original timetable.
+function fromV7(old: Record<string, unknown>) {
+  if (!Array.isArray(old.fronts)) invalid();
+  function wait(f: unknown) {
+    if (!record(f)) invalid();
+    return { ...f, timing: "会齐再战", pending: [], ahead: 0 };
+  }
+  return {
+    ...old,
+    version: 8,
+    fronts: old.fronts.map(wait),
+    battle:
+      record(old.battle) && "units" in old.battle
+        ? wait(old.battle)
+        : old.battle,
+  };
+}
+
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
   (data: Record<string, unknown>) => Record<string, unknown>
-> = { 1: fromV1, 2: fromV2, 3: fromV3, 4: fromV4, 5: fromV5, 6: fromV6 };
+> = {
+  1: fromV1,
+  2: fromV2,
+  3: fromV3,
+  4: fromV4,
+  5: fromV5,
+  6: fromV6,
+  7: fromV7,
+};
 
 // Stable IDs allow the display order to change without changing battle targets.
 export function alignRoster<T extends { id: string; name: string }>(
@@ -287,6 +313,13 @@ export function migrate(input: unknown): Game {
     if (!Array.isArray(rows)) invalid();
     return rows.map(officers.index);
   }
+  function waves(rows: unknown) {
+    if (!Array.isArray(rows)) invalid();
+    return rows.map((w) => {
+      if (!record(w)) invalid();
+      return { ...w, origin: cities.index(w.origin), unit: units([w.unit])[0] };
+    });
+  }
   function rebind(battle: unknown) {
     if (!record(battle)) invalid();
     return {
@@ -294,6 +327,7 @@ export function migrate(input: unknown): Game {
       ...("units" in battle
         ? {
             units: units(battle.units),
+            pending: waves(battle.pending),
             routes: routes(battle.routes),
             origin: cities.index(battle.origin),
             support: ids(battle.support),

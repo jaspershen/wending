@@ -3,6 +3,10 @@ import { useState } from "react";
 import { Flag, MapPin, Swords, ScrollText, ChevronRight } from "lucide-react";
 import {
   PERSONAL,
+  JOINT,
+  timings,
+  type Timing,
+  pendingCount,
   musterPlan,
   type Contingent,
   type Move,
@@ -340,13 +344,15 @@ function Muster({
   s,
   target,
   aid,
+  mode,
   submit,
   disabled = false,
 }: {
   s: Game;
   target: number;
   aid?: Front;
-  submit: (rows: Contingent[]) => void;
+  mode?: number;
+  submit: (rows: Contingent[], timing: Timing) => void;
   disabled?: boolean;
 }) {
   const ids = muster(s, target, 1);
@@ -380,7 +386,19 @@ function Muster({
     rows,
     aid ? 1 : 1000,
   );
+  const [timing, setTiming] = useState<Timing>("会齐再战");
   const latest = Math.max(s.day, ...routes.map((r) => r.arrival));
+  const earliest = Math.min(latest, ...routes.map((r) => r.arrival));
+  const chooseTiming = !aid && earliest < latest;
+  const early = chooseTiming && timing === "先到先战";
+  const batches = new Map<number, number>();
+  routes.forEach(({ arrival }, i) =>
+    batches.set(arrival, (batches.get(arrival) ?? 0) + rows[i].count),
+  );
+  const opening = batches.get(earliest) ?? 0;
+  const later = [...batches]
+    .filter(([d]) => d > earliest)
+    .sort(([a], [b]) => a - b);
   const active = new Set(rows.map((r) => r.source));
   const list = ids.filter(
     (i) =>
@@ -545,6 +563,23 @@ function Muster({
           </section>
         );
       })}
+      {!error && chooseTiming && (
+        <div className="timing">
+          <b>进攻时机</b>
+          <div className="tabs" role="group" aria-label="进攻时机">
+            {timings.map((t) => (
+              <button
+                key={t}
+                aria-pressed={t === timing}
+                className={t === timing ? "teal" : ""}
+                onClick={() => setTiming(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {error ? (
         <div className="muster-warning">
           {rows.length ? error : "请点「添加兵源」选择军营"}
@@ -552,14 +587,39 @@ function Muster({
       ) : (
         <div className="muster-total">
           <b>
-            合计 {fmt(total)} 人 · {date(latest).split("年")[1]}
-            {rows.length > 1 ? "会齐" : "抵达"}
+            {early ? "先锋" : "合计"} {fmt(early ? opening : total)} 人 ·{" "}
+            {date(early ? earliest : latest).split("年")[1]}
+            {early ? "开战" : rows.length > 1 ? "会齐" : "抵达"}
           </b>
-          <span className="muster-rating">{formation(counts)}</span>
-          {rows.length > 1 && (
+          {early &&
+            later.map(([d, n]) => (
+              <span className="wave-eta" key={d}>
+                <span>
+                  {mode === 3
+                    ? date(d).split("年")[1]
+                    : "开战 " + 2 * (d - earliest) + " 刻后"}
+                </span>
+                <span>＋ {fmt(n)} 人参战</span>
+              </span>
+            ))}
+          <span className="muster-rating">
+            {early ? "全军 " + fmt(total) + " 人 · " : ""}
+            {formation(counts)}
+          </span>
+          {!early && rows.length > 1 && (
             <span>
-              各自出发，先到待命，{latest - s.day} 日后在{name}会齐。
+              {earliest === latest
+                ? "各营同日抵达" + name + "。"
+                : aid
+                  ? "各营先到待命，会齐后增援。"
+                  : "先到的部队原地待命，" +
+                    (mode === 3
+                      ? "会齐次日一同进攻。"
+                      : "会齐后一起进入战场。")}
             </span>
+          )}
+          {early && (
+            <span className="timing-risk">先锋若败，未到的后军将折返。</span>
           )}
           {aid ? (
             <span>
@@ -579,7 +639,7 @@ function Muster({
       <button
         className={aid ? "wide teal" : "wide red"}
         disabled={disabled || !!error || s.grain < (aid ? 300 : 1200)}
-        onClick={() => submit(rows)}
+        onClick={() => submit(rows, early ? "先到先战" : "会齐再战")}
       >
         {aid ? "增援 · 300 石" : "发兵 · 耗粮 1,200 石"}
       </button>
@@ -761,7 +821,7 @@ function Orders({ s, b, update }: Props & { b: Front }) {
             </div>
             <NewRoute s={s} b={b} dest={to} rest={tab === 1} />
             <small>
-              全军 {fmt(sum(b.ours))} 人脱离{c.name}战场，
+              全军 {fmt(sum(b.ours) + pendingCount(b))} 人脱离{c.name}战场，
               {tab === 1
                 ? to === CENTRAL
                   ? "休整三日，亲军归原营，其余编入禁军。"
@@ -883,9 +943,11 @@ export function Deployment({ s, update, city }: { city: number } & Props) {
       <Muster
         s={s}
         target={city}
-        submit={(rows) =>
+        mode={mode}
+        submit={(rows, timing) =>
           update(
-            (g) => start(g, city, leader, rows, mode, false, deputy),
+            (g) =>
+              start(g, city, leader, rows, mode, false, deputy, JOINT, timing),
             officer.name + "已领兵，推进时间接收军报",
             true,
           )
@@ -914,16 +976,36 @@ function FrontCard({
       <div className="front-name">
         {names(s, b)}
         <small>
-          {groups > 1 ? groups + " 营合兵" : s.cities[b.origin].name + "出发"}
+          {b.timing === "先到先战"
+            ? b.timing
+            : groups > 1
+              ? groups + " 营合兵"
+              : s.cities[b.origin].name + "出发"}
           {b.arrival > s.day
             ? " · " +
               date(b.arrival).split("年")[1] +
-              (b.routes.length ? "会齐" : "抵达")
+              (b.pending.length
+                ? "先锋抵达"
+                : b.routes.length
+                  ? "会齐"
+                  : "抵达")
             : ""}
         </small>
       </div>
       <small className="muster-rating">{formation(battleCounts(s, b))}</small>
       <ArrivalList s={s} b={b} />
+      {!!b.pending.length && (
+        <div className="muster-list waves">
+          <strong>后军在途 {fmt(pendingCount(b))} 人</strong>
+          {b.pending.map((w, i) => (
+            <div key={i}>
+              <span>{campLabel(s, w.unit)}</span>
+              <b>{fmt(w.unit.count)} 人</b>
+              <span>余 {w.arrival - s.day - b.ahead} 日</span>
+            </div>
+          ))}
+        </div>
+      )}
       {!!b.support.length && (
         <small>
           援将 · {b.support.map((i) => s.officers[i].name).join("、")}
@@ -935,7 +1017,8 @@ function FrontCard({
       />
       <div className="combatants">
         <span>
-          我军 <b>{fmt(sum(b.ours))}</b>
+          {b.pending.length ? (b.arrival > s.day ? "先锋" : "在战") : "我军"}{" "}
+          <b>{fmt(sum(b.ours))}</b>
         </span>
         <span>
           士气 <b>{b.morale}</b>
