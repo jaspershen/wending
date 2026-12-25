@@ -1,0 +1,68 @@
+import { factions, army, roads, type Game } from "./game.ts";
+
+// Terracotta, jade, ochre and indigo: each map wash has a darker ink for
+// labels, small markers and the corresponding faction seal.
+export const fills = [
+  "#87bfad",
+  "#e99876",
+  "#c6a6cf",
+  "#90b5e7",
+  "#e6bc6d",
+  "#b0ca79",
+  "#e7a3b2",
+  "#e16a55",
+  "#7bcdda",
+];
+export const inks = [
+  "#18554d",
+  "#8b321e",
+  "#643e72",
+  "#254c87",
+  "#80501c",
+  "#3d6222",
+  "#8b3855",
+  "#852019",
+  "#14556f",
+];
+export function realms(s: Game) {
+  return factions
+    .flatMap((name, id) => {
+      const cities = s.cities.flatMap((c, i) => (c.owner === id ? [i] : []));
+      if (!cities.length) return [];
+      const neighbors = new Set<number>();
+      for (const [a, b] of roads) {
+        const l = s.cities[a].owner,
+          r = s.cities[b].owner;
+        if (l !== r && (l === id || r === id)) neighbors.add(l === id ? r : l);
+      }
+      const total = (key: "guards" | "pop" | "love" | "wall" | "refugees") =>
+        cities.reduce((n, i) => n + s.cities[i][key], 0);
+      const mine = id === s.side;
+      const truce = Math.max(0, (s.truce[id] ?? 0) - s.day);
+      const relation = mine
+        ? "我方"
+        : truce
+          ? "停战 " + truce + " 日"
+          : neighbors.has(s.side)
+            ? "邻接"
+            : "远方";
+      return [
+        {
+          id,
+          name,
+          cities,
+          neighbors: [...neighbors],
+          mine,
+          relation,
+          population: total("pop"),
+          guards: total("guards"),
+          mobile: mine ? army(s) : null,
+          refugees: total("refugees"),
+          defense: Math.round(total("wall") / cities.length),
+          love: Math.round(total("love") / cities.length),
+        },
+      ];
+    })
+    .sort((a, b) => b.cities.length - a.cities.length || b.guards - a.guards);
+}
+export type Realm = ReturnType<typeof realms>[number];
