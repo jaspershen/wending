@@ -1,3 +1,4 @@
+import { bonus, hasWater } from "./works.ts";
 import type { Game } from "./game.ts";
 type City = Game["cities"][number];
 export const defaultRate = 20;
@@ -5,8 +6,15 @@ export const taxOrders = ["照常", "减半", "免征", "加征五成"] as const
 export type TaxOrder = (typeof taxOrders)[number];
 export const grainPrice = 8; // stones per guan
 export const daysToTax = (s: Game) => 30 - (s.day % 30);
-export const taxBase = (c: City) => Math.floor((c.pop * c.wealth) / 10000);
-export function assessment(c: City, rate = c.rate, order = c.taxOrder) {
+export const taxBase = (c: City, uplift = 0) =>
+  Math.floor((c.pop * c.wealth * (100 + uplift)) / 1000000);
+export function assessment(
+  c: City,
+  rate = c.rate,
+  order = c.taxOrder,
+  uplift = 0,
+  irrigated = false,
+) {
   const percent =
     order === "减半"
       ? rate / 2
@@ -15,26 +23,52 @@ export function assessment(c: City, rate = c.rate, order = c.taxOrder) {
         : order === "加征五成"
           ? Math.min(100, rate * 1.5)
           : rate;
-  const due = Math.floor((taxBase(c) * percent) / 100);
+  const due = Math.floor((taxBase(c, uplift) * percent) / 100);
   const harsh = percent > 60;
   const light = percent <= 20;
   const love = harsh ? -4 : light ? 3 : 0;
-  const wealth = harsh ? -2 : light ? 1 : 0;
+  const wealth = (harsh ? -2 : light ? 1 : 0) + Number(irrigated);
   return { percent, due, love, wealth };
+}
+// Forecast only completions by the next settlement. Long-run comparisons use
+// normal rates, finished and committed works, and today's population and wealth.
+export function forecast(s: Game, c: City, rate = c.rate, order = c.taxOrder) {
+  return assessment(
+    c,
+    rate,
+    order,
+    bonus(c, s.reforms, daysToTax(s)),
+    hasWater(c, daysToTax(s)),
+  );
+}
+export function ordinary(c: City, policy: number[], extra = -1) {
+  const after =
+    extra < 0
+      ? c
+      : { ...c, works: c.works.map((x, i) => (i === extra ? -1 : x)) };
+  return assessment(c, c.rate, "照常", bonus(after, policy, Infinity)).due;
 }
 export function monthlyTax(s: Game) {
   return s.cities.reduce(
-    (n, c) => (c.owner === s.side ? n + assessment(c).due : n),
+    (n, c) => (c.owner === s.side ? n + forecast(s, c).due : n),
     0,
   );
 }
 export function collectTax(s: Game) {
   if (!s.day || s.day % 30 || s.taxDay === s.day) return;
   let amount = 0;
+  s.taxGain = 0;
   for (const c of s.cities) {
     c.lastTax = -1;
     if (c.owner !== s.side) continue;
-    const tax = assessment(c);
+    const tax = assessment(
+      c,
+      c.rate,
+      c.taxOrder,
+      bonus(c, s.reforms),
+      hasWater(c),
+    );
+    s.taxGain += tax.due - assessment(c).due;
     c.lastTax = tax.due;
     amount += tax.due;
     c.love = Math.max(0, Math.min(100, c.love + tax.love));

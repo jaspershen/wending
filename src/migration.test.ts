@@ -41,6 +41,7 @@ for (const name of ["siege", "event", "campaign"]) {
       guests,
       honors,
       wealth,
+      works,
       rate,
       taxOrder,
       lastTax,
@@ -49,6 +50,8 @@ for (const name of ["siege", "event", "campaign"]) {
     const {
       conflicts,
       taxDay,
+      reforms,
+      taxGain,
       taxTotal,
       scaled,
       eliteUsed,

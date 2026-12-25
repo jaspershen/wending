@@ -1,3 +1,4 @@
+import { vacantWorks, vacantReforms } from "./works.ts";
 import { defaultRate } from "./finance.ts";
 import { honors } from "./loyalty.ts";
 import { firstApproach } from "./captivity.ts";
@@ -275,6 +276,19 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  21: (old) => {
+    if (!Array.isArray(old.cities)) invalid();
+    return {
+      ...old,
+      version: 22,
+      taxGain: 0,
+      reforms: vacantReforms(),
+      cities: old.cities.map((c) => {
+        if (!record(c)) invalid();
+        return { ...c, works: vacantWorks() };
+      }),
+    };
+  },
   20: (old) => {
     if (!Array.isArray(old.cities)) invalid();
     // V0.22 did not distinguish a hand-entered 40% from the scenario default.

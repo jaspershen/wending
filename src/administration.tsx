@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Castle,
+  Store,
   Coins,
   Crown,
   Swords,
@@ -165,6 +166,10 @@ export function Administration({
         <b>政令 {s.points}/4</b>
       </div>
       <div className="tabs">
+        <button className="teal" onClick={() => finance(3, local ? city : -1)}>
+          <Store size={15} />
+          发展经济
+        </button>
         <button onClick={() => finance(1, local ? city : -1)}>
           <Coins size={15} />
           各州赋税

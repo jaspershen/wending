@@ -1,3 +1,4 @@
+import { bonus } from "./works.ts";
 import { useState } from "react";
 import { ChevronRight, Coins, Wheat } from "lucide-react";
 import {
@@ -15,7 +16,7 @@ import {
   type Game,
 } from "./game.ts";
 import {
-  assessment,
+  forecast,
   daysToTax,
   monthlyTax,
   taxBase,
@@ -38,7 +39,8 @@ export function Treasury({
   update,
   initial,
   local,
-}: { initial: number; local: number } & Props) {
+  growth,
+}: { initial: number; local: number; growth: () => void } & Props) {
   const [tab, pick] = useState(initial);
   const [city, select] = useState(local);
   const [search, find] = useState("");
@@ -62,7 +64,7 @@ export function Treasury({
     if (sort === "人口") return c.pop;
     if (sort === "富裕度") return c.wealth;
     if (sort === "上期实缴") return c.lastTax;
-    return assessment(c).due;
+    return forecast(s, c).due;
   }
   ids.sort((a, b) => by(b) - by(a));
   return (
@@ -108,6 +110,11 @@ export function Treasury({
               {s.taxDay < 0 ? "上期实缴" : date(s.taxDay) + " 实缴"}
               <b>{s.taxDay < 0 ? "尚未结算" : fmt(s.taxTotal) + " 贯"}</b>
             </div>
+            {s.taxGain > 0 && (
+              <div>
+                其中兴业增收<b>{fmt(s.taxGain)} 贯</b>
+              </div>
+            )}
             <div>
               预计月税<b>+{fmt(tax)} 贯</b>
             </div>
@@ -128,6 +135,7 @@ export function Treasury({
             </small>
           </section>
           <div className="tabs">
+            <button onClick={growth}>发展经济</button>
             <button onClick={() => pick(1)}>调整赋税</button>
             <button className="teal" onClick={() => pick(2)}>
               前往购粮
@@ -224,7 +232,7 @@ export function Treasury({
                         ? c.lastTax < 0
                           ? "—"
                           : fmt(c.lastTax)
-                        : fmt(assessment(c).due)}
+                        : fmt(forecast(s, c).due)}
                     </b>
                     <ChevronRight size={14} />
                   </button>
@@ -249,7 +257,8 @@ function TaxEditor({
   const [order, choose] = useState(c.taxOrder);
   const rate = value.trim() === "" ? NaN : Number(value);
   const error = taxError(s, id, rate, order);
-  const tax = assessment(c, rate, order);
+  const uplift = bonus(c, s.reforms, daysToTax(s));
+  const tax = forecast(s, c, rate, order);
   const changed = rate !== c.rate || order !== c.taxOrder;
   return (
     <>
@@ -264,12 +273,12 @@ function TaxEditor({
           <span>民心 {c.love}</span>
         </div>
         <div>
-          地方月税 {fmt(taxBase(c))} 贯
+          地方月税 {fmt(taxBase(c, uplift))} 贯
           <span>上期 {c.lastTax < 0 ? "—" : fmt(c.lastTax) + " 贯"}</span>
         </div>
         <small>
-          每万人在富裕度 100 时产生 100
-          贯月税，按富裕度折算。地方留用未上缴部分。
+          基础税额 {fmt(taxBase(c))} 贯 · 兴业加成 +{uplift}%。每万人在富裕度
+          100 时产生 100 贯基础月税。地方留用未上缴部分。
         </small>
       </section>
       <div className="field-action">
@@ -318,16 +327,16 @@ function TaxEditor({
             本次上缴 {tax.percent}%<b>{fmt(tax.due)} 贯</b>
           </div>
           <div>
-            常例折合<b>{fmt(assessment(c, rate, "照常").due)} 贯</b>
+            常例折合<b>{fmt(forecast(s, c, rate, "照常").due)} 贯</b>
           </div>
           {changed && (
             <div>
               调整后全国月税
-              <b>{fmt(monthlyTax(s) - assessment(c).due + tax.due)} 贯</b>
+              <b>{fmt(monthlyTax(s) - forecast(s, c).due + tax.due)} 贯</b>
             </div>
           )}
           <small>
-            {tax.love
+            {tax.love || tax.wealth
               ? "结算时民心 " +
                 signed(tax.love) +
                 "，富裕度 " +

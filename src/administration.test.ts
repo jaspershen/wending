@@ -221,7 +221,9 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 21,
+    version: 22,
+    taxGain: 0,
+    reforms: [0, 0, 0],
     taxDay: -1,
     taxTotal: 0,
     wars: [...raw.wars, ...fresh().wars.slice(11)],
@@ -256,6 +258,7 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
     cities: raw.cities.map((c: object, i: number) => ({
       wealth: fresh().cities[i].wealth,
       rate: 20,
+      works: [0, 0, 0, 0],
       taxOrder: "照常",
       lastTax: -1,
       ...c,

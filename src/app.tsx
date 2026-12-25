@@ -1,3 +1,4 @@
+import { Growth } from "./growth.tsx";
 import { Treasury } from "./treasury.tsx";
 import { deployments, type Deployment as MapForce } from "./deployments.ts";
 import {
@@ -555,7 +556,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const [treasury, showTreasury] = useState({ tab: 0, city: -1 });
   function finance(tab: number, city = -1) {
     showTreasury({ tab, city });
-    open("府库");
+    open(tab === 3 ? "发展经济" : "府库");
   }
   function jump(v: string) {
     if (v === "军务")
@@ -1311,6 +1312,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     右上角可切换「疆域」和「军区」。放大至 3
                     倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是下一旬可能的来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
+                  <h3>发展经济</h3>
+                  <p>
+                    从「内政 →
+                    发展经济」疏通漕运、劝课农桑。优先给税基大的州建市集，再建工坊。水利促进人口和富裕度增长，港口可开埠通商。建宋后可开放夜市。各项加成按原税基相加，仍按各州税令上缴。一个州同时只能建一项，失守期间停工。月初当天竣工也能赶上收税。
+                  </p>
                   <h3>中央施政与三军</h3>
                   <p>
                     从「内政 →
@@ -1423,9 +1429,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   ))}
                 </>
               )}
+              {scene === "发展经济" && (
+                <Growth s={s} local={treasury.city} update={update} />
+              )}
               {scene === "府库" && (
                 <Treasury
                   s={s}
+                  growth={() => finance(3)}
                   initial={treasury.tab}
                   local={treasury.city}
                   update={update}
@@ -1646,7 +1656,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.22.1　{cache}</p>
+                  <p>陈桥风云　V0.23　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

@@ -1,4 +1,16 @@
 import {
+  build,
+  progress,
+  projects,
+  reforms,
+  hasWater,
+  vacantWorks,
+  vacantReforms,
+  validReforms,
+  validWorks,
+  type Construction,
+} from "./works.ts";
+import {
   taxOrders,
   defaultRate,
   collectTax,
@@ -241,7 +253,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -257,6 +269,8 @@ export function fresh() {
     path: "",
     money: 12500,
     taxDay: -1,
+    taxGain: 0,
+    reforms: vacantReforms(),
     taxTotal: 0,
     arrears: 0,
     grain: 36000,
@@ -309,6 +323,7 @@ export function fresh() {
             ? 80
             : 40 + (seed % 31),
         rate: defaultRate,
+        works: vacantWorks(),
         taxOrder: "照常" as TaxOrder,
         lastTax: -1,
         imperial: 0,
@@ -1495,6 +1510,30 @@ export function formation(counts: number[]) {
     "%"
   );
 }
+export function develop(s: Game, order: Construction) {
+  const error = build(s, order);
+  if (error) return error;
+  const proj = (order.kind === "reform" ? reforms : projects)[order.index];
+  const count = order.kind === "reform" ? 1 : order.ids.length;
+  const place =
+    order.kind === "reform"
+      ? "全国"
+      : count === 1
+        ? s.cities[order.ids[0]].name
+        : count + " 州";
+  log(
+    s,
+    place +
+      " · " +
+      proj.name +
+      "，支出 " +
+      fmt(count * proj.cost) +
+      " 贯，预计" +
+      date(s.day + proj.days) +
+      "完成。",
+  );
+  return "";
+}
 export function setTax(s: Game, id: number, rate: number, order: TaxOrder) {
   const error = taxError(s, id, rate, order);
   if (error) return error;
@@ -1868,6 +1907,8 @@ export function advance(
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
     const prior = s.reports[0];
     s.day++;
+    const completed = progress(s);
+    if (completed.length) log(s, "兴业 · " + completed.join("，") + "。");
     collectTax(s);
     settlePay(s);
     const daily = rations(s);
@@ -1891,7 +1932,7 @@ export function advance(
             c.guards = Math.max(c.guards, Math.min(9500, c.guards + 65));
         } else {
           c.refugees += 100;
-          c.pop += Math.floor(c.love * 2);
+          c.pop += Math.floor(c.love * 2) + (hasWater(c) ? 180 : 0);
           c.wall = clamp(c.wall + 1);
         }
       });
@@ -1928,7 +1969,9 @@ export function advance(
           fmt(totalArmy(s)) +
           "，各州上缴 " +
           fmt(s.taxTotal) +
-          " 贯，日耗军粮 " +
+          " 贯" +
+          (s.taxGain ? "（含兴业增收 " + fmt(s.taxGain) + " 贯）" : "") +
+          "，日耗军粮 " +
           fmt(rations(s)) +
           " 石。",
       );
@@ -2280,6 +2323,7 @@ export function choose(s: Game, i: number) {
       for (const m of s.moves) returnUnits(s, m.units);
       s.moves = [];
       s.side = i === 1 ? 7 : 8;
+      if (s.side === 7) log(s, "大宋立国，现可在「内政 → 发展经济」开放夜市。");
       s.cities.forEach((c, j) => {
         if (c.owner === 0 && (i === 1 || [0, 1, 13].includes(j)))
           c.owner = s.side;
@@ -4109,6 +4153,9 @@ export function valid(obj: unknown): obj is Game {
   const { cities, legions, zones, conflicts, ...fixed } = base;
   if (
     !matches(fixed, s) ||
+    !validReforms(s) ||
+    s.taxGain < 0 ||
+    s.taxGain > s.taxTotal ||
     s.eliteUsed.some((n) => n < 0) ||
     !Array.isArray(s.zones) ||
     !!s.zones.length !== s.regional ||
@@ -4120,6 +4167,7 @@ export function valid(obj: unknown): obj is Game {
       const { guests, ...shape } = cities[i];
       return (
         matches(shape, c) &&
+        validWorks(c) &&
         c.wealth >= 1 &&
         c.wealth <= 100 &&
         c.rate >= 0 &&
