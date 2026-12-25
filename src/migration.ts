@@ -1,3 +1,4 @@
+import { firstApproach } from "./captivity.ts";
 import { begin } from "./war.ts";
 import { regions } from "./regions.ts";
 import {
@@ -272,6 +273,25 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  16: (old) => {
+    if (!Array.isArray(old.conflicts) || typeof old.day !== "number") invalid();
+    // No retroactive rolls. Even a long-held officer gets a rescue window.
+    const offerDay = old.day + firstApproach;
+    return {
+      ...old,
+      version: 17,
+      conflicts: old.conflicts.map((w) => {
+        if (!record(w) || !Array.isArray(w.captives)) invalid();
+        return {
+          ...w,
+          captives: w.captives.map((p) => {
+            if (!record(p)) invalid();
+            return { ...p, offerDay };
+          }),
+        };
+      }),
+    };
+  },
   15: (old) => {
     if (!Array.isArray(old.conflicts)) invalid();
     return {

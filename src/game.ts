@@ -1,5 +1,10 @@
 import {
   captor,
+  defectionChance,
+  approachInterval,
+  rulerHeld,
+  rejoin,
+  defectorRealm,
   heldBy,
   ransom,
   recruitChance,
@@ -11,6 +16,7 @@ import {
   additions,
   capture,
   nativeRealm,
+  sovereigns,
   rivalFor,
   service,
   unemployed,
@@ -208,7 +214,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -1345,7 +1351,55 @@ export function losses(s: Game, n: number) {
   s.personal -= p;
   s.regular = Math.max(0, s.regular - (n - p));
 }
-export function advance(s: Game, days: number) {
+function approachCaptives(s: Game, random: () => number) {
+  for (const w of s.conflicts) {
+    for (const p of w.captives) {
+      if (p.method || p.offerDay > s.day || rulerHeld(s, w.enemy)) continue;
+      const o = s.officers[p.id];
+      const court = factions[w.enemy] + "国主" + sovereigns[w.enemy];
+      if (random() * 100 >= defectionChance(s, w.enemy, p)) {
+        p.offerDay = s.day + approachInterval;
+        report(
+          s,
+          o.name +
+            "拒绝了" +
+            court +
+            "的劝降，仍在押。下次劝降在" +
+            date(p.offerDay) +
+            "。",
+        );
+        continue;
+      }
+      // Close previous enlistments so this officer can be captured again
+      // by the player without duplicating a pending prisoner record.
+      for (const war of s.conflicts)
+        if (!war.result) {
+          const past = war.generals.find(
+            (g) => g.id === p.id && g.action === "收编",
+          );
+          if (past) past.action = "转投";
+        }
+      p.method = "投敌";
+      p.offerDay = s.day;
+      o.hired = false;
+      o.loyal = 55;
+      report(
+        s,
+        o.name +
+          "接受了" +
+          court +
+          "的劝降，已改投" +
+          factions[w.enemy] +
+          "，可能领军来袭。",
+      );
+    }
+  }
+}
+export function advance(
+  s: Game,
+  days: number,
+  random: () => number = Math.random,
+) {
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
     const prior = s.reports[0];
     s.day++;
@@ -1386,6 +1440,7 @@ export function advance(s: Game, days: number) {
         );
       }
     }
+    approachCaptives(s, random);
     march(s);
     if (s.day % 30 === 0) {
       s.fear -= 2;
@@ -1667,6 +1722,7 @@ export function council(s: Game, kind: string, i = 0) {
     if (detained(s, i)) return "请在外交的俘虏名册中招降";
     if (!unemployed(s, i)) return "仅可招揽在野将领";
     if (s.glory < o.skill - 28) return "声望不足";
+    rejoin(s, i);
     o.hired = true;
     o.loyal = 65;
     log(s, o.name + "来投，愿听调遣。");
@@ -2294,7 +2350,7 @@ export function finish(
       (lost === b.leader && successor !== undefined && successor > 0
         ? s.officers[successor].name + "接掌指挥。"
         : "") +
-      "可在「外交 → 俘虏」交涉。";
+      "可在「外交 → 俘虏」营救，十日后敌方可能劝降。";
     report(s, msg);
     note(b, msg);
   }
@@ -2665,7 +2721,7 @@ export function disposeOfficer(
   random: () => number = Math.random,
 ) {
   const w = s.conflicts[index],
-    g = w?.generals.find((o) => o.id === id);
+    g = w?.generals.find((o) => o.id === id && o.action === "待处置");
   if (
     !w ||
     !g ||
@@ -2685,6 +2741,7 @@ export function disposeOfficer(
   g.action = hire ? "收编" : "释放";
   const o = s.officers[id];
   if (hire) {
+    rejoin(s, id);
     o.hired = true;
     o.loyal = 55;
   }
@@ -3716,7 +3773,11 @@ export function valid(obj: unknown): obj is Game {
     targets.add(b.target);
     if (b.rival) {
       const id = s.officers.findIndex((o) => o.id === b.rival);
-      if (id <= 0 || nativeRealm(b.rival) < 0) return false;
+      if (
+        id <= 0 ||
+        (nativeRealm(b.rival) < 0 && defectorRealm(s, id) === undefined)
+      )
+        return false;
       if (!b.outcome) {
         const enemy = b.defense
           ? attacker(s, b.target)

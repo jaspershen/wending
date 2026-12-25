@@ -1,3 +1,4 @@
+import { defectorRealm } from "./captivity.ts";
 import type { Conflict } from "./war.ts";
 import type { Game } from "./game.ts";
 import { district, regions } from "./regions.ts";
@@ -46,7 +47,10 @@ export const onParole = (s: Game, id: number) =>
   !s.officers[id]?.hired &&
   s.conflicts.some(
     (w) =>
-      !w.result && w.generals.some((g) => g.id === id && g.action !== "待处置"),
+      !w.result &&
+      w.generals.some(
+        (g) => g.id === id && g.action !== "待处置" && g.action !== "转投",
+      ),
   );
 export function nativeRealm(name: string) {
   return natives.findIndex((row) => row.includes(name));
@@ -55,7 +59,7 @@ export function service(s: Game, id: number) {
   const o = s.officers[id];
   if (!o || detained(s, id) || onParole(s, id)) return -1;
   if (o.hired) return s.side;
-  const home = nativeRealm(o.id);
+  const home = defectorRealm(s, id) ?? nativeRealm(o.id);
   return home !== s.side && s.cities.some((c) => c.owner === home) ? home : -1;
 }
 export function unemployed(s: Game, id: number) {
@@ -73,16 +77,22 @@ export function unemployed(s: Game, id: number) {
 }
 function ready(s: Game, enemy: number) {
   if (enemy === s.side || !natives[enemy]) return [];
-  return natives[enemy]
+  // Keep native order stable, including on old saves. Turncoats can be
+  // fielded immediately, even when their former country is still at war.
+  const arrivals = s.officers
+    .flatMap((_, id) => (defectorRealm(s, id) === enemy ? [id] : []))
+    .sort((a, b) => s.officers[b].skill - s.officers[a].skill);
+  const home = natives[enemy]
     .map((name) => s.officers.findIndex((o) => o.id === name))
     .filter(
       (i) =>
         i > 0 &&
         nativeRealm(s.officers[i].id) === enemy &&
-        !s.officers[i].hired &&
-        !detained(s, i) &&
-        !onParole(s, i),
+        defectorRealm(s, i) === undefined,
     );
+  return [...arrivals, ...home].filter(
+    (i) => !s.officers[i].hired && !detained(s, i) && !onParole(s, i),
+  );
 }
 // Foreign staffs use their own original districts, independent of the
 // player's redistricting. Fill one chief per surviving area before deputies.
@@ -112,12 +122,17 @@ export function rivalFor(s: Game, enemy: number, target: number) {
 }
 export function enemyLabel(s: Game, name: string) {
   const o = s.officers.find((o) => o.id === name);
-  return o ? o.name + " · 统率 " + o.skill : "偏将领兵";
+  return o
+    ? (defectorRealm(s, s.officers.indexOf(o)) !== undefined ? "旧将" : "") +
+        o.name +
+        " · 统率 " +
+        o.skill
+    : "偏将领兵";
 }
 export function capture(s: Game, w: Conflict, name?: string) {
   for (const id of ready(s, w.enemy)) {
     if (name !== undefined && s.officers[id].id !== name) continue;
-    if (!w.generals.some((g) => g.id === id))
+    if (!w.generals.some((g) => g.id === id && g.action !== "转投"))
       w.generals.push({ id, action: "待处置" });
   }
 }

@@ -1,3 +1,4 @@
+import { prestige, defectorRealm } from "./captivity.ts";
 import { service } from "./command.ts";
 import { people, courtPeople, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
@@ -488,7 +489,10 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
           <span>{reigning}</span>
         </div>
         <p>{story}</p>
-        <small>本局 · {status}</small>
+        <small>
+          本局 · {status}　{id === s.side ? "我方" : "君主"}声望{" "}
+          {prestige(s, id)}
+        </small>
       </div>
       <div className="figures-heading">
         <strong>将领与臣僚 · {names.length}</strong>
@@ -501,6 +505,7 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
           post = posting(s, index),
           realm = service(s, index);
         const duty =
+          (defectorRealm(s, index) === id && realm === id ? "降将 · " : "") +
           (realm >= 0 && realm !== id ? factions[realm] + " · " : "") +
           (post || "在野");
         return (

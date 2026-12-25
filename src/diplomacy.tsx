@@ -1,4 +1,7 @@
 import {
+  defectionChance,
+  prestige,
+  rulerHeld,
   offers,
   heldBy,
   recruitChance,
@@ -6,6 +9,7 @@ import {
   talkChance,
   treatyCost,
 } from "./captivity.ts";
+import { sovereigns } from "./command.ts";
 import { useState } from "react";
 import { Crown, ScrollText, Swords, Flag, Handshake } from "lucide-react";
 import {
@@ -117,7 +121,8 @@ function Ledger({ s, w }: { s: Game; w: Conflict }) {
       </div>
       {!!w.captives.length && (
         <small>
-          我将被俘 {w.captives.length} 人次 · 仍在押{" "}
+          我将被俘 {w.captives.length} 人次 · 投敌{" "}
+          {w.captives.filter((p) => p.method === "投敌").length} 人次 · 仍在押{" "}
           {w.captives.filter((p) => !p.method).length} 人 · 赎金 {fmt(paid)} 贯
         </small>
       )}
@@ -172,7 +177,13 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
         <strong>
           {o.name} · 统率 {o.skill}
         </strong>
-        <b>{p.method ? p.method + "归队" : "我方被俘"}</b>
+        <b>
+          {p.method === "投敌"
+            ? "改投" + factions[w.enemy]
+            : p.method
+              ? p.method + "归队"
+              : "我方被俘"}
+        </b>
       </div>
       <small>
         {date(p.day)} · {s.cities[p.city].name}之战 · {factions[w.enemy]}
@@ -183,8 +194,37 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
             ? " · 送还" + s.officers[p.swap].name
             : ""}
       </small>
+      {p.method === "投敌" && (
+        <small>
+          {date(p.offerDay)}接受{sovereigns[w.enemy]}劝降。
+          {p.returned ? "后已重归麾下。" : "须重新俘获，方可招降。"}
+        </small>
+      )}
       {!p.method && (
         <>
+          <div className="turn-risk">
+            <div className="accord-pair">
+              <b>投敌风险</b>
+              <strong>
+                {rulerHeld(s, w.enemy)
+                  ? "劝降暂停"
+                  : defectionChance(s, w.enemy, p) + "%"}
+              </strong>
+            </div>
+            <small>
+              对我忠诚 {o.loyal} · 我方声望 {s.glory}
+            </small>
+            <small>
+              {sovereigns[w.enemy]}声望 {prestige(s, w.enemy)} · 已扣押{" "}
+              {s.day - p.day} 日
+            </small>
+            <small>
+              {rulerHeld(s, w.enemy)
+                ? "敌君被俘，暂不能劝降。"
+                : (p.offerDay > s.day ? date(p.offerDay) : "明日") +
+                  "劝降，遭拒后每 20 日再试。"}
+            </small>
+          </div>
           <small>
             府库 {fmt(s.money)} 贯 · 政令 {s.points} · 谈判成功率{" "}
             {talkChance(s, w, p)}%
@@ -325,7 +365,7 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
               </div>
             </>
           )}
-          {w.generals.map((g) => {
+          {w.generals.map((g, entry) => {
             const o = s.officers[g.id],
               wait = (g.retry ?? 0) - s.day;
             const releaseText = !w.result
@@ -334,7 +374,7 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                 ? "他将返回故国。"
                 : "他将归野。";
             return (
-              <div className="persuade" key={g.id}>
+              <div className="persuade" key={entry}>
                 <div className="accord-pair">
                   <b>
                     {o.name} · {styles[o.style]}
@@ -382,11 +422,13 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                   </>
                 ) : (
                   <strong>
-                    {g.action === "收编"
-                      ? "已招降 · 初始忠诚 55"
-                      : g.action === "交换"
-                        ? "已换俘送还"
-                        : "已释放"}
+                    {g.action === "转投"
+                      ? "曾归降，后改换阵营"
+                      : g.action === "收编"
+                        ? "已招降 · 初始忠诚 55"
+                        : g.action === "交换"
+                          ? "已换俘送还"
+                          : "已释放"}
                   </strong>
                 )}
               </div>

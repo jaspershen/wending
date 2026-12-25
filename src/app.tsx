@@ -1,4 +1,4 @@
-import { captor } from "./captivity.ts";
+import { captor, defectorRealm } from "./captivity.ts";
 import { people, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { Diplomacy } from "./diplomacy.tsx";
@@ -253,8 +253,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     [featured, feature] = useState(-1);
   const [speed, run] = useState(initial.battle?.mode === 2 ? 20 : 0),
     [lane, pick] = useState(1),
-    [roster, filter] = useState(true),
+    [officerTab, filter] = useState(0),
     [panel, show] = useState(true);
+  const roster = officerTab === 0;
+  function listed(tab: number, i: number) {
+    if (tab === 2)
+      return defectorRealm(s, i) !== undefined && !unemployed(s, i);
+    return tab === 0 ? s.officers[i].hired : unemployed(s, i);
+  }
   const [map, setMap] = useState(() => {
     try {
       return localStorage.getItem("wd959-map") === "districts"
@@ -1122,6 +1128,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     →
                     俘虏」遣使谈判、支付赎金或用同一国的俘将换回。也可在议和时要求放还全部我方将领。若敌国投降或覆灭，在押诸将自动获救。
                   </p>
+                  <p>
+                    敌国会在俘将被扣押十日后劝降，遭拒后每二十日再试。敌君声望越高、将领忠诚和我方声望越低、被扣押越久，越容易投敌。停战未获释仍有风险。投敌后会领兵对抗我军，须重新俘获才能招降。
+                  </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
                     在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。在「军务
@@ -1266,25 +1275,27 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "将领" && (
                 <>
                   <div className="tabs">
-                    {["麾下", "在野"].map((t, i) => (
+                    {["麾下", "在野", "投敌"].map((t, i) => (
                       <button
                         key={i}
-                        className={roster === !i ? "teal" : ""}
-                        onClick={() => filter(!i)}
+                        className={officerTab === i ? "teal" : ""}
+                        onClick={() => filter(i)}
                       >
                         {t} ·{" "}
-                        {
-                          s.officers.filter((o, id) =>
-                            i ? unemployed(s, id) : o.hired,
-                          ).length
-                        }
+                        {s.officers.filter((_, id) => listed(i, id)).length}
                       </button>
                     ))}
                   </div>
                   <p>
                     声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/4
                   </p>
-                  {!roster && (
+                  {officerTab === 2 && (
+                    <small>
+                      改投他国的将领可能领兵来袭。若再次俘获，可到「外交 →
+                      俘虏」重新招降。
+                    </small>
+                  )}
+                  {officerTab === 1 && (
                     <small>
                       在他国任职的将领可在「势力」查看。战胜后，前往「外交 →
                       俘虏」招降。
@@ -1292,7 +1303,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   )}
                   {s.officers.map(
                     (o, i) =>
-                      (roster ? o.hired : unemployed(s, i)) && (
+                      listed(officerTab, i) && (
                         <div className="row" key={i}>
                           <div className="officer-entry">
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
@@ -1315,9 +1326,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               {s.moves
                                 .filter((m) => m.officers.includes(i))
                                 .map((m) => m.kind + "中 · ")}
-                              {roster
-                                ? "忠诚 " + o.loyal + "　战功 " + o.merit
-                                : "需声望 " + (o.skill - 28)}
+                              {officerTab === 2 ? (
+                                <b>
+                                  {factions[defectorRealm(s, i)!]} ·{" "}
+                                  {posting(s, i)} · 忠诚 {o.loyal}
+                                </b>
+                              ) : roster ? (
+                                "忠诚 " + o.loyal + "　战功 " + o.merit
+                              ) : (
+                                "需声望 " + (o.skill - 28)
+                              )}
                             </small>
                             <details className="officer-bio">
                               <summary aria-label={o.name + "小传"}>
@@ -1326,7 +1344,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               <p>{people[o.name][1]}</p>
                             </details>
                           </div>
-                          {captor(s, i) ? (
+                          {officerTab === 2 ? (
+                            s.cities.some(
+                              (c) => c.owner === defectorRealm(s, i),
+                            ) ? (
+                              <button
+                                onClick={() => inspect(defectorRealm(s, i)!)}
+                              >
+                                查势力
+                              </button>
+                            ) : null
+                          ) : captor(s, i) ? (
                             <button onClick={() => open("营救将领")}>
                               去营救
                             </button>
@@ -1398,7 +1426,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.17　{cache}</p>
+                  <p>陈桥风云　V0.18　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
