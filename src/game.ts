@@ -1,5 +1,7 @@
 import {
   capture,
+  needsRuling,
+  courtPressure,
   detained,
   leverage,
   ongoing,
@@ -189,7 +191,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -1999,7 +2001,8 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
     o = s.officers[b.leader],
     win = result === "大捷";
   const enemy = b.defense ? attacker(s, b.target) : c.owner;
-  if (enemy !== undefined) recordBattle(s, enemy, b, result);
+  const fall =
+    enemy !== undefined ? recordBattle(s, enemy, b, result) : undefined;
   b.outcome = result;
   const front = isFront(b) ? b : null;
   if (front) {
@@ -2076,6 +2079,25 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
       "。",
   );
   check(s);
+  if (fall && enemy !== undefined) {
+    const w = ongoing(s, enemy);
+    const story =
+      fall.escape < 0
+        ? "俘获" +
+          factions[enemy] +
+          "国主。" +
+          (!w
+            ? ""
+            : leverage(s, w).surrender
+              ? "群臣请降，可在外交中接受降表。"
+              : "各州仍在抵抗，敌军余兵 " +
+                fmt(courtPressure(s, w).reserves) +
+                " 人。")
+        : "国主突围，迁往" + s.cities[fall.escape].name + "，可追击行都。";
+    note(b, story);
+    report(s, "攻克" + c.name + "，" + story);
+    if (w && w.envoy) w.notice = true;
+  }
   if (enemy !== undefined && s.wars[enemy]) approach(s, theater(s, enemy), win);
 }
 // Settle earlier casualties before adding a new contingent at full strength.
@@ -2386,6 +2408,18 @@ export function disposeSoldiers(
         "城防军队。",
     );
   }
+  return "";
+}
+export function decideRuler(
+  s: Game,
+  index: number,
+  choice: "安置京师" | "准予归隐",
+) {
+  const w = s.conflicts[index];
+  if (!w || !needsRuling(w) || !["安置京师", "准予归隐"].includes(choice))
+    return "无待处置的国主";
+  w.ruling = choice;
+  log(s, factions[w.enemy] + "故主 · " + choice + "。");
   return "";
 }
 export function disposeOfficer(

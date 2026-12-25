@@ -1,5 +1,5 @@
 import type { Game, Battle } from "./game.ts";
-import { roads } from "./prefectures.ts";
+import { roads, seats } from "./prefectures.ts";
 
 export type Terms = {
   cash: number;
@@ -14,6 +14,8 @@ export const whitePeace = (): Terms => ({
   days: 60,
 });
 export type Conflict = {
+  court: CourtFall[];
+  ruling: "" | "安置京师" | "准予归隐";
   enemy: number;
   started: number;
   partial: boolean;
@@ -48,6 +50,8 @@ export function begin(
   partial = false,
 ): Conflict {
   return {
+    court: [],
+    ruling: "",
     enemy,
     started,
     initial,
@@ -95,7 +99,71 @@ export const detained = (s: Game, id: number) =>
   );
 export const remaining = (w: Conflict) => w.prisoners - w.freed - w.enlisted;
 export const pending = (w: Conflict) =>
-  remaining(w) > 0 || w.generals.some((g) => g.action === "待处置");
+  needsRuling(w) ||
+  remaining(w) > 0 ||
+  w.generals.some((g) => g.action === "待处置");
+export type CourtFall = {
+  city: number;
+  day: number;
+  escape: number;
+  force: number;
+};
+export const capturedRuler = (w: Conflict) => w.court.at(-1)?.escape === -1;
+export const needsRuling = (w: Conflict) =>
+  capturedRuler(w) && (w.result === "攻灭" || w.result === "受降") && !w.ruling;
+
+// A heavy town icon survives conquest. Only the current seat houses the court.
+// During a campaign an escaped ruler stays in the recorded refuge.
+export function courtSeat(s: Game, enemy: number) {
+  if (enemy === s.side) return s.cities.findIndex((c) => c.owner === s.side);
+  const w = ongoing(s, enemy);
+  const refuge = w?.court.at(-1)?.escape;
+  if (
+    refuge !== undefined &&
+    (refuge === -1 || s.cities[refuge]?.owner === enemy)
+  )
+    return refuge;
+  let best = -1;
+  for (const [i, c] of s.cities.entries()) {
+    if (c.owner !== enemy) continue;
+    if (c.cap && seats[i][1] === enemy) return i;
+    if (best < 0 || c.pop > s.cities[best].pop) best = i;
+  }
+  return best;
+}
+export function seatTitle(s: Game, i: number) {
+  return s.cities[i].owner === s.side ||
+    (s.cities[i].cap && seats[i][1] === s.cities[i].owner)
+    ? "京师"
+    : "行都";
+}
+export function exits(s: Game, id: number) {
+  const enemy = s.cities[id].owner;
+  return roads
+    .flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : []))
+    .filter((i) => s.cities[i].owner === enemy)
+    .sort((a, b) => s.cities[b].guards - s.cities[a].guards || a - b);
+}
+function stormCourt(s: Game, w: Conflict, b: Battle) {
+  if (courtSeat(s, w.enemy) !== b.target) return;
+  const force = total(b.ours);
+  // Only troops that reached the battlefield count. A strong assault seals
+  // the gates. A weaker force can still prevent escape by cutting all roads.
+  const escape = force >= b.foes ? -1 : (exits(s, b.target)[0] ?? -1);
+  const fall = { city: b.target, day: s.day, force, escape };
+  w.court.push(fall);
+  return fall;
+}
+export function courtPressure(s: Game, w: Conflict) {
+  const fall = w.court.at(-1);
+  const reserves = s.cities.reduce(
+    (n, c) => n + (c.owner === w.enemy ? c.guards : 0),
+    0,
+  );
+  const limit = fall ? fall.force * 4 : 0;
+  return { reserves, limit, capitulate: capturedRuler(w) && reserves <= limit };
+}
+
 // Scenario assignments use the existing officer roster. Never duplicate a
 // general already serving at court, or held from an earlier conflict.
 const cadres = [
@@ -155,6 +223,7 @@ export function recordBattle(
       territory(w, b.target, true);
       w.loot += 1500;
       w.grain += 2600;
+      return stormCourt(s, w, b);
     }
   } else if (result === "败退" || b.defense) {
     w.defeats++;
@@ -167,6 +236,7 @@ export function leverage(s: Game, w: Conflict) {
   const victory = w.wins - w.defeats;
   const margin = Math.trunc((w.theirs + w.prisoners - w.ours) / 5);
   const balance =
+    (capturedRuler(w) ? 3600 : w.court.length ? 900 : 0) +
     net * 2100 +
     victory * 900 +
     Math.max(-2000, Math.min(2000, margin)) -
@@ -181,14 +251,17 @@ export function leverage(s: Game, w: Conflict) {
         900,
     ),
   );
-  const surrender =
+  const territorial =
     net > 0 &&
     victory > 0 &&
     cities.length > 0 &&
     (cities.length * 3 <= w.initial ||
       (net >= 2 &&
-        w.gained.some((i) => s.cities[i].cap) &&
+        (w.court.length > 0 ||
+          w.gained.some((i) => s.cities[i].cap && seats[i][1] === w.enemy)) &&
         cities.length <= Math.ceil(w.initial / 2)));
+  const surrender =
+    territorial || (cities.length > 0 && courtPressure(s, w).capitulate);
   return { allowance, ceiling, surrender, cities: cities.length };
 }
 export const price = (s: Game, i: number) =>
@@ -309,6 +382,40 @@ export function validRecords(s: Game) {
       !list(w.lost) ||
       w.gained.some((i) => w.lost.includes(i)) ||
       !Array.isArray(w.generals)
+    )
+      return false;
+    if (
+      !Array.isArray(w.court) ||
+      !["", "安置京师", "准予归隐"].includes(w.ruling)
+    )
+      return false;
+    let last = w.started;
+    for (const [i, f] of w.court.entries()) {
+      if (
+        !f ||
+        !nat(f.city) ||
+        !s.cities[f.city] ||
+        !nat(f.day) ||
+        f.day < last ||
+        f.day > (w.result ? w.ended : s.day) ||
+        !nat(f.force) ||
+        (i > 0 && w.court[i - 1].escape !== f.city) ||
+        (f.escape !== -1 &&
+          (!nat(f.escape) ||
+            !roads.some(
+              (pair) =>
+                pair.includes(f.city) &&
+                pair.includes(f.escape) &&
+                f.city !== f.escape,
+            )))
+      )
+        return false;
+      last = f.day;
+    }
+    if (
+      w.court.length > w.wins ||
+      (w.ruling &&
+        (!capturedRuler(w) || !(w.result === "攻灭" || w.result === "受降")))
     )
       return false;
     if (w.result) {

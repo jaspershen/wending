@@ -1,3 +1,4 @@
+import { courtSeat, seatTitle } from "./war.ts";
 import { bases, color, district, depot } from "./regions.ts";
 import { CityTroops } from "./administration.tsx";
 import { useState } from "react";
@@ -461,6 +462,7 @@ export function RealmProfile({
     love,
     refugees,
   } = info;
+  const throne = courtSeat(s, id);
   return (
     <section className="realm-profile" key={id}>
       <button className="back-to-realms" onClick={back}>
@@ -500,6 +502,21 @@ export function RealmProfile({
       <div className="realm-summary">
         平均城防 {defense}　平均民心 {love}　流民 {fmt(refugees)}
       </div>
+      {mobile === null &&
+        (throne >= 0 ? (
+          <button
+            className="wide throne-location"
+            onClick={() => locate(throne)}
+          >
+            <Castle size={17} /> {seatTitle(s, throne)} ·{" "}
+            {s.cities[throne].name} <small>国主驻跸</small>
+            <ChevronRight size={16} />
+          </button>
+        ) : (
+          <div className="realm-summary">
+            国主被俘 · 余部仍据 {cities.length} 州
+          </div>
+        ))}
       {mobile !== null && (
         <div className="mobile-army">
           <b>全国兵力 {fmt(guards + mobile + fieldArmy(s))}</b>

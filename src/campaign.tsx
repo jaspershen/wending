@@ -1,3 +1,4 @@
+import { courtSeat, seatTitle, exits } from "./war.ts";
 import { bases, depot, district } from "./regions.ts";
 import {
   roads,
@@ -1299,6 +1300,21 @@ export function Deployment({
             : "守军 " + fmt(c.guards) + "　城防 " + c.wall}
         </span>
       </div>
+      {!staging && city === courtSeat(s, c.owner) && (
+        <div className="front-card court-news">
+          <strong>
+            {seatTitle(s, city)} · {factions[c.owner]}国主驻此
+          </strong>
+          <small>
+            {exits(s, city).length
+              ? "破城时参战余部至少 " +
+                fmt(c.guards) +
+                " 人方可截获国主。也可先夺取周边州府，切断退路。"
+              : "退路已断，攻克此城即可俘获国主。"}
+            俘君后敌国可能举国投降。
+          </small>
+        </div>
+      )}
       {!!ready.length && (
         <>
           <strong>调遣前线军团</strong>

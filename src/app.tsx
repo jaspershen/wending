@@ -1,3 +1,4 @@
+import { courtSeat, seatTitle } from "./war.ts";
 import { Diplomacy } from "./diplomacy.tsx";
 import { detained, pending } from "./war.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
@@ -205,6 +206,7 @@ function labels(
   h: number,
   political: boolean,
   overview: boolean,
+  capitals: Set<number>,
 ) {
   const result = new Set<number>();
   const boxes: number[][] = [];
@@ -212,7 +214,7 @@ function labels(
     .map((_, i) => i)
     .sort(
       (a, b) =>
-        Number(s.cities[b].cap) - Number(s.cities[a].cap) ||
+        Number(capitals.has(b)) - Number(capitals.has(a)) ||
         s.cities[b].pop - s.cities[a].pop,
     );
   for (const i of [active, ...priority]) {
@@ -221,7 +223,13 @@ function labels(
       x = (districts[i].x * w) / 100,
       y = (districts[i].y * h) / 100;
     if (overview && political && i !== active) continue;
-    if (overview && !political && !c.cap && i !== active && c.pop < 70000)
+    if (
+      overview &&
+      !political &&
+      !capitals.has(i) &&
+      i !== active &&
+      c.pop < 70000
+    )
       continue;
     const dx = political
       ? Math.max(23, c.name.length * 8 + 5)
@@ -281,6 +289,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   }
   const [country, setCountry] = useState(0);
   const all = realms(s);
+  const capitals = new Set(all.map((r) => courtSeat(s, r.id)));
   function inspect(id: number) {
     setCountry(id);
     open("势力详情");
@@ -372,6 +381,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     height,
     political,
     zoom === 1,
+    capitals,
   );
   const keepCenter = useRef<[number, number] | null>(null);
   function changeZoom(next: number) {
@@ -754,7 +764,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <button
                       className={
                         "pin dot " +
-                        (t.cap ? "important " : "") +
+                        (capitals.has(i) ? "important " : "") +
                         (zoom === 1 ? "far" : "")
                       }
                       key={i}
@@ -773,7 +783,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       className={
                         "pin " +
                         (political ? "place " : "") +
-                        (t.cap ? "capital " : "") +
+                        (capitals.has(i) ? "capital " : "") +
                         (i === city && panel ? "current" : "")
                       }
                       onClick={() => focus(i)}
@@ -929,10 +939,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               >
                 {short(city)}
               </button>
-              <h2>{c.name}</h2>
-              <small>
-                {factions[c.owner]} · {c.cap ? "重镇" : "州城"}
-              </small>
+              <div className="town-name">
+                <h2>{c.name}</h2>
+                <small className={capitals.has(city) ? "seat-badge" : ""}>
+                  <span>{factions[c.owner]} · </span>
+                  {capitals.has(city)
+                    ? seatTitle(s, city)
+                    : c.cap
+                      ? "重镇"
+                      : "州城"}
+                </small>
+              </div>
               <button aria-label="收起" onClick={() => show(false)}>
                 <X size={18} />
               </button>
@@ -1150,6 +1167,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <h3>划区与选兵</h3>
                   <p>
                     地图切到「军区」，点色块查看辖州与将领。可设立军区、调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
+                  </p>
+                  <h3>攻取京师</h3>
+                  <p>
+                    从「势力」点国名，查看京师或行都。破城时参战余部不少于开战时守军，或敌方已无相邻州可退，就能俘获国主。若国主突围，可追击行都。俘君后，敌境守军不超过破城余部的四倍即可迫降。议和会送还国主，灭国后可安置故主或准其归隐。
                   </p>
                   <h3>条约与战俘</h3>
                   <p>
@@ -1409,7 +1430,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.13　{cache}</p>
+                  <p>陈桥风云　V0.14　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

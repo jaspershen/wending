@@ -3823,3 +3823,49 @@ input[type="range"] {
     gap: 8px;
   }
 }
+.throne-location,
+.court-news strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.throne-location {
+  color: #155652;
+  margin-block: 8px;
+}
+.throne-location small {
+  margin-left: auto;
+  font-weight: normal;
+}
+.pact .court-news,
+.mobilize .court-news {
+  border-color: #ba914a;
+  background: #f6e5ba;
+}
+.pact .court-news strong,
+.mobilize .court-news strong {
+  color: #853b21;
+}
+.pact .court-news p {
+  font-size: 14px;
+}
+.town-name {
+  display: contents;
+}
+@media (max-width: 1000px), (max-height: 620px) {
+  .town-name {
+    display: block;
+    text-align: center;
+  }
+  .town-name .seat-badge {
+    display: block;
+    color: #8a3422;
+    letter-spacing: 0.12em;
+    font-size: 11px;
+    line-height: 1.25;
+    font-weight: bold;
+  }
+  .town-name .seat-badge span {
+    display: none;
+  }
+}

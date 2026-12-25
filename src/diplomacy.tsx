@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ScrollText, Swords, Flag, Handshake } from "lucide-react";
+import { Crown, ScrollText, Swords, Flag, Handshake } from "lucide-react";
 import {
   fmt,
   date,
   factions,
   council,
   declareWar,
+  decideRuler,
   disposeOfficer,
   disposeSoldiers,
   refuse,
@@ -15,6 +16,9 @@ import {
   type Game,
 } from "./game.ts";
 import {
+  capturedRuler,
+  needsRuling,
+  courtPressure,
   border,
   leverage,
   ongoing,
@@ -236,11 +240,80 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
     </div>
   );
 }
+function Throne({ s, w, update }: Props & { w: Conflict }) {
+  const last = w.court.at(-1);
+  if (!last) return null;
+  const captive = capturedRuler(w),
+    enemy = factions[w.enemy],
+    { reserves, limit, capitulate } = courtPressure(s, w);
+  const name = s.cities[last.city].name;
+  return (
+    <div className="front-card court-news">
+      <strong>
+        <Crown size={17} />
+        {name}陷落 · {enemy}国主{captive ? "被俘" : "突围"}
+      </strong>
+      {!captive && (
+        <p>
+          国主转往{s.cities[last.escape].name}
+          {w.result ? "。" : "，在此设行都，可继续追击。"}
+        </p>
+      )}
+      {captive && !w.result && (
+        <>
+          <p>
+            破城余部 {fmt(last.force)} 人 · 敌境守军 {fmt(reserves)} 人
+          </p>
+          <small>
+            {capitulate
+              ? "敌军无力救驾，群臣愿奉表归降。"
+              : leverage(s, w).surrender
+                ? "敌境已大部陷落，群臣愿降。"
+                : "各州仍在抵抗。敌境守军减至 " +
+                  fmt(limit) +
+                  " 人或以下，便可迫使其归降。"}
+            若议和，签约时送还国主。
+          </small>
+        </>
+      )}
+      {captive && w.result === "议和" && <p>和约生效，国主已送还。</p>}
+      {captive && w.result === "失国" && <p>我方失国，国主获释。</p>}
+      {needsRuling(w) && (
+        <>
+          <small>故主已解送军前，请裁定去留。</small>
+          <div className="tabs">
+            {(["安置京师", "准予归隐"] as const).map((choice) => (
+              <button
+                key={choice}
+                onClick={() => {
+                  if (confirm("对" + enemy + "故主下令" + choice + "？"))
+                    update((g) =>
+                      decideRuler(g, s.conflicts.indexOf(w), choice),
+                    );
+                }}
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {w.ruling && <p>故主处置 · {w.ruling}</p>}
+      {w.court.length > 1 && (
+        <small>
+          追击路线　{w.court.map((f) => s.cities[f.city].name).join(" → ")}
+        </small>
+      )}
+    </div>
+  );
+}
+
 function Summary({ s, w, update, back }: Detail) {
   const t = w.terms;
   return (
     <section className="relations pact">
       <Banner s={s} w={w} />
+      <Throne s={s} w={w} update={update} />
       {w.result === "议和" ? (
         <div className="front-card">
           <strong>
@@ -292,12 +365,19 @@ function Parley({ s, w, update, back }: Detail) {
           .filter(Boolean)
           .join("，")
       : "接受" + name + "投降，接管余下 " + cities + " 州";
-    if (confirm(msg + "，各路军队撤回。确定？"))
+    if (
+      confirm(
+        msg +
+          (t && capturedRuler(w) ? "，送还国主" : "") +
+          "，各路军队撤回。确定？",
+      )
+    )
       update((g) => settleWar(g, enemy, t));
   }
   return (
     <section className="relations pact">
       <Banner s={s} w={w} />
+      <Throne s={s} w={w} update={update} />
       {surrender && (
         <div className="front-card">
           <strong>降表 · {name}愿举国归附</strong>
@@ -532,7 +612,13 @@ export function Diplomacy({
                     <b style={{ color: inks[r.id] }}>
                       {r.name} · {r.cities.length} 州
                     </b>
-                    <small>{w?.envoy ? "遣使" + w.envoy : r.relation}</small>
+                    <small>
+                      {w && capturedRuler(w)
+                        ? "国主被俘 · " + (w.envoy || "抵抗中")
+                        : w?.envoy
+                          ? "遣使" + w.envoy
+                          : r.relation}
+                    </small>
                   </div>
                   {w ? (
                     <button
@@ -611,7 +697,8 @@ export function Diplomacy({
                       fmt(remaining(w)) +
                       " 卒、" +
                       w.generals.filter((g) => g.action === "待处置").length +
-                      " 将"
+                      " 将" +
+                      (needsRuling(w) ? "、国主一人" : "")
                     : "已办结"}
                 </small>
               </button>
