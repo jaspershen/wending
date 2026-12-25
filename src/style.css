@@ -2152,3 +2152,279 @@ input[type="range"] {
     padding-inline: 6px;
   }
 }
+/* 各路军情 */
+.command,
+.mobilize,
+.relations,
+.station,
+.front-card,
+.front-card details[open] {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.command,
+.mobilize,
+.relations {
+  grid-template-columns: minmax(0, 1fr);
+}
+.station,
+.front-card {
+  background: #fff8e399;
+  border: 1px solid #b39560;
+  border-radius: 5px;
+  padding: 12px;
+}
+.high-command {
+  background: linear-gradient(115deg, #143b39, #245e57);
+  color: #fff2d0;
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 3px #c59d5429;
+}
+.high-command > div,
+.station > div,
+.front-name,
+.combatants,
+.front-title,
+.field-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.high-command strong {
+  color: #ffdc95;
+  font-size: 18px;
+}
+.high-command div:last-child {
+  border-top: 1px solid #efd49955;
+  padding-top: 8px;
+  color: #f6dcaa;
+}
+.mobilize input[type="number"],
+.field-action input,
+.field-action select,
+.station select {
+  min-width: 0;
+  border: 1px solid #a88755;
+  background: #fffaf0;
+  border-radius: 4px;
+  padding: 6px;
+  font: inherit;
+  font-size: 16px;
+  min-height: 38px;
+}
+.field-action input,
+.field-action select,
+.station select {
+  flex: 1;
+  width: 0;
+}
+.mobilize input[type="number"] {
+  width: 105px;
+  text-align: center;
+}
+.mobilize .row {
+  padding-bottom: 7px;
+}
+.mobilize .plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.mobilize .plan button {
+  font-size: 15px;
+}
+.mobilize small,
+.front-card small,
+.station small,
+.high-command > div {
+  font-size: 14px;
+}
+.station b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.station button,
+.field-action button {
+  border: 1px solid #b2986a;
+  padding: 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.front-card {
+  gap: 9px;
+}
+.front-title {
+  border-bottom: 1px solid #a9844b66;
+  padding-bottom: 7px;
+}
+.front-title button {
+  font-weight: 700;
+  color: #84311c;
+  font-size: 18px;
+}
+.front-title b {
+  font-size: 14px;
+  color: #17574c;
+}
+.front-name {
+  font-weight: 600;
+}
+.front-name small {
+  font-weight: 400;
+}
+.combatants {
+  font-size: 14px;
+}
+.field-bar {
+  height: 5px;
+  background: #c7b697;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.field-bar i {
+  display: block;
+  height: 100%;
+  background: #27655b;
+}
+.front-card summary {
+  cursor: pointer;
+  color: #803923;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  padding: 7px 0;
+}
+.front-card details[open] > * + * {
+  margin-top: 9px;
+}
+.relations .row > div:last-child {
+  display: flex;
+  gap: 5px;
+}
+.relations .row small {
+  display: block;
+}
+.courier {
+  position: absolute;
+  top: 66px;
+  left: max(18px, env(safe-area-inset-left));
+  max-width: min(380px, calc(100% - 36px));
+  padding: 9px 12px;
+  border: 1px solid #cfaf70;
+  border-radius: 4px;
+  background: #153f3df7;
+  color: #fff0cf;
+  box-shadow: 0 3px 7px #34230640;
+  z-index: 3;
+  font-size: 14px;
+}
+.courier.urgent {
+  background: #8e3424f5;
+}
+.courier b,
+.courier svg {
+  flex: none;
+}
+.courier span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.march-pin {
+  position: absolute;
+  translate: -50% -130%;
+  border-radius: 50%;
+  background: #a23622;
+  border: 1px solid #fff3bf;
+  color: #fff3c4;
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 1px 4px #362215aa;
+  z-index: 3;
+}
+@media (max-width: 600px) {
+  .courier {
+    top: 44px;
+    left: 6px;
+    max-width: calc(100% - 12px);
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  .high-command > div,
+  .high-command > div span,
+  .station small,
+  .front-card small,
+  .combatants {
+    font-size: 13px;
+  }
+  .station,
+  .front-card,
+  .high-command {
+    padding: 10px;
+    gap: 7px;
+  }
+  .station button,
+  .field-action button {
+    font-size: 14px;
+  }
+  .mobilize,
+  .relations,
+  .command {
+    gap: 9px;
+  }
+  .mobilize .row {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .mobilize select {
+    font-size: 16px;
+  }
+  .mobilize input[type="number"] {
+    width: 88px;
+  }
+  .mobilize p,
+  .mobilize small {
+    font-size: 14px;
+  }
+}
+.hq-pin {
+  position: absolute;
+  translate: -50% -130%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #143b39;
+  border: 1px solid #fff3af;
+  color: #ffe18e;
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 1px 4px #362215aa;
+  z-index: 3;
+}
+@media (max-width: 360px) {
+  .mobilize .row,
+  .high-command > div,
+  .front-card small,
+  .station small {
+    font-size: 12px;
+  }
+  .station b,
+  .front-title button {
+    font-size: 15px;
+  }
+  .station button,
+  .field-action button {
+    font-size: 13px;
+  }
+  .front-card,
+  .station,
+  .high-command {
+    padding: 8px;
+  }
+}

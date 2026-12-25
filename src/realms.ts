@@ -47,9 +47,11 @@ export function realms(s: Game) {
         ? "我方"
         : truce
           ? "停战 " + truce + " 日"
-          : neighbors.has(s.side)
-            ? "邻接"
-            : "远方";
+          : s.wars[id]
+            ? "交战中"
+            : neighbors.has(s.side)
+              ? "邻接"
+              : "远方";
       return [
         {
           id,

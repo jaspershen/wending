@@ -83,6 +83,7 @@ export const modes = ["亲自指挥", "观战干预", "全权委任"];
 export type Battle = {
   target: number;
   leader: number;
+  deputy: number;
   defense: boolean;
   mode: number;
   phase: number;
@@ -103,7 +104,14 @@ export type Battle = {
   outcome: string;
   spent: number;
 };
-export const SAVE_VERSION = 3;
+export type Front = Battle & {
+  origin: number;
+  arrival: number;
+  personal: number;
+  stance: number;
+};
+export const stances = ["稳进", "强攻", "固守"];
+export const SAVE_VERSION = 4;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -121,6 +129,12 @@ export function fresh() {
     points: 4,
     truce: factions.map(() => 0),
     raidOwner: -1,
+    hq: 0,
+    extended: false,
+    wars: factions.map(() => false),
+    fronts: [] as Front[],
+    reports: [] as string[],
+    unread: 0,
     nextRaid: 43,
     ambush: -1,
     story: 0,
@@ -171,6 +185,9 @@ export function fresh() {
 }
 export type Game = ReturnType<typeof fresh>;
 export const army = (s: Game) => s.personal + s.regular;
+export const fieldArmy = (s: Game) =>
+  s.fronts.reduce((n, b) => n + sum(b.ours), 0);
+export const totalArmy = (s: Game) => army(s) + fieldArmy(s);
 export const held = (s: Game) => s.cities.filter((c) => c.owner === s.side);
 // Only a fraction of the expanded realm's revenue goes to the field army.
 // Small domains retain their full output.
@@ -182,13 +199,13 @@ function supply(s: Game, divisor: number, tax: boolean) {
 }
 export const income = (s: Game) => supply(s, 220000, true);
 export const food = (s: Game) =>
-  supply(s, 3200, false) - Math.ceil(army(s) / 26);
+  supply(s, 3200, false) - Math.ceil(totalArmy(s) / 26);
 export const power = (s: Game) =>
   clamp(
     Math.round(
       s.trust * 0.4 +
         s.glory * 0.28 +
-        s.personal / 210 +
+        (s.personal + s.fronts.reduce((n, f) => n + survivors(f), 0)) / 210 +
         s.officers.filter((o) => o.hired && o.loyal >= 75).length * 3,
     ),
   );
@@ -208,6 +225,8 @@ function attacker(s: Game, id: number) {
 export function reason(s: Game, id: number) {
   let c = s.cities[id];
   if (c.owner === s.side) return "己方城池";
+  if (s.fronts.some((f) => f.target === id))
+    return "已有军队出征，可在军务中增援";
   if (!near(s, id)) return "需先占领相邻城池";
   if (s.truce[c.owner] > s.day) return "停战期内";
   if (army(s) < 1000) return "兵力不足一千";
@@ -219,12 +238,35 @@ export function check(s: Game) {
   s.fear = clamp(s.fear);
   s.glory = clamp(s.glory);
   s.drill = clamp(s.drill, 20);
+  const owners = new Set(s.cities.map((c) => c.owner));
+  s.wars.forEach((war, i) => {
+    if (war && (!owners.has(i) || i === s.side)) s.wars[i] = false;
+  });
+  if (s.cities[s.hq].owner !== s.side && owners.has(s.side)) {
+    s.hq = s.cities.findIndex((c) => c.owner === s.side);
+    report(s, "驻地变更，移驻" + s.cities[s.hq].name + "。");
+  }
   if (!held(s).length) s.ending = "山河破碎";
   else if (s.fear >= 100) s.ending = s.side === 0 ? "奉诏解甲" : "众叛亲离";
-  else if (s.path && held(s).length >= goal(s.side))
+  else if (s.extended && held(s).length === s.cities.length)
+    s.ending = "天下一统";
+  else if (!s.extended && s.path && held(s).length >= goal(s.side))
     s.ending =
       s.side === 0 ? "周室中兴" : s.side === 7 ? "黄袍定鼎" : "一方霸主";
   if (s.ending) s.event = "";
+}
+export function canContinue(s: Game) {
+  return (
+    ["周室中兴", "黄袍定鼎", "一方霸主"].includes(s.ending) &&
+    held(s).length < s.cities.length
+  );
+}
+export function continueCampaign(s: Game) {
+  if (!canContinue(s)) return "无法继续征战";
+  s.ending = "";
+  s.extended = true;
+  log(s, "诸军奉命继续征战，目标一统天下。");
+  return "";
 }
 export function losses(s: Game, n: number) {
   const p = Math.min(
@@ -236,6 +278,7 @@ export function losses(s: Game, n: number) {
 }
 export function advance(s: Game, days: number) {
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
+    const prior = s.reports[0];
     s.day++;
     s.money += income(s);
     s.grain += food(s);
@@ -248,14 +291,17 @@ export function advance(s: Game, days: number) {
     if (s.day % 10 === 0) {
       s.points = 4;
       s.cities.forEach((c) => {
-        if (c.owner !== s.side) c.guards = Math.min(9500, c.guards + 65);
-        else {
+        if (c.owner !== s.side) {
+          if (!s.fronts.some((b) => s.cities[b.target] === c))
+            c.guards = Math.min(9500, c.guards + 65);
+        } else {
           c.refugees += 100;
           c.pop += Math.floor(c.love * 2);
           c.wall = clamp(c.wall + 1);
         }
       });
     }
+    march(s);
     if (s.day % 30 === 0) {
       s.fear -= 2;
       log(
@@ -263,7 +309,7 @@ export function advance(s: Game, days: number) {
         "月报 · 领有 " +
           held(s).length +
           " 城，统兵 " +
-          fmt(army(s)) +
+          fmt(totalArmy(s)) +
           "，每日军粮净增 " +
           food(s) +
           " 石。",
@@ -287,13 +333,20 @@ export function advance(s: Game, days: number) {
             s.cities[b].owner !== s.side &&
             s.truce[s.cities[b].owner] <= s.day,
         );
-      border.sort(([a], [b]) => s.cities[a].guards - s.cities[b].guards);
+      border.sort(
+        ([a, u], [b, v]) =>
+          Number(s.wars[s.cities[v].owner]) -
+            Number(s.wars[s.cities[u].owner]) ||
+          s.cities[a].guards - s.cities[b].guards,
+      );
       if (border.length) {
         s.ambush = border[0][0];
         s.raidOwner = s.cities[border[0][1]].owner;
+        s.wars[s.raidOwner] = true;
         s.event = "边关急报";
       }
     }
+    if (prior !== s.reports[0]) break;
   }
 }
 export const policies = [
@@ -367,6 +420,16 @@ export function council(s: Game, kind: string, i = 0) {
   if (!s.points) return "本旬政令已用尽";
   if (s.money < price) return "府库钱财不足";
   if (kind === "和谈") {
+    if (
+      i === s.side ||
+      !factions[i] ||
+      s.truce[i] > s.day ||
+      !s.cities.some((c) => c.owner === i)
+    )
+      return "无法议和";
+    for (const b of [...s.fronts])
+      if (s.cities[b.target].owner === i) recall(s, b, "双方议和");
+    s.wars[i] = false;
     s.truce[i] = s.day + 60;
     log(s, "与" + factions[i] + "停战六十日。");
   }
@@ -393,11 +456,25 @@ export function council(s: Game, kind: string, i = 0) {
 }
 export function choose(s: Game, i: number) {
   const event = s.event;
+  if (
+    !events[event] ||
+    !Number.isInteger(i) ||
+    i < 0 ||
+    i + 1 >= events[event].length
+  )
+    return "无此选项";
+  if (event === "诸将夜宴" && i === 0 && s.money < 1500) return "府库钱财不足";
+  if (event === "河朔流民" && i === 0 && s.grain < 2000) return "粮草不足";
+  if (event === "边关急报") {
+    if (i === 0 && army(s) < 1000) return "可用兵力不足一千";
+    if (i === 1 && s.money < 1800) return "府库钱财不足";
+  }
   if (event === "陈桥驿变") {
     const follow = power(s);
     if (i === 1 && follow < 68) return "军权不足";
     s.path = ["效忠后周", "黄袍加身", "拥兵自立"][i];
     if (i !== 0) {
+      for (const b of [...s.fronts]) recall(s, b, "陈桥易帜，诸军回朝");
       s.side = i === 1 ? 7 : 8;
       s.cities.forEach((c, j) => {
         if (c.owner === 0 && (i === 1 || [0, 1, 13].includes(j)))
@@ -413,7 +490,10 @@ export function choose(s: Game, i: number) {
       s.regular += 2500;
       s.glory += 12;
     }
-    log(s, "陈桥风云 · " + s.path + "。归附兵马 " + fmt(army(s)) + " 人。");
+    log(
+      s,
+      "陈桥风云 · " + s.path + "。归附兵马 " + fmt(totalArmy(s)) + " 人。",
+    );
   } else if (event === "边关急报") {
     const c = s.cities[s.ambush];
     if (i === 0 && army(s) >= 1000) {
@@ -509,16 +589,37 @@ export function start(
   count: number,
   mode: number,
   defense = false,
+  deputy = -1,
 ) {
+  if (
+    s.battle ||
+    !s.cities[id] ||
+    !Number.isInteger(count) ||
+    count < 1000 ||
+    count > army(s) ||
+    ![0, 1, 2, 3].includes(mode)
+  )
+    return "无法发兵";
+  if (!available(s, leader) || (mode === 3 && leader === 0))
+    return "请选择空闲的领军将领";
+  if (
+    deputy !== -1 &&
+    (deputy === 0 || leader === deputy || !available(s, deputy))
+  )
+    return "副将不可用";
+  if (defense && (mode === 3 || s.cities[id].owner !== s.side))
+    return "无法驰援";
   const c = s.cities[id],
     foes = defense ? Math.min(9200, 3400 + s.day * 8) : c.guards;
   if (!defense) {
     if (reason(s, id) || count < 1000 || count > army(s)) return "无法发兵";
+    if (!s.wars[c.owner]) declareWar(s, c.owner);
     s.grain -= 1200;
   }
   const wall = Math.ceil(c.wall * 16);
-  s.battle = {
+  const battle: Battle = {
     target: id,
+    deputy,
     leader,
     defense,
     mode,
@@ -546,6 +647,31 @@ export function start(
     outcome: "",
     spent: defense ? 0 : 1200,
   };
+  if (mode === 3) {
+    const origin = baseFor(s, id);
+    const before = s.personal;
+    losses(s, count);
+    const front: Front = {
+      ...battle,
+      mode: 2,
+      origin,
+      arrival: s.day + travel(s, origin),
+      personal: before - s.personal,
+      stance: 0,
+    };
+    s.fronts.push(front);
+    log(
+      s,
+      describe(s, front) +
+        "自" +
+        s.cities[origin].name +
+        "出发，领兵 " +
+        fmt(count) +
+        "。",
+    );
+    return "";
+  }
+  s.battle = battle;
   log(
     s,
     s.officers[leader].name + (defense ? "驰援" : "领军征讨") + c.name + "。",
@@ -556,20 +682,22 @@ function note(b: Battle, msg: string) {
   b.notes.unshift("第" + b.duration + "刻 · " + msg);
   b.notes.length = Math.min(12, b.notes.length);
 }
-export function finish(s: Game, result: string) {
-  const b = s.battle!;
+export function finish(s: Game, result: string, b: Battle = s.battle!) {
   if (b.outcome) return;
   const c = s.cities[b.target],
     o = s.officers[b.leader],
     win = result === "大捷";
   b.outcome = result;
-  losses(s, b.start - sum(b.ours));
+  const front = s.fronts.find((f) => f === b);
+  if (front) release(s, front);
+  else losses(s, b.start - sum(b.ours));
   if (win) {
     s.wins++;
     s.glory += 8;
     s.trust += 5;
     s.fear += s.side === 0 ? 7 : 2;
     o.merit++;
+    if (b.deputy >= 0) s.officers[b.deputy].merit++;
     o.loyal = clamp(o.loyal + 3);
     o.skill = clamp(o.skill + 1);
     if (!b.defense) {
@@ -597,13 +725,14 @@ export function finish(s: Game, result: string) {
       if (b.phase) c.wall = Math.max(12, Math.ceil(b.wall / 16));
     }
   }
-  log(
+  (front ? report : log)(
     s,
     c.name +
       "之战 · " +
       o.name +
       " " +
       result +
+      (front ? "，余 " + fmt(sum(b.ours)) + " 人归营" : "") +
       "，损兵 " +
       fmt(b.start - sum(b.ours)) +
       "，耗粮 " +
@@ -612,8 +741,7 @@ export function finish(s: Game, result: string) {
   );
   check(s);
 }
-export function tick(s: Game) {
-  const b = s.battle!;
+export function tick(s: Game, b: Battle = s.battle!) {
   if (!b || b.outcome) return;
   const o = s.officers[b.leader],
     c = s.cities[b.target];
@@ -645,10 +773,22 @@ export function tick(s: Game) {
               ? 1
               : 3;
     b.auto[i] = ai;
+    const tactic = "stance" in b ? b.stance : 0;
     const k =
-      b.mode === 2 || (b.mode === 1 && b.order[i] === 0) ? ai : b.order[i];
+      tactic === 2
+        ? 2
+        : tactic === 1
+          ? closed
+            ? 5
+            : 1
+          : b.mode === 2 || (b.mode === 1 && b.order[i] === 0)
+            ? ai
+            : b.order[i];
     const strength =
-      (0.47 + s.drill / 180 + o.skill / 390) *
+      (0.47 +
+        s.drill / 180 +
+        o.skill / 390 +
+        (b.deputy >= 0 ? s.officers[b.deputy].skill / 1000 : 0)) *
       (0.62 + b.morale / 200) *
       (0.75 + o.loyal / 400);
     const attack = [
@@ -699,12 +839,12 @@ export function tick(s: Game) {
           : "敌众我寡，注意保存兵力。",
     );
   if (b.morale <= 0 || sum(b.ours) < b.start * 0.18 || b.duration >= 110) {
-    finish(s, "败退");
+    finish(s, "败退", b);
     return;
   }
   if (sum(b.enemy) === 0 || b.will <= 0 || sum(b.enemy) < b.foes * 0.055) {
     if (b.phase || b.defense) {
-      finish(s, "大捷");
+      finish(s, "大捷", b);
       return;
     }
     b.phase = 1;
@@ -722,6 +862,175 @@ export function closeBattle(s: Game) {
   s.battle = null;
   advance(s, 3 + Math.ceil(b.duration / 5));
 }
+export function available(s: Game, i: number) {
+  return (
+    !!s.officers[i]?.hired &&
+    !s.fronts.some((f) => f.leader === i || f.deputy === i)
+  );
+}
+export function declareWar(s: Game, i: number) {
+  if (i === s.side || !factions[i] || !s.cities.some((c) => c.owner === i))
+    return "无此敌国";
+  if (s.wars[i]) return "已在交战";
+  if (s.truce[i] > s.day) return "停战期内";
+  s.wars[i] = true;
+  log(s, "向" + factions[i] + "宣战，两国交兵。");
+  return "";
+}
+function report(s: Game, text: string) {
+  log(s, text);
+  s.reports.unshift(s.log[0]);
+  s.reports.length = Math.min(60, s.reports.length);
+  s.unread = Math.min(s.reports.length, s.unread + 1);
+}
+export function relocate(s: Game, id: number) {
+  if (s.cities[id]?.owner !== s.side) return "只能坐镇己方城池";
+  if (id === s.hq) return "已在此地坐镇";
+  if (!s.points) return "本旬政令已用尽";
+  s.points--;
+  s.hq = id;
+  log(s, "移驻" + s.cities[id].name + "，就近督战。");
+  return "";
+}
+export function baseFor(s: Game, target: number) {
+  const options = links[target].filter((i) => s.cities[i].owner === s.side);
+  return options.includes(s.hq)
+    ? s.hq
+    : (options.sort(
+        (a, b) =>
+          travel(s, a) - travel(s, b) ||
+          s.cities[b].guards - s.cities[a].guards,
+      )[0] ?? -1);
+}
+export function travel(s: Game, origin: number) {
+  const a = seats[s.hq],
+    b = seats[origin];
+  return 1 + Math.min(4, Math.ceil(Math.hypot(a[2] - b[2], a[3] - b[3]) / 3));
+}
+function describe(s: Game, b: Front) {
+  return "【" + s.cities[b.target].name + "】" + s.officers[b.leader].name;
+}
+export function stage(s: Game, b: Front) {
+  return b.arrival > s.day
+    ? "行军 · " + (b.arrival - s.day) + " 日"
+    : !b.phase
+      ? "野战"
+      : b.wall
+        ? "攻城"
+        : "巷战";
+}
+// Front reserves are separate from the idle roster. Return only surviving
+// troops, preserving the proportion of personal guards in the contingent.
+function survivors(b: Front) {
+  return Math.round((sum(b.ours) * b.personal) / b.start);
+}
+function release(s: Game, b: Front) {
+  const n = survivors(b);
+  s.personal += n;
+  s.regular += sum(b.ours) - n;
+  s.fronts.splice(s.fronts.indexOf(b), 1);
+}
+function recall(s: Game, b: Front, why: string) {
+  const c = s.cities[b.target];
+  if (b.duration && c.owner !== s.side) {
+    c.guards = Math.max(
+      600,
+      sum(b.enemy) + (b.phase ? 0 : Math.ceil(b.foes * 0.45)),
+    );
+    if (b.phase) c.wall = Math.max(12, Math.ceil(b.wall / 16));
+  }
+  release(s, b);
+  report(
+    s,
+    describe(s, b) + " · " + why + "，余部 " + fmt(sum(b.ours)) + " 人归营。",
+  );
+}
+export function command(
+  s: Game,
+  target: number,
+  action: "撤军" | "增援" | "换将" | "方略",
+  value = 0,
+) {
+  const b = s.fronts.find((f) => f.target === target);
+  if (!b || !Number.isSafeInteger(value)) return "军情已变";
+  const title = describe(s, b);
+  if (action === "撤军") recall(s, b, "奉令撤军");
+  if (action === "增援") {
+    if (value < 1 || value > army(s)) return "可调兵力不足";
+    if (s.grain < 300) return "增援需粮 300 石";
+    const before = s.personal;
+    losses(s, value);
+    b.personal += before - s.personal;
+    b.start += value;
+    const add = split(value);
+    b.ours = b.ours.map((n, i) => n + add[i]);
+    b.morale = clamp(
+      b.morale + Math.min(8, Math.round((50 * value) / b.start)),
+    );
+    b.spent += 300;
+    s.grain -= 300;
+    log(s, title + "获援军 " + fmt(value) + " 人。");
+  }
+  if (action === "换将") {
+    if (value <= 0 || !available(s, value)) return "请选择空闲将领";
+    b.leader = value;
+    log(s, title + "交印，由" + s.officers[value].name + "接掌军队。");
+  }
+  if (action === "方略") {
+    if (!stances[value]) return "方略无效";
+    b.stance = value;
+    log(s, title + "改行" + stances[value] + "。");
+  }
+  return "";
+}
+function march(s: Game) {
+  for (const b of [...s.fronts]) {
+    if (s.ending) break;
+    const title = describe(s, b);
+    if (s.cities[b.origin].owner !== s.side) {
+      const alt = baseFor(s, b.target);
+      if (alt < 0) {
+        recall(s, b, "粮道中断");
+        continue;
+      }
+      b.origin = alt;
+      report(s, title + "改由" + s.cities[alt].name + "补给。");
+    }
+    if (s.day < b.arrival) continue;
+    if (s.day === b.arrival) {
+      report(s, title + "已抵达，敌军 " + fmt(b.foes) + " 人，次日交战。");
+      continue;
+    }
+    const phase = b.phase,
+      wall = b.wall;
+    if (links[b.target].includes(s.hq)) b.morale = clamp(b.morale + 2);
+    for (let n = 0; n < 2 && !b.outcome && b.phase === phase; n++) tick(s, b);
+    if (b.outcome) continue;
+    const event =
+      phase !== b.phase
+        ? "野战告捷，开始攻城"
+        : phase && wall && !b.wall
+          ? "城门已破"
+          : b.morale < 30
+            ? "士气低落，请速决断"
+            : (s.day - b.arrival) % 4 === 0
+              ? stage(s, b) + "战报"
+              : "";
+    if (event)
+      report(
+        s,
+        title +
+          " · " +
+          event +
+          "，余 " +
+          fmt(sum(b.ours)) +
+          " 人，士气 " +
+          b.morale +
+          "。",
+      );
+  }
+}
+
 export function valid(obj: unknown): obj is Game {
   if (!obj || typeof obj !== "object") return false;
   const s = obj as Game;
@@ -740,7 +1049,7 @@ export function valid(obj: unknown): obj is Game {
       );
     return typeof template === typeof x;
   }
-  const { battle, log, ...base } = fresh();
+  const { battle, log, fronts, reports, ...base } = fresh();
   if (
     !matches(base, s) ||
     s.version !== SAVE_VERSION ||
@@ -782,23 +1091,61 @@ export function valid(obj: unknown): obj is Game {
     (!held(s).length && !s.ending)
   )
     return false;
-  if (s.battle === null) return true;
+  if (
+    !s.cities[s.hq] ||
+    (!s.ending && s.cities[s.hq].owner !== s.side) ||
+    !Array.isArray(s.reports) ||
+    s.reports.length > 60 ||
+    !s.reports.every((r) => typeof r === "string") ||
+    s.unread < 0 ||
+    s.unread > s.reports.length ||
+    !Array.isArray(s.fronts) ||
+    s.wars.some((w, i) => w && (s.side === i || s.truce[i] > s.day))
+  )
+    return false;
+  if (s.battle === null && !s.fronts.length) return true;
   const sample = fresh();
   start(sample, 4, 0, 5000, 1);
   const { notes, ...bt } = sample.battle!;
-  return (
-    matches(bt, s.battle) &&
-    [0, 1, 2].includes(s.battle.mode) &&
-    [0, 1].includes(s.battle.phase) &&
-    s.battle.start >= 1000 &&
-    s.battle.foes > 0 &&
-    [...s.battle.order, ...s.battle.auto].every(
-      (k) => k >= 0 && k < orders.length,
-    ) &&
-    [...s.battle.ours, ...s.battle.enemy].every((n) => n >= 0) &&
-    Array.isArray(s.battle.notes) &&
-    s.battle.notes.every((x) => typeof x === "string") &&
-    !!s.cities[s.battle.target] &&
-    !!s.officers[s.battle.leader]
+  const used = new Set<number>(),
+    targets = new Set<number>();
+  function validBattle(b: Battle) {
+    if (!matches(bt, b) || !s.cities[b.target] || targets.has(b.target))
+      return false;
+    targets.add(b.target);
+    for (const officer of b.deputy === -1 ? [b.leader] : [b.leader, b.deputy]) {
+      if (!s.officers[officer]?.hired || used.has(officer)) return false;
+      used.add(officer);
+    }
+    return (
+      b.deputy !== 0 &&
+      [0, 1, 2].includes(b.mode) &&
+      [0, 1].includes(b.phase) &&
+      b.start >= 1000 &&
+      b.foes > 0 &&
+      b.duration >= 0 &&
+      [...b.order, ...b.auto].every((k) => k >= 0 && k < orders.length) &&
+      [...b.ours, ...b.enemy].every((n) => n >= 0) &&
+      sum(b.ours) <= b.start &&
+      Array.isArray(b.notes) &&
+      b.notes.every((x) => typeof x === "string")
+    );
+  }
+  if (s.battle !== null && !validBattle(s.battle)) return false;
+  return s.fronts.every(
+    (f) =>
+      validBattle(f) &&
+      matches({ stance: 0, personal: 0, origin: 0, arrival: 0 }, f) &&
+      f.mode === 2 &&
+      !f.defense &&
+      !f.outcome &&
+      f.leader !== 0 &&
+      f.personal >= 0 &&
+      f.personal <= f.start &&
+      !!stances[f.stance] &&
+      !!s.cities[f.origin] &&
+      links[f.target].includes(f.origin) &&
+      f.arrival >= 0 &&
+      s.wars[s.cities[f.target].owner],
   );
 }

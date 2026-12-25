@@ -1,3 +1,4 @@
+import { Command, Deployment, Diplomacy, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -51,13 +52,15 @@ import {
   reason,
   choose,
   events,
-  start,
+  fieldArmy,
+  totalArmy,
+  canContinue,
+  continueCampaign,
   finish,
   closeBattle,
   tick,
   date,
   factions,
-  modes,
   orders,
   styles,
   SAVE_VERSION,
@@ -100,11 +103,13 @@ const image = (name: string) => (
 declare const assets: Record<string, string>;
 const court = (s: Game) => (s.side ? "部下猜忌" : "朝廷猜忌");
 const motto = (s: Game) =>
-  s.path
-    ? "问鼎 · " + held(s).length + "/" + goal(s.side)
-    : s.day < 10 && s.cities[4].owner !== s.side
-      ? "整训禁军，备战辽州"
-      : "陈桥将变 · 第 " + (s.day + 1) + " / 181 日";
+  s.extended
+    ? "一统 · " + held(s).length + "/" + s.cities.length
+    : s.path
+      ? "问鼎 · " + held(s).length + "/" + goal(s.side)
+      : s.day < 10 && !s.fronts.length && s.cities[4].owner !== s.side
+        ? "整训禁军，备战辽州"
+        : "陈桥将变 · 第 " + (s.day + 1) + " / 181 日";
 function Meter({
   label,
   n,
@@ -219,9 +224,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     [toast, tell] = useState(notice);
   const [zoom, scale] = useState(1),
     [step, days] = useState(10),
-    [leader, appoint] = useState(0),
-    [number, send] = useState(8000),
-    [mode, order] = useState(0);
+    [militaryTab, chooseTab] = useState(0),
+    [featured, feature] = useState(-1);
   const [speed, run] = useState(initial.battle?.mode === 2 ? 20 : 0),
     [lane, pick] = useState(1),
     [roster, filter] = useState(true),
@@ -253,10 +257,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const c = s.cities[city],
     own = c.owner === s.side,
     b = s.battle,
-    our = held(s),
-    foes = s.cities
-      .map((t, i) => i)
-      .filter((i) => s.cities[i].owner !== s.side);
+    our = held(s);
+  function military(tab: number, target = -1) {
+    feature(target);
+    tell("");
+    if (tab === 2 && s.unread)
+      update((g) => {
+        g.unread = 0;
+      });
+    chooseTab(tab);
+    open("军务");
+  }
   const busy = s.event || s.ending || b,
     scene = b ? "战场" : s.ending ? "终章" : s.event || view;
   const say = (x: string) => {
@@ -324,6 +335,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     requestAnimationFrame(() => center(i));
   }
   function jump(v: string) {
+    if (v === "军务") return military(s.fronts.length ? 0 : 1);
     if (v === "内政" && !own && our.length) focus(s.cities.indexOf(our[0]));
     open(v);
   }
@@ -334,9 +346,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       return;
     }
     focus(id);
-    send(Math.min(army(s), 8000));
-    appoint(0);
-    order(0);
+    tell("");
     open("出征");
   }
   function load(g: Game) {
@@ -464,7 +474,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const metrics = [
     [Coins, "钱财", s.money],
     [Wheat, "粮草", s.grain],
-    [Swords, "兵力", army(s)],
+    [Swords, "兵力", totalArmy(s)],
     [Crown, "声望", s.glory],
     [ScrollText, "政令", s.points],
   ] as const;
@@ -487,7 +497,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     ["周", "汉", "辽", "唐", "蜀", "越", "荆", "宋", "赵", "南", "武"][
       s.cities[i].owner
     ];
-  const officer = s.officers[leader];
+  const targetFront = s.fronts.find((f) => f.target === city);
   const atRisk = s.fear >= 75;
   return (
     <main>
@@ -602,6 +612,33 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   })}
                 </svg>
               )}
+              {(s.hq !== 0 || s.fronts.length > 0) && (
+                <button
+                  className="hq-pin"
+                  aria-label={"坐镇" + s.cities[s.hq].name}
+                  style={{
+                    left: locations[s.hq].x + "%",
+                    top: locations[s.hq].y + "%",
+                  }}
+                  onClick={() => open("朝堂")}
+                >
+                  <Crown size={15} />
+                </button>
+              )}
+              {s.fronts.map((f) => (
+                <button
+                  className="march-pin"
+                  key={"f" + f.target}
+                  aria-label={s.cities[f.target].name + "军情"}
+                  style={{
+                    left: locations[f.target].x + "%",
+                    top: locations[f.target].y + "%",
+                  }}
+                  onClick={() => military(0, f.target)}
+                >
+                  <Swords size={15} />
+                </button>
+              ))}
               {s.cities.map((t, i) =>
                 !named.has(i) ? (
                   <button
@@ -668,6 +705,21 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           {motto(s)}
           <ChevronRight size={15} />
         </button>
+        {(s.unread > 0 || s.fronts.length > 0) && (
+          <button
+            className={"courier " + (s.unread ? "urgent" : "")}
+            onClick={() => military(s.unread ? 2 : 0)}
+          >
+            {s.unread ? <ScrollText size={16} /> : <Swords size={16} />}
+            <b>{s.unread ? "军报 " + s.unread : s.fronts.length + " 路在外"}</b>
+            <span>
+              {s.unread
+                ? s.reports[0].split("　").slice(1).join("　")
+                : s.cities[s.hq].name + "坐镇 · 可调 " + fmt(army(s))}
+            </span>
+            <ChevronRight size={15} />
+          </button>
+        )}
         <div className="map-tools">
           <div role="group" aria-label="选择地图">
             <button onClick={() => switchMap(false)} aria-pressed={!political}>
@@ -767,7 +819,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <Landmark />
                     治理
                   </button>
-                  <button className="teal" onClick={() => open("军务")}>
+                  <button className="teal" onClick={() => military(1)}>
                     <Swords />
                     出征
                   </button>
@@ -775,9 +827,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               ) : (
                 <>
                   <button onClick={() => open("外交")}>外交</button>
-                  <button className="red" onClick={() => deploy(city)}>
-                    攻取{c.name}
-                  </button>
+                  {targetFront ? (
+                    <button className="red" onClick={() => military(0, city)}>
+                      调度
+                    </button>
+                  ) : (
+                    <button className="red" onClick={() => deploy(city)}>
+                      攻取{c.name}
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -790,7 +848,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <button key={n} onClick={() => jump(n)}>
               <Icon />
               {n}
-              {n === "朝堂" && atRisk && <i />}
+              {((n === "军务" && s.unread > 0) || (n === "朝堂" && atRisk)) && (
+                <i />
+              )}
             </button>
           ))}
         </nav>
@@ -802,7 +862,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           <strong>{date(s.day)}</strong>
         </button>
         <div className="next">
-          <button onClick={() => update((g) => advance(g, step), "", true)}>
+          <button
+            onClick={() => {
+              tell("");
+              update((g) => advance(g, step), "", true);
+            }}
+          >
             推进{stepText}
             <ChevronsRight />
           </button>
@@ -868,8 +933,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : "距陈桥之变还有 " +
                         (180 - s.day) +
                         " 日。军权达到 68 可接受拥立，也可选择忠于后周或拥兵自立。"}
-                    忠周或建宋需领有 {goal(0)} 城，自立需领有 {goal(8)}{" "}
-                    城。猜忌达到 100 或城池尽失即落败。
+                    {s.extended
+                      ? "继续征战，领有全部州城即可一统天下。"
+                      : "忠周或建宋需领有 " +
+                        goal(0) +
+                        " 城，自立需领有 " +
+                        goal(8) +
+                        " 城。"}
+                    猜忌达到 100 或城池尽失即落败。
                   </p>
                   <Meter n={power(s)} label="军权" />
                   <Meter n={s.fear} label={court(s)} red />
@@ -889,6 +960,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 <>
                   <p>
                     右上角可切换「山水」和「疆域」。点击国号、彩色领土或「势力」可查各国军情。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
+                  </p>
+                  <h3>坐镇与分路出征</h3>
+                  <p>
+                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，指派主将、可选副将和人数，选「分路出征」。再选另一城发兵，推进时间即可同时作战。
+                  </p>
+                  <p>
+                    军报抵达会暂停推进。点地图上的军报查看消息，进入「战局」调整方略、换将、增援或撤军。议和仅撤回攻打该国的部队，陈桥易帜会召回全军。想立即进入一场战斗，可选「亲自指挥」「观战干预」或「全权委任」。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
@@ -913,7 +991,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     {goal(8)}{" "}
                     城获胜。猜忌满百或失去全部城池则败。可在「朝堂」缓和猜忌。
                   </p>
-                  <button className="wide teal" onClick={() => open("军务")}>
+                  <button className="wide teal" onClick={() => military(1)}>
                     点兵出征
                   </button>
                 </>
@@ -960,7 +1038,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </div>
                   <p>
                     人口和民心影响赋税，人口决定产粮。超过八城后，部分钱粮留在地方。每日消耗{" "}
-                    {Math.ceil(army(s) / 26)} 石军粮。
+                    {Math.ceil(totalArmy(s) / 26)} 石军粮。
                     {food(s) < 0
                       ? "当前存粮约够 " +
                         Math.floor(s.grain / -food(s)) +
@@ -968,7 +1046,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : ""}
                   </p>
                   <div className="row">
-                    禁军 {fmt(s.regular)}　亲军 {fmt(s.personal)}
+                    留守禁军 {fmt(s.regular)}　亲军 {fmt(s.personal)}　在外{" "}
+                    {fmt(fieldArmy(s))}
                   </div>
                   <p>
                     政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
@@ -1013,116 +1092,27 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </>
               )}
               {scene === "军务" && (
-                <>
-                  <div className="row">
-                    可调兵马 <b>{fmt(army(s))}</b>训练 {s.drill}　军心 {s.trust}
-                  </div>
-                  <p>选择相邻城池出征 · 行军需 1,200 石</p>
-                  {foes
-                    .sort(
-                      (a, d) =>
-                        Number(!!reason(s, a)) - Number(!!reason(s, d)) ||
-                        s.cities[a].guards - s.cities[d].guards,
-                    )
-                    .map((i) => (
-                      <button
-                        className="choice"
-                        key={i}
-                        onClick={() => deploy(i)}
-                        disabled={!!reason(s, i)}
-                      >
-                        {s.cities[i].name} · {factions[s.cities[i].owner]}
-                        <small>
-                          守军 {fmt(s.cities[i].guards)}　城防{" "}
-                          {s.cities[i].wall}　{reason(s, i) || "可出征 →"}
-                        </small>
-                      </button>
-                    ))}
-                  {!foes.length && <p>已尽收诸城，推进时间以待陈桥之变。</p>}
-                </>
+                <Command
+                  s={s}
+                  update={update}
+                  locate={locate}
+                  deploy={deploy}
+                  city={city}
+                  initial={militaryTab}
+                  featured={featured}
+                />
               )}
               {scene === "出征" && (
-                <>
-                  <div className="row">
-                    守军 {fmt(c.guards)}　城防 {c.wall}
-                    <strong>粮 {fmt(s.grain)}</strong>
-                  </div>
-                  <div className="row">
-                    领军主将
-                    <select
-                      aria-label="主将"
-                      value={leader}
-                      onChange={(e) => appoint(+e.target.value)}
-                    >
-                      {s.officers.map(
-                        (t, i) =>
-                          t.hired && (
-                            <option value={i} key={i}>
-                              {t.name} · {styles[t.style]} {t.skill}
-                            </option>
-                          ),
-                      )}
-                    </select>
-                  </div>
-                  <p>
-                    忠诚 {officer.loyal} ·{" "}
-                    {
-                      [
-                        "两翼迂回，中军突击",
-                        "全军强攻，速战速决",
-                        "间歇固守，减少伤亡",
-                        "善用侧翼牵制",
-                        "全军远射压制",
-                      ][officer.style]
-                    }
-                  </p>
-                  <div className="row">
-                    兵力{" "}
-                    <b>
-                      {fmt(number)} / {fmt(army(s))}
-                    </b>
-                  </div>
-                  <input
-                    type="range"
-                    aria-label="出兵数"
-                    min="1000"
-                    max={army(s)}
-                    value={number}
-                    onChange={(e) => send(+e.target.value)}
-                  />
-                  <div className="tabs">
-                    {modes.map((m, i) => (
-                      <button
-                        className={mode === i ? "teal" : ""}
-                        key={m}
-                        onClick={() => order(i)}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                  <p>
-                    {
-                      [
-                        "入场暂停，自行下令。",
-                        "主将自动发令，可暂停接管任一部。",
-                        "主将全权决定，快速推演至战报。",
-                      ][mode]
-                    }
-                    每刻最多耗粮 {Math.ceil(number / 185)} 石。
-                  </p>
-                  <button
-                    className="wide red"
-                    onClick={() => {
-                      pick(1);
-                      tell("");
-                      run([0, 1, 20][mode]);
-                      update((g) => start(g, city, leader, number, mode));
-                    }}
-                  >
-                    发兵 · 耗粮 1,200 石
-                  </button>
-                </>
+                <Deployment
+                  s={s}
+                  city={city}
+                  update={update}
+                  begin={(mode) => {
+                    pick(1);
+                    tell("");
+                    run([0, 1, 20, 0][mode]);
+                  }}
+                />
               )}
               {scene === "将领" && (
                 <>
@@ -1147,6 +1137,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           <div>
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
                             <small>
+                              {s.fronts
+                                .filter((f) => f.leader === i || f.deputy === i)
+                                .map(
+                                  (f) => s.cities[f.target].name + "出征中 · ",
+                                )}
                               {roster
                                 ? "忠诚 " + o.loyal + "　战功 " + o.merit
                                 : "需声望 " + (o.skill - 28)}
@@ -1180,8 +1175,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       <p>{s.path || "后周 · 殿前都点检"}</p>
                     </div>
                   </div>
+                  <Position s={s} city={city} update={update} />
                   <div className="row">
-                    亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}
+                    亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}　在外{" "}
+                    {fmt(fieldArmy(s))}
                   </div>
                   <Meter label="声望" n={s.glory} />
                   <Meter label="军心" n={s.trust} />
@@ -1202,37 +1199,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </button>
                 </>
               )}
-              {scene === "外交" && (
-                <>
-                  <p>议和耗费 1,800 贯和一道政令。六十日内双方不得相攻。</p>
-                  {factions.map(
-                    (n, i) =>
-                      i !== s.side &&
-                      s.cities.some((t) => t.owner === i) && (
-                        <div className="row" key={i}>
-                          <b style={{ color: inks[i] }}>
-                            {n}　{s.cities.filter((t) => t.owner === i).length}{" "}
-                            城
-                          </b>
-                          <button
-                            disabled={s.truce[i] > s.day}
-                            onClick={() =>
-                              update((g) => council(g, "和谈", i), "停战六十日")
-                            }
-                          >
-                            {s.truce[i] > s.day
-                              ? "停战余 " + (s.truce[i] - s.day) + " 日"
-                              : "遣使议和"}
-                          </button>
-                        </div>
-                      ),
-                  )}
-                </>
-              )}
+              {scene === "外交" && <Diplomacy s={s} update={update} />}
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.3　{cache}</p>
+                  <p>陈桥风云　V0.4　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1322,7 +1293,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     {s.event === "边关急报"
                       ? s.cities[s.ambush].name +
-                        "烽火骤起，敌军 " +
+                        "烽火骤起，" +
+                        (factions[s.raidOwner] || "敌") +
+                        "军 " +
                         fmt(Math.min(9200, 3400 + s.day * 8)) +
                         " 人来袭！我军可调 " +
                         fmt(army(s)) +
@@ -1331,6 +1304,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         " 贯。"
                       : events[s.event][0]}
                   </p>
+                  {s.event === "陈桥驿变" && s.fronts.length > 0 && (
+                    <p>建宋或自立会先召回各路兵马，再按归附比例整编。</p>
+                  )}
                   {events[s.event].slice(1).map((v, i) => (
                     <button
                       className="choice"
@@ -1374,6 +1350,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       {l}
                     </p>
                   ))}
+                  {canContinue(s) && (
+                    <button
+                      className="wide red"
+                      onClick={() =>
+                        update(continueCampaign, "诸军继续征战", true)
+                      }
+                    >
+                      继续征战 · 一统天下
+                    </button>
+                  )}
                   <div className="tabs">
                     <button onClick={download}>导出存档</button>
                     <button className="teal" onClick={() => load(fresh())}>
@@ -1390,7 +1376,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       {b.defense ? "驰援" : b.phase ? "攻城" : "野战"}
                     </h2>
                     <span>
-                      {s.officers[b.leader].name}　{b.duration} 刻
+                      {s.officers[b.leader].name}
+                      {b.deputy >= 0 ? " · " + s.officers[b.deputy].name : ""}　
+                      {b.duration} 刻
                     </span>
                   </div>
                   {b.outcome ? (

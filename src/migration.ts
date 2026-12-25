@@ -1,4 +1,4 @@
-import { fresh, valid, SAVE_VERSION, type Game } from "./game.ts";
+import { factions, fresh, valid, SAVE_VERSION, type Game } from "./game.ts";
 
 // These are the immutable keys present in the original release. Never derive
 // them from the current atlas: a truncated save must not look like a new city.
@@ -115,11 +115,50 @@ function fromV2(old: Record<string, unknown>) {
   };
 }
 
+function fromV3(old: Record<string, unknown>) {
+  if (!Array.isArray(old.cities) || !Array.isArray(old.truce)) invalid();
+  const wars = factions.map(() => false);
+  let hq = old.cities.findIndex(
+    (c) => c?.id === "开封" && c.owner === old.side,
+  );
+  if (hq < 0)
+    hq = Math.max(
+      0,
+      old.cities.findIndex((c) => c?.owner === old.side),
+    );
+  const current = old.battle;
+  if (current !== null && !record(current)) invalid();
+  const rival =
+    current && !current.outcome && !current.defense
+      ? old.cities[Number(current.target)]?.owner
+      : old.event === "边关急报" || (current?.defense && !current.outcome)
+        ? old.raidOwner
+        : -1;
+  if (
+    typeof rival === "number" &&
+    factions[rival] &&
+    rival !== old.side &&
+    old.truce[rival] <= Number(old.day)
+  )
+    wars[rival] = true;
+  return {
+    ...old,
+    version: 4,
+    extended: false,
+    hq,
+    wars,
+    fronts: [],
+    reports: [],
+    unread: 0,
+    battle: current ? { ...current, deputy: -1 } : null,
+  };
+}
+
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
   (data: Record<string, unknown>) => Record<string, unknown>
-> = { 1: fromV1, 2: fromV2 };
+> = { 1: fromV1, 2: fromV2, 3: fromV3 };
 
 // Stable IDs allow the display order to change without changing battle targets.
 export function alignRoster<T extends { id: string; name: string }>(
@@ -185,17 +224,25 @@ export function migrate(input: unknown): Game {
     model.cities.map((c) => c.id),
   );
   const officers = alignRoster(data.officers, model.officers, originalOfficers);
-  let battle = data.battle;
-  if (battle !== null) {
+  function rebind(battle: unknown) {
     if (!record(battle)) invalid();
-    battle = {
+    return {
       ...battle,
       target: cities.index(battle.target),
       leader: officers.index(battle.leader),
+      deputy: battle.deputy === -1 ? -1 : officers.index(battle.deputy),
     };
   }
+  const battle = data.battle === null ? null : rebind(data.battle);
+  if (!Array.isArray(data.fronts)) invalid();
+  const fronts = data.fronts.map((f) => {
+    if (!record(f)) invalid();
+    return { ...rebind(f), origin: cities.index(f.origin) };
+  });
   const result = {
     ...data,
+    fronts,
+    hq: cities.index(data.hq),
     cities: cities.rows,
     officers: officers.rows,
     battle,
