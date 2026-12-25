@@ -1,0 +1,1359 @@
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Coins,
+  Wheat,
+  Swords,
+  Landmark,
+  ScrollText,
+  UsersRound,
+  Shield,
+  Flag,
+  Castle,
+  BookOpen,
+  Pause,
+  Play,
+  ChevronsRight,
+  ChevronRight,
+  ChevronDown,
+  X,
+  Plus,
+  Minus,
+  Focus,
+  Save,
+  Menu,
+  Crown,
+  CircleHelp,
+  UserRound,
+  Handshake,
+  Download,
+  Upload,
+  RotateCcw,
+} from "lucide-react";
+import {
+  fresh,
+  advance,
+  army,
+  fmt,
+  income,
+  food,
+  power,
+  held,
+  policies,
+  govern,
+  council,
+  roads,
+  reason,
+  choose,
+  events,
+  start,
+  finish,
+  closeBattle,
+  tick,
+  date,
+  factions,
+  colors,
+  modes,
+  orders,
+  styles,
+  valid,
+  sum,
+  clamp,
+  type Game,
+} from "./game.ts";
+import { save, read } from "./store.ts";
+const image = (name: string) => (
+  <img draggable={false} src={assets[name]} alt="" />
+);
+declare const assets: Record<string, string>;
+const court = (s: Game) => (s.side ? "部下猜忌" : "朝廷猜忌");
+const motto = (s: Game) =>
+  s.path
+    ? "坐拥十二城 · " + held(s).length + "/12"
+    : s.day < 10 && s.cities[4].owner !== s.side
+      ? "整训禁军，备战辽州"
+      : "陈桥将变 · 第 " + (s.day + 1) + " / 181 日";
+function Meter({
+  label,
+  n,
+  red = false,
+}: {
+  label: string;
+  n: number;
+  red?: boolean;
+}) {
+  return (
+    <div className="meter">
+      <div>
+        {label}
+        <b>{n}</b>
+      </div>
+      <section>
+        <div
+          style={{ width: clamp(n) + "%", background: red ? "#ac4430" : "" }}
+        />
+      </section>
+    </div>
+  );
+}
+function Formation({
+  ratio,
+  enemy = false,
+}: {
+  ratio: number;
+  enemy?: boolean;
+}) {
+  return (
+    <svg className="formation" viewBox="0 0 52 46" aria-hidden="true">
+      {Array.from({ length: Math.ceil(12 * ratio) }, (_, j) => {
+        const x = 34 - Math.floor(j / 4) * 12,
+          y = 3 + (j % 4) * 9;
+        return (
+          <g
+            key={j}
+            transform={"translate(" + x + "," + y + ")"}
+            stroke="#322c24"
+            strokeWidth="1"
+          >
+            <path d="M3 7 L9 -4" strokeWidth="1.3" />
+            <path d="M8 -4 L11 -7 L10 -3" fill="#e9ddba" />
+            <circle cx="0" cy="0" r="2.9" fill="#3c3b36" />
+            <path d="M-4 -1 Q0 -7 4 -1Z" fill="#d7ae63" />
+            <path
+              d="M-2 2 L2 2 L4 8 H-4Z"
+              fill={enemy ? "#a93121" : "#185650"}
+            />
+            <circle
+              cx="2"
+              cy="5"
+              r="3"
+              fill={enemy ? "#ce5940" : "#297574"}
+              stroke="#ffdb93"
+              strokeWidth=".9"
+            />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+const portrait = [
+  [48, 52],
+  [26, 49],
+  [29, 32],
+  [17, 17],
+  [46, 19],
+  [74, 13],
+  [58, 35],
+  [88, 31],
+  [80, 51],
+  [60, 68],
+  [71, 84],
+  [90, 68],
+  [29, 84],
+  [37, 67],
+  [10, 61],
+];
+function App({ initial, error }: { initial: Game; error: boolean }) {
+  const [s, set] = useState(initial),
+    [city, select] = useState(0),
+    [view, open] = useState(""),
+    [toast, tell] = useState(error ? "自动存档不可用，请及时导出进度" : "");
+  const [zoom, scale] = useState(1),
+    [step, days] = useState(10),
+    [leader, appoint] = useState(0),
+    [number, send] = useState(8000),
+    [mode, order] = useState(0);
+  const [speed, run] = useState(initial.battle?.mode === 2 ? 20 : 0),
+    [lane, pick] = useState(1),
+    [roster, filter] = useState(true),
+    [panel, show] = useState(true);
+  const [size, resize] = useState([0, 0]);
+  const [cache, cached] = useState(
+    location.protocol === "file:"
+      ? "单文件离线版"
+      : "serviceWorker" in navigator
+        ? "正在准备离线资源…"
+        : "当前环境无法离线缓存",
+  );
+  const wrap = useRef<HTMLDivElement>(null),
+    board = useRef<HTMLDivElement>(null),
+    timer = useRef<number>(0);
+  const c = s.cities[city],
+    own = c.owner === s.side,
+    b = s.battle,
+    our = held(s),
+    foes = s.cities
+      .map((t, i) => i)
+      .filter((i) => s.cities[i].owner !== s.side);
+  const busy = s.event || s.ending || b,
+    scene = b ? "战场" : s.ending ? "终章" : s.event || view;
+  const say = (x: string) => {
+    tell(x);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => tell(""), 2600);
+  };
+  function update(f: (g: Game) => void | string, ok = "", close = false) {
+    const g = structuredClone(s),
+      msg = f(g);
+    if (msg) {
+      say(msg);
+      return;
+    }
+    set(g);
+    if (ok) say(ok);
+    if (close || g.event || g.ending || g.battle) open("");
+  }
+  const compact = size[0] <= 600;
+  const locations = s.cities.map(({ x, y }, i) =>
+    compact ? { x: portrait[i][0], y: portrait[i][1] } : { x, y },
+  );
+  function center(i: number) {
+    const el = wrap.current,
+      node = board.current;
+    if (!el || !node) return;
+    const p = locations[i];
+    el.scrollTo({
+      left:
+        (p.x * node.offsetWidth) / 100 -
+        (el.clientWidth -
+          (node.parentElement!.clientWidth - node.offsetWidth)) /
+          2,
+      top: (p.y * node.offsetHeight) / 100 - el.clientHeight / 2,
+    });
+  }
+  function focus(i: number) {
+    select(i);
+    show(true);
+    requestAnimationFrame(() => center(i));
+  }
+  function jump(v: string) {
+    if (v === "内政" && !own && our.length) focus(s.cities.indexOf(our[0]));
+    open(v);
+  }
+  function deploy(id: number) {
+    const no = reason(s, id);
+    if (no) {
+      say(no);
+      return;
+    }
+    focus(id);
+    send(Math.min(army(s), 8000));
+    appoint(0);
+    order(0);
+    open("出征");
+  }
+  function load(g: Game) {
+    set(g);
+    run(g.battle?.mode === 2 ? 20 : 0);
+    open("");
+    focus(0);
+    say("已载入 " + date(g.day));
+  }
+  const failed = () => say("存档不可用，请从菜单导出备份");
+  useEffect(() => {
+    if (!error || s !== initial) save(s).catch(failed);
+  }, [s]);
+  useEffect(() => {
+    if ("serviceWorker" in navigator && location.protocol !== "file:")
+      navigator.serviceWorker
+        .register("./sw.js", { updateViaCache: "none" })
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => cached("离线缓存就绪"))
+        .catch(() => cached("离线缓存失败，请联网刷新"));
+    const observe = new ResizeObserver(() => {
+      if (wrap.current)
+        resize([wrap.current.clientWidth, wrap.current.clientHeight]);
+    });
+    observe.observe(wrap.current!);
+    return () => observe.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    center(city);
+  }, [zoom, size, panel]);
+  useEffect(() => {
+    if (!toast) return;
+    let t = setTimeout(() => tell(""), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  useEffect(() => {
+    if (!b || b.outcome || !speed || document.hidden) return;
+    const t = setTimeout(
+      () => {
+        const g = structuredClone(s);
+        for (let i = 0; i < (speed === 20 ? 150 : 1) && !g.battle!.outcome; i++)
+          tick(g);
+        if (
+          g.battle!.outcome ||
+          g.battle!.phase !== b.phase ||
+          (!g.battle!.wall && b.wall)
+        )
+          run(0);
+        set(g);
+      },
+      speed === 20 ? 80 : 1050 / speed,
+    );
+    return () => clearTimeout(t);
+  }, [s, speed]);
+  useEffect(() => {
+    const pause = () => {
+      if (document.hidden) run(0);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") open("");
+    };
+    document.addEventListener("visibilitychange", pause);
+    window.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("visibilitychange", pause);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
+  async function upload(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 1000000) throw Error();
+      const g = JSON.parse(await file.text());
+      if (!valid(g)) throw Error();
+      if (confirm("导入 " + date(g.day) + " 的存档并替换当前进度？")) load(g);
+    } catch {
+      say("无法读取，请使用本游戏导出的有效存档");
+    }
+  }
+  function download() {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(s)], { type: "application/json" }),
+    );
+    link.download = "陈桥风云-" + date(s.day) + ".json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }
+  const metrics = [
+    [Coins, "钱财", s.money],
+    [Wheat, "粮草", s.grain],
+    [Swords, "兵力", army(s)],
+    [Crown, "声望", s.glory],
+    [ScrollText, "政令", s.points],
+  ] as const;
+  const nav = [
+    [ScrollText, "奏报"],
+    [Landmark, "内政"],
+    [Swords, "军务"],
+    [UsersRound, "将领"],
+    [Crown, "朝堂"],
+    [Handshake, "外交"],
+  ] as const;
+  const title =
+    scene === "出征"
+      ? "出征 · " + c.name
+      : scene === "内政"
+        ? "内政 · " + c.name
+        : scene;
+  const stepText = step === 1 ? "一日" : step === 10 ? "一旬" : "一月";
+  const short = (i: number) =>
+    s.cities[i].owner === 8 ? "赵" : factions[s.cities[i].owner].slice(-1);
+  const officer = s.officers[leader];
+  const atRisk = s.fear >= 75;
+  return (
+    <main>
+      <header>
+        <button className="identity" onClick={() => open("朝堂")}>
+          {image("zhao")}
+          <span>
+            <strong>赵匡胤</strong>
+            <small>
+              {factions[s.side]} ·{" "}
+              {s.side === 0 ? "殿前都点检" : s.side === 7 ? "皇帝" : "节度使"}
+            </small>
+          </span>
+        </button>
+        <div className="resources">
+          {metrics.map(([Icon, name, n]) => (
+            <button key={name} className={name} onClick={() => open("府库")}>
+              <Icon />
+              <span>
+                <small>{name}</small>
+                <strong>
+                  {fmt(n)}
+                  {name === "政令" ? "/4" : ""}
+                </strong>
+              </span>
+            </button>
+          ))}
+        </div>
+        <button className="help" aria-label="玩法" onClick={() => open("玩法")}>
+          <CircleHelp />
+        </button>
+        <button aria-label="菜单" onClick={() => open("菜单")}>
+          <Menu />
+        </button>
+      </header>
+      <div className={"map " + (panel ? "withPanel" : "")}>
+        <div className="viewport" ref={wrap}>
+          <div
+            className="board"
+            style={{
+              width: Math.max(size[0], compact ? 345 : 650) * zoom,
+              height:
+                Math.max(size[1], compact ? 510 : size[1] < 340 ? 346 : 460) *
+                zoom,
+              backgroundImage: "url(" + assets.map + ")",
+            }}
+          >
+            <div className="layer" ref={board}>
+              <svg
+                className="roads"
+                viewBox="0 0 1000 1000"
+                preserveAspectRatio="none"
+              >
+                {roads.map(([a, d]) => {
+                  const p = locations[a],
+                    q = locations[d],
+                    chosen = a === city || d === city;
+                  return (
+                    <path
+                      key={a + "-" + d}
+                      vectorEffect="non-scaling-stroke"
+                      d={
+                        "M" +
+                        p.x * 10 +
+                        "," +
+                        p.y * 10 +
+                        " Q" +
+                        ((p.x + q.x) * 5 + 17) +
+                        "," +
+                        ((p.y + q.y) * 5 - 24) +
+                        " " +
+                        q.x * 10 +
+                        "," +
+                        q.y * 10
+                      }
+                      stroke={chosen ? "#893d17" : "#67472e"}
+                      strokeWidth={chosen ? 2.6 : 1.6}
+                      strokeDasharray={chosen ? "7 5" : "4 5"}
+                    />
+                  );
+                })}
+              </svg>
+              {s.cities.map((t, i) => (
+                <button
+                  key={i}
+                  aria-label={t.name}
+                  className={
+                    "pin " +
+                    (t.cap ? "capital " : "") +
+                    (i === city && panel ? "current" : "")
+                  }
+                  onClick={() => {
+                    select(i);
+                    show(true);
+                  }}
+                  style={{
+                    left: locations[i].x + "%",
+                    top: locations[i].y + "%",
+                  }}
+                >
+                  <div className="model">
+                    {image(t.cap ? "capital" : "town")}
+                    <div
+                      className="flag"
+                      style={{ background: colors[t.owner] }}
+                    >
+                      {short(i)}
+                    </div>
+                  </div>
+                  <span>{t.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <button className="objective" onClick={() => open("局势")}>
+          <Flag size={16} />
+          {motto(s)}
+          <ChevronRight size={15} />
+        </button>
+        <div className="zoom">
+          <button
+            aria-label="放大"
+            disabled={zoom >= 1.75}
+            onClick={() => scale(zoom + 0.25)}
+          >
+            <Plus />
+          </button>
+          <button
+            aria-label="缩小"
+            disabled={zoom <= 1}
+            onClick={() => scale(zoom - 0.25)}
+          >
+            <Minus />
+          </button>
+          <button
+            aria-label="定位"
+            onClick={() => {
+              scale(1);
+              focus(city);
+            }}
+          >
+            <Focus />
+          </button>
+        </div>
+        {panel && (
+          <aside>
+            <div className="townTitle">
+              <span className="seal" style={{ background: colors[c.owner] }}>
+                {short(city)}
+              </span>
+              <h2>{c.name}</h2>
+              <small>
+                {factions[c.owner]} · {c.cap ? "重镇" : "州城"}
+              </small>
+              <button aria-label="收起" onClick={() => show(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div
+              className="panorama"
+              style={{ backgroundImage: "url(" + assets.map + ")" }}
+            >
+              {image(c.cap ? "capital" : "town")}
+            </div>
+            <div className="stats">
+              {(
+                [
+                  [UsersRound, "人口", c.pop],
+                  [Shield, "驻军", c.guards],
+                  [Castle, "城防", c.wall],
+                  [UserRound, "流民", c.refugees],
+                ] as const
+              ).map(([Icon, n, v]) => (
+                <div key={n}>
+                  <Icon />
+                  {n}
+                  <b>{fmt(v)}</b>
+                </div>
+              ))}
+            </div>
+            <Meter label="民心" n={c.love} />
+            <div className="actions">
+              {own ? (
+                <>
+                  <button onClick={() => open("内政")}>
+                    <Landmark />
+                    治理
+                  </button>
+                  <button className="teal" onClick={() => open("军务")}>
+                    <Swords />
+                    出征
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => open("外交")}>外交</button>
+                  <button className="red" onClick={() => deploy(city)}>
+                    攻取{c.name}
+                  </button>
+                </>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
+      <footer>
+        <nav>
+          {nav.map(([Icon, n]) => (
+            <button key={n} onClick={() => jump(n)}>
+              <Icon />
+              {n}
+              {n === "朝堂" && atRisk && <i />}
+            </button>
+          ))}
+        </nav>
+        <button className="date" onClick={() => open("局势")}>
+          <small>
+            陈桥风云 ·{" "}
+            {s.side ? factions[s.side] : s.day >= 180 ? "后周" : "显德六年"}
+          </small>
+          <strong>{date(s.day)}</strong>
+        </button>
+        <div className="next">
+          <button onClick={() => update((g) => advance(g, step), "", true)}>
+            推进{stepText}
+            <ChevronsRight />
+          </button>
+          <button aria-label="选择天数" onClick={() => open("推进时间")}>
+            <ChevronDown />
+          </button>
+        </div>
+      </footer>
+      {scene && (
+        <div
+          className={"overlay " + (b ? "combat" : "")}
+          onClick={(e) => {
+            if (!busy && e.target === e.currentTarget) open("");
+          }}
+        >
+          <article key={scene} className={b ? "war" : ""}>
+            {!b && (
+              <div className="heading">
+                <div className="diamond" /> <h2>{title}</h2>
+                {!busy && (
+                  <button aria-label="关闭" onClick={() => open("")}>
+                    <X />
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="content">
+              {scene === "局势" && (
+                <>
+                  <h3>问鼎 · 五代十国</h3>
+                  <p>
+                    显德六年，世宗新丧，幼主临朝。你手握禁军，进退之间都牵动天下。
+                  </p>
+                  <h4>第一章　陈桥风云</h4>
+                  <p>
+                    {s.path
+                      ? "你已选择「" + s.path + "」。"
+                      : "距陈桥之变还有 " +
+                        (180 - s.day) +
+                        " 日。军权达到 68 可接受拥立，也可选择忠于后周或拥兵自立。"}
+                    选定道路并领有 12 座城池即获胜。猜忌达到 100
+                    或城池尽失即落败。
+                  </p>
+                  <Meter n={power(s)} label="军权" />
+                  <Meter n={s.fear} label={court(s)} red />
+                  <div className="row">
+                    掌控城池 <b>{our.length} / 15</b>战胜 <b>{s.wins} 场</b>
+                  </div>
+                  <button className="wide teal" onClick={() => open("玩法")}>
+                    查看玩法
+                  </button>
+                </>
+              )}
+              {scene === "玩法" && (
+                <>
+                  <h3>先打一场辽州之战</h3>
+                  <p>
+                    ① 在「内政」整训禁军、安置流民。每旬有 4 道政令，每月按 30
+                    天推演。
+                  </p>
+                  <p>
+                    ② 在「军务」选择辽州，带 6,000 至 8,000
+                    人出征。地图可滑动，虚线连接相邻城池。攻下前沿城市才能继续推进。
+                  </p>
+                  <p>
+                    ③ 亲指时先选一翼，再下令，点击 ▶
+                    开战。两翼迂回，中军突击。攻城时两翼齐射，中路破门，城破后冲车队自动转突击。也可随时全权委任。
+                  </p>
+                  <p>
+                    ④ 每次出征预支 1,200 石。攻占一城可得 1,500 贯、2,600
+                    石。兵越多耗粮越快，粮尽会逃兵。点顶部资源查每日收支。
+                  </p>
+                  <p>
+                    ⑤ 推进时间会在要事发生时暂停。第 181 日陈桥抉择后，领有 12
+                    城获胜。猜忌满百或失去全部城池则败。可在「朝堂」缓和猜忌。
+                  </p>
+                  <button className="wide teal" onClick={() => open("军务")}>
+                    点兵出征
+                  </button>
+                </>
+              )}
+              {scene === "推进时间" &&
+                [1, 10, 30].map((n, i) => (
+                  <button
+                    className="choice"
+                    key={i}
+                    onClick={() => {
+                      days(n);
+                      open("");
+                    }}
+                  >
+                    每次推进{["一日", "一旬", "一月"][i]}（{n} 天）
+                    {n === step ? " ✓" : ""}
+                  </button>
+                ))}
+              {scene === "奏报" && (
+                <>
+                  {s.log.map((l, i) => (
+                    <p className="log" key={i}>
+                      {l}
+                    </p>
+                  ))}
+                </>
+              )}
+              {scene === "府库" && (
+                <>
+                  <h3>府库日计</h3>
+                  <p>
+                    领地 {our.length} 城，人口{" "}
+                    {fmt(our.reduce((n, t) => n + t.pop, 0))} 人
+                  </p>
+                  <div className="row">
+                    赋税收入<b>+{income(s)} 贯 / 日</b>
+                  </div>
+                  <div className="row">
+                    军粮净收支
+                    <b>
+                      {food(s) > 0 ? "+" : ""}
+                      {food(s)} 石 / 日
+                    </b>
+                  </div>
+                  <p>
+                    人口和民心影响赋税，人口决定产粮。每日消耗{" "}
+                    {Math.ceil(army(s) / 26)} 石军粮。
+                    {food(s) < 0
+                      ? "当前存粮约够 " +
+                        Math.floor(s.grain / -food(s)) +
+                        " 日。"
+                      : ""}
+                  </p>
+                  <div className="row">
+                    禁军 {fmt(s.regular)}　亲军 {fmt(s.personal)}
+                  </div>
+                  <p>
+                    政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
+                  </p>
+                  <button className="wide teal" onClick={() => jump("内政")}>
+                    办理内政
+                  </button>
+                </>
+              )}
+              {scene === "内政" && (
+                <>
+                  <div className="row">
+                    <select
+                      aria-label="治理城池"
+                      value={city}
+                      onChange={(e) => focus(+e.target.value)}
+                    >
+                      {our.map((t) => (
+                        <option key={t.name} value={s.cities.indexOf(t)}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                    政令 {s.points}/4　民心 {c.love}
+                  </div>
+                  <p>
+                    钱 {fmt(s.money)}　粮 {fmt(s.grain)}　流民 {fmt(c.refugees)}
+                    　训练 {s.drill}
+                  </p>
+                  {policies.map(([n, d], i) => (
+                    <button
+                      className="choice"
+                      key={n}
+                      onClick={() =>
+                        update((g) => govern(g, city, i), c.name + " · 已" + n)
+                      }
+                    >
+                      {n}
+                      <small>{d}</small>
+                    </button>
+                  ))}
+                </>
+              )}
+              {scene === "军务" && (
+                <>
+                  <div className="row">
+                    可调兵马 <b>{fmt(army(s))}</b>训练 {s.drill}　军心 {s.trust}
+                  </div>
+                  <p>选择相邻城池出征 · 行军需 1,200 石</p>
+                  {foes
+                    .sort(
+                      (a, d) =>
+                        Number(!!reason(s, a)) - Number(!!reason(s, d)) ||
+                        s.cities[a].guards - s.cities[d].guards,
+                    )
+                    .map((i) => (
+                      <button
+                        className="choice"
+                        key={i}
+                        onClick={() => deploy(i)}
+                        disabled={!!reason(s, i)}
+                      >
+                        {s.cities[i].name} · {factions[s.cities[i].owner]}
+                        <small>
+                          守军 {fmt(s.cities[i].guards)}　城防{" "}
+                          {s.cities[i].wall}　{reason(s, i) || "可出征 →"}
+                        </small>
+                      </button>
+                    ))}
+                  {!foes.length && <p>已尽收诸城，推进时间以待陈桥之变。</p>}
+                </>
+              )}
+              {scene === "出征" && (
+                <>
+                  <div className="row">
+                    守军 {fmt(c.guards)}　城防 {c.wall}
+                    <strong>粮 {fmt(s.grain)}</strong>
+                  </div>
+                  <div className="row">
+                    领军主将
+                    <select
+                      aria-label="主将"
+                      value={leader}
+                      onChange={(e) => appoint(+e.target.value)}
+                    >
+                      {s.officers.map(
+                        (t, i) =>
+                          t.hired && (
+                            <option value={i} key={i}>
+                              {t.name} · {styles[t.style]} {t.skill}
+                            </option>
+                          ),
+                      )}
+                    </select>
+                  </div>
+                  <p>
+                    忠诚 {officer.loyal} ·{" "}
+                    {
+                      [
+                        "两翼迂回，中军突击",
+                        "全军强攻，速战速决",
+                        "间歇固守，减少伤亡",
+                        "善用侧翼牵制",
+                        "全军远射压制",
+                      ][officer.style]
+                    }
+                  </p>
+                  <div className="row">
+                    兵力{" "}
+                    <b>
+                      {fmt(number)} / {fmt(army(s))}
+                    </b>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="出兵数"
+                    min="1000"
+                    max={army(s)}
+                    value={number}
+                    onChange={(e) => send(+e.target.value)}
+                  />
+                  <div className="tabs">
+                    {modes.map((m, i) => (
+                      <button
+                        className={mode === i ? "teal" : ""}
+                        key={m}
+                        onClick={() => order(i)}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                  <p>
+                    {
+                      [
+                        "入场暂停，自行下令。",
+                        "主将自动发令，可暂停接管任一部。",
+                        "主将全权决定，快速推演至战报。",
+                      ][mode]
+                    }
+                    每刻最多耗粮 {Math.ceil(number / 185)} 石。
+                  </p>
+                  <button
+                    className="wide red"
+                    onClick={() => {
+                      pick(1);
+                      tell("");
+                      run([0, 1, 20][mode]);
+                      update((g) => start(g, city, leader, number, mode));
+                    }}
+                  >
+                    发兵 · 耗粮 1,200 石
+                  </button>
+                </>
+              )}
+              {scene === "将领" && (
+                <>
+                  <div className="tabs">
+                    {["麾下", "在野"].map((t, i) => (
+                      <button
+                        key={i}
+                        className={roster === !i ? "teal" : ""}
+                        onClick={() => filter(!i)}
+                      >
+                        {t} · {s.officers.filter((o) => o.hired === !i).length}
+                      </button>
+                    ))}
+                  </div>
+                  <p>
+                    声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/4
+                  </p>
+                  {s.officers.map(
+                    (o, i) =>
+                      o.hired === roster && (
+                        <div className="row" key={i}>
+                          <div>
+                            <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
+                            <small>
+                              {roster
+                                ? "忠诚 " + o.loyal + "　战功 " + o.merit
+                                : "需声望 " + (o.skill - 28)}
+                            </small>
+                          </div>
+                          {i !== 0 && (
+                            <button
+                              disabled={o.loyal >= 100}
+                              onClick={() =>
+                                update(
+                                  (g) =>
+                                    council(g, roster ? "赏赐" : "招揽", i),
+                                  roster ? "忠诚提升" : "招揽成功",
+                                )
+                              }
+                            >
+                              {roster ? "赏赐 600" : "招揽 1500"}
+                            </button>
+                          )}
+                        </div>
+                      ),
+                  )}
+                </>
+              )}
+              {scene === "朝堂" && (
+                <>
+                  <div className="bio">
+                    {image("zhao")}
+                    <div>
+                      <h3>赵匡胤</h3>
+                      <p>{s.path || "后周 · 殿前都点检"}</p>
+                    </div>
+                  </div>
+                  <div className="row">
+                    亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}
+                  </div>
+                  <Meter label="声望" n={s.glory} />
+                  <Meter label="军心" n={s.trust} />
+                  <Meter label="军权" n={power(s)} />
+                  <Meter label={court(s)} n={s.fear} red />
+                  <p>
+                    军心、声望、亲军和忠诚至少 75 的将领决定军权。猜忌升至 100
+                    将失去权力。{!s.path ? "陈桥接受拥立需军权 68。" : ""}
+                  </p>
+                  <button
+                    className="wide teal"
+                    onClick={() =>
+                      update((g) => council(g, "上表"), "猜忌消退")
+                    }
+                  >
+                    {s.side ? "抚慰诸将" : "上表述职"} · 猜忌 −14（1,200 贯，1
+                    政令）
+                  </button>
+                </>
+              )}
+              {scene === "外交" && (
+                <>
+                  <p>议和耗费 1,800 贯和一道政令。六十日内双方不得相攻。</p>
+                  {factions.map(
+                    (n, i) =>
+                      i !== s.side &&
+                      s.cities.some((t) => t.owner === i) && (
+                        <div className="row" key={i}>
+                          <b style={{ color: colors[i] }}>
+                            {n}　{s.cities.filter((t) => t.owner === i).length}{" "}
+                            城
+                          </b>
+                          <button
+                            disabled={s.truce[i] > s.day}
+                            onClick={() =>
+                              update((g) => council(g, "和谈", i), "停战六十日")
+                            }
+                          >
+                            {s.truce[i] > s.day
+                              ? "停战余 " + (s.truce[i] - s.day) + " 日"
+                              : "遣使议和"}
+                          </button>
+                        </div>
+                      ),
+                  )}
+                </>
+              )}
+              {scene === "菜单" && (
+                <>
+                  <h3>问鼎 · 五代十国</h3>
+                  <p>陈桥风云　V0.1　{cache}</p>
+                  <button className="choice" onClick={() => open("玩法")}>
+                    <BookOpen /> 游玩指南
+                  </button>
+                  <button
+                    className="choice"
+                    onClick={() =>
+                      save(s, "manual")
+                        .then(() => say("已手动保存"))
+                        .catch(failed)
+                    }
+                  >
+                    <Save /> 手动保存
+                  </button>
+                  <button
+                    className="choice"
+                    onClick={() =>
+                      read("manual")
+                        .then((g) => {
+                          if (!g) say("尚无手动存档");
+                          else if (
+                            confirm(
+                              "读取 " +
+                                date(g.day) +
+                                " 的手动存档，替换当前进度？",
+                            )
+                          )
+                            load(g);
+                        })
+                        .catch(failed)
+                    }
+                  >
+                    <RotateCcw /> 读取手动存档
+                  </button>
+                  <button className="choice" onClick={download}>
+                    <Download /> 导出存档
+                  </button>
+                  <label className="choice">
+                    <Upload /> 导入存档
+                    <input
+                      hidden
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={(e) => {
+                        upload(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <button
+                    className="choice"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "重新开始会替换自动存档。保留手动存档，确定重开？",
+                        )
+                      )
+                        load(fresh());
+                    }}
+                  >
+                    重新开始
+                  </button>
+                  <p>
+                    自动进度仅保存在当前浏览器。请定期导出备份。人物能力、政区与事件为游戏化设定。
+                  </p>
+                </>
+              )}
+              {scene === s.event && s.event && (
+                <>
+                  <h4>
+                    {date(s.day)}　军权 {power(s)}　猜忌 {s.fear}
+                  </h4>
+                  <p>
+                    {s.event === "边关急报"
+                      ? s.cities[s.ambush].name +
+                        "烽火骤起，敌军 " +
+                        fmt(Math.min(9200, 3400 + s.day * 8)) +
+                        " 人来袭！我军可调 " +
+                        fmt(army(s)) +
+                        " 人，府库余 " +
+                        fmt(s.money) +
+                        " 贯。"
+                      : events[s.event][0]}
+                  </p>
+                  {events[s.event].slice(1).map((v, i) => (
+                    <button
+                      className="choice"
+                      key={i}
+                      disabled={
+                        (s.event === "边关急报" &&
+                          ((i === 0 && army(s) < 1000) ||
+                            (i === 1 && s.money < 1800))) ||
+                        (s.event === "河朔流民" && !i && s.grain < 2000) ||
+                        (s.event === "诸将夜宴" && !i && s.money < 1500) ||
+                        (s.event === "陈桥驿变" && i === 1 && power(s) < 68)
+                      }
+                      onClick={() => {
+                        run(0);
+                        pick(1);
+                        update((g) => choose(g, i));
+                      }}
+                    >
+                      {v.split("｜")[0]}
+                      <small>{v.split("｜")[1]}</small>
+                    </button>
+                  ))}
+                </>
+              )}
+              {scene === "终章" && (
+                <>
+                  <h3>{s.ending}</h3>
+                  <p>
+                    {date(s.day)} · {s.path || "陈桥风云"}　领有 {our.length}{" "}
+                    城，获胜 {s.wins} 场。
+                  </p>
+                  <p>
+                    {s.fear >= 100
+                      ? "猜忌已满，昔日权柄尽失。"
+                      : !our.length
+                        ? "最后一城失陷。"
+                        : "中原大局已定，此卷至此落笔。"}
+                  </p>
+                  {s.log.slice(0, 4).map((l, i) => (
+                    <p className="log" key={i}>
+                      {l}
+                    </p>
+                  ))}
+                  <div className="tabs">
+                    <button onClick={download}>导出存档</button>
+                    <button className="teal" onClick={() => load(fresh())}>
+                      再起风云
+                    </button>
+                  </div>
+                </>
+              )}
+              {b && (
+                <>
+                  <div className="warTop">
+                    <h2>
+                      {s.cities[b.target].name} ·{" "}
+                      {b.defense ? "驰援" : b.phase ? "攻城" : "野战"}
+                    </h2>
+                    <span>
+                      {s.officers[b.leader].name}　{b.duration} 刻
+                    </span>
+                  </div>
+                  {b.outcome ? (
+                    <div className="report">
+                      <h3>{b.outcome}</h3>
+                      <p>
+                        {b.outcome === "大捷"
+                          ? b.defense
+                            ? "援军击溃来敌，城池得保。"
+                            : "城池归附，缴获 1,500 贯与 2,600 石。"
+                          : b.defense
+                            ? "援军退却，城池失守。"
+                            : b.morale <= 0
+                              ? "士气崩溃，全军退却。"
+                              : "战线收缩，余部撤回。"}
+                      </p>
+                      <div className="row">
+                        出兵 {fmt(b.start)}　折损 {fmt(b.start - sum(b.ours))}
+                        　余部 {fmt(sum(b.ours))}
+                      </div>
+                      <div className="row">
+                        敌军初始 {fmt(b.foes)}　耗粮 {fmt(b.spent)} 石
+                      </div>
+                      <p>
+                        军心 {s.trust}　声望 {s.glory}　猜忌 {s.fear}
+                      </p>
+                      <button
+                        className="wide red"
+                        onClick={() => {
+                          focus(b.target);
+                          update(closeBattle);
+                        }}
+                      >
+                        回到舆图 · 结算至多 {3 + Math.ceil(b.duration / 5)} 日
+                      </button>
+                      {b.notes.map((n, i) => (
+                        <p key={i} className="log">
+                          {n}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="forces">
+                        <b>
+                          我军 {fmt(sum(b.ours))} · 士气 {Math.max(0, b.morale)}
+                        </b>
+                        <span>
+                          {b.phase ? "城门 " + b.wall : "粮 " + fmt(s.grain)}
+                        </span>
+                        <b>敌军 {fmt(sum(b.enemy))}</b>
+                      </div>
+                      <div
+                        className="field"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(#f3e6bf50,#e1cda150),url(" +
+                            assets.map +
+                            ")",
+                        }}
+                      >
+                        {b.phase === 1 && b.wall > 0 && (
+                          <div className="wall">{image("capital")}</div>
+                        )}
+                        {["左翼", "中军", "右翼"].map((n, i) => (
+                          <div
+                            key={n}
+                            className={
+                              "front " +
+                              (lane === i ? "selected " : "") +
+                              (speed ? "moving" : "")
+                            }
+                            onClick={() => pick(i)}
+                          >
+                            <button
+                              style={{ left: 2 + b.line[i] * 0.205 + "%" }}
+                              className="unit"
+                            >
+                              <Formation
+                                ratio={
+                                  b.ours[i] /
+                                  (b.start * (i === 1 ? 0.46 : 0.27))
+                                }
+                              />
+                              <Flag size={16} />
+                              {n} {b.ours[i]}
+                              <small>
+                                {
+                                  orders[
+                                    b.mode === 1 && !b.order[i]
+                                      ? b.auto[i]
+                                      : b.order[i]
+                                  ]
+                                }
+                              </small>
+                            </button>
+                            {b.line[i] > 55 &&
+                            b.ours[i] > 0 &&
+                            b.enemy[i] > 0 ? (
+                              <Swords className="clash" />
+                            ) : null}
+                            <div
+                              style={{
+                                right:
+                                  2 +
+                                  b.line[i] * (b.phase ? 0.12 : 0.205) +
+                                  "%",
+                              }}
+                              className="unit foe"
+                            >
+                              <Formation
+                                ratio={Math.min(
+                                  1,
+                                  b.enemy[i] /
+                                    (b.foes *
+                                      (b.defense ? 1 : b.phase ? 0.45 : 0.55) *
+                                      (i === 1 ? 0.46 : 0.27)),
+                                )}
+                                enemy
+                              />
+                              {b.enemy[i] ? "敌 " + b.enemy[i] : "溃散"}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="dispatch">{b.notes[0]}</div>
+                      <div className="tabs commands">
+                        {orders.map((v, i) => (
+                          <button
+                            key={i}
+                            className={b.order[lane] === i ? "teal" : ""}
+                            disabled={i === 5 && (!b.phase || !b.wall)}
+                            onClick={() =>
+                              update((g) => {
+                                g.battle!.order[lane] = i;
+                              })
+                            }
+                          >
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="tabs controls">
+                        <button
+                          className="red"
+                          onClick={() => run(speed ? 0 : 1)}
+                        >
+                          {speed ? <Pause /> : <Play />}
+                          {speed ? "暂停" : "开战"}
+                        </button>
+                        {[1, 2, 5].map((i) => (
+                          <button
+                            key={i}
+                            className={speed === i ? "teal" : ""}
+                            onClick={() => run(i)}
+                          >
+                            {i}×
+                          </button>
+                        ))}
+                        <button
+                          onClick={() =>
+                            update((g) => {
+                              g.battle!.mode = b.mode === 1 ? 0 : 1;
+                              g.battle!.order =
+                                b.mode === 1 ? [...b.auto] : [0, 0, 0];
+                            })
+                          }
+                        >
+                          {b.mode === 1 ? "接管" : "观战"}
+                        </button>
+                        <button
+                          onClick={() => {
+                            update((g) => {
+                              g.battle!.mode = 2;
+                            });
+                            run(20);
+                          }}
+                        >
+                          委任
+                        </button>
+                        <button
+                          onClick={() => {
+                            run(0);
+                            if (
+                              confirm(
+                                "撤兵将放弃本次作战，守城时会失去该城。确定？",
+                              )
+                            )
+                              update((g) => finish(g, "撤军"));
+                          }}
+                        >
+                          撤军
+                        </button>
+                      </div>
+                      <small>
+                        {b.mode === 1
+                          ? "观战中，可干预。"
+                          : ["左翼", "中军", "右翼"][lane] +
+                            " · " +
+                            [
+                              "均衡交战",
+                              "强攻，伤亡高",
+                              "降低双方伤亡",
+                              "适合两翼包抄",
+                              "远射压制守军",
+                              "冲车撞击城门",
+                            ][b.order[lane]] +
+                            "。"}
+                        {speed ? "推演中" : "已暂停，点开战继续。"}
+                      </small>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </article>
+        </div>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </main>
+  );
+}
+async function boot() {
+  let initial = fresh(),
+    error = false;
+  try {
+    initial = (await read()) || initial;
+  } catch {
+    error = true;
+  }
+  createRoot(document.getElementById("root")!).render(
+    <App initial={initial} error={error} />,
+  );
+}
+boot();

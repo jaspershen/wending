@@ -1,0 +1,784 @@
+export const factions = [
+  "后周",
+  "北汉",
+  "辽",
+  "南唐",
+  "后蜀",
+  "吴越",
+  "荆南",
+  "大宋",
+  "赵氏",
+];
+export const colors = [
+  "#21615d",
+  "#963d29",
+  "#60374a",
+  "#425581",
+  "#8b5e20",
+  "#477129",
+  "#75466b",
+  "#9e3323",
+  "#09546b",
+];
+const atlas: [string, number, number, number, number, number, boolean?][] = [
+  ["开封", 49, 51, 0, 180000, 8500, true],
+  ["洛阳", 31, 49, 0, 94000, 5100],
+  ["潞州", 34, 29, 0, 52000, 3800],
+  ["太原", 26, 15, 1, 87000, 6100, true],
+  ["辽州", 47, 16, 1, 33000, 2800],
+  ["幽州", 69, 12, 2, 91000, 7200, true],
+  ["大名", 60, 32, 0, 72000, 3600],
+  ["青州", 86, 29, 0, 57000, 3300],
+  ["徐州", 75, 52, 0, 61000, 4100],
+  ["寿州", 60, 70, 0, 40000, 3200],
+  ["金陵", 73, 82, 3, 142000, 6800, true],
+  ["杭州", 90, 71, 5, 103000, 5700, true],
+  ["江陵", 31, 85, 6, 54000, 3400, true],
+  ["襄州", 40, 69, 0, 66000, 3100],
+  ["兴元", 10, 61, 4, 52000, 4700],
+];
+export const roads = [
+  [0, 1],
+  [0, 6],
+  [0, 8],
+  [0, 13],
+  [0, 9],
+  [1, 2],
+  [1, 13],
+  [1, 14],
+  [2, 3],
+  [2, 4],
+  [2, 6],
+  [3, 4],
+  [4, 6],
+  [4, 5],
+  [5, 6],
+  [5, 7],
+  [6, 7],
+  [6, 8],
+  [7, 8],
+  [8, 9],
+  [8, 10],
+  [8, 11],
+  [9, 10],
+  [9, 13],
+  [10, 11],
+  [10, 12],
+  [12, 13],
+  [12, 14],
+  [13, 14],
+];
+const names =
+  "赵匡胤 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 韩通 李重进 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽 杨业 郭无为 耶律休哥 林仁肇 卢绛 钱俶 孟昶".split(
+    " ",
+  );
+export const styles = ["善战", "勇进", "稳健", "奇袭", "谋略"];
+export const clamp = (x: number, lo = 0, hi = 100) =>
+  Math.max(lo, Math.min(x, hi));
+export const fmt = (n: number) => n.toLocaleString("en-US");
+export function date(d: number) {
+  const m = Math.floor(d / 30) + 6;
+  return (
+    959 +
+    Math.floor(m / 12) +
+    "年" +
+    ((m % 12) + 1) +
+    "月" +
+    ((d % 30) + 1) +
+    "日"
+  );
+}
+export const orders = ["迎击", "突击", "固守", "迂回", "齐射", "破门"];
+export const modes = ["亲自指挥", "观战干预", "全权委任"];
+export type Battle = {
+  target: number;
+  leader: number;
+  defense: boolean;
+  mode: number;
+  phase: number;
+  tick: number;
+  wall: number;
+  maxWall: number;
+  ours: number[];
+  enemy: number[];
+  start: number;
+  foes: number;
+  morale: number;
+  will: number;
+  order: number[];
+  auto: number[];
+  line: number[];
+  duration: number;
+  notes: string[];
+  outcome: string;
+  spent: number;
+};
+export function fresh() {
+  return {
+    version: 1,
+    day: 0,
+    side: 0,
+    path: "",
+    money: 12500,
+    grain: 36000,
+    personal: 2200,
+    regular: 6800,
+    drill: 65,
+    glory: 52,
+    trust: 58,
+    fear: 28,
+    points: 4,
+    truce: [0, 0, 0, 0, 0, 0, 0],
+    nextRaid: 43,
+    ambush: -1,
+    story: 0,
+    event: "",
+    ending: "",
+    wins: 0,
+    cities: atlas.map(([name, x, y, owner, pop, guards, cap], i) => ({
+      name,
+      x,
+      y,
+      owner,
+      pop,
+      guards,
+      cap: !!cap,
+      refugees: i === 0 ? 3200 : 600 + i * 100,
+      love: 70 - (i % 5) * 4,
+      wall: cap ? 85 : 52 + (i % 4) * 6,
+    })),
+    officers: names.map((name, i) => ({
+      name,
+      skill: [96, 90, 88, 80, 70, 91][i] || 72 + ((i * 7) % 21),
+      style: i % 5,
+      loyal: i === 0 ? 100 : i < 8 ? 82 - i * 3 : 28 + ((i * 7) % 28),
+      hired: i < 8,
+      merit: 0,
+    })),
+    battle: null as Battle | null,
+    log: [
+      "【开封】北汉边军蠢动。可先整训禁军，再取辽州。",
+      "【显德六年】幼主新立，你以殿前都点检之职统军。安顿流民，稳住军心。",
+    ],
+  };
+}
+export type Game = ReturnType<typeof fresh>;
+export const army = (s: Game) => s.personal + s.regular;
+export const held = (s: Game) => s.cities.filter((c) => c.owner === s.side);
+export const income = (s: Game) =>
+  held(s).reduce((a, c) => a + Math.floor((c.pop * c.love) / 220000), 0);
+export const food = (s: Game) =>
+  held(s).reduce((a, c) => a + Math.floor(c.pop / 3200), 0) -
+  Math.ceil(army(s) / 26);
+export const power = (s: Game) =>
+  clamp(
+    Math.round(
+      s.trust * 0.4 +
+        s.glory * 0.28 +
+        s.personal / 210 +
+        s.officers.filter((o) => o.hired && o.loyal >= 75).length * 3,
+    ),
+  );
+export function log(s: Game, msg: string) {
+  s.log.unshift(date(s.day) + "　" + msg);
+  s.log.length = Math.min(90, s.log.length);
+}
+export function near(s: Game, id: number) {
+  return roads.some(
+    (r) =>
+      r.includes(id) && r.some((j) => j !== id && s.cities[j].owner === s.side),
+  );
+}
+export function reason(s: Game, id: number) {
+  let c = s.cities[id];
+  if (c.owner === s.side) return "己方城池";
+  if (!near(s, id)) return "需先占领相邻城池";
+  if (s.truce[c.owner] > s.day) return "停战期内";
+  if (army(s) < 1000) return "兵力不足一千";
+  if (s.grain < 1200) return "粮草不足";
+  return "";
+}
+export function check(s: Game) {
+  s.trust = clamp(s.trust);
+  s.fear = clamp(s.fear);
+  s.glory = clamp(s.glory);
+  s.drill = clamp(s.drill, 20);
+  if (!held(s).length) s.ending = "山河破碎";
+  else if (s.fear >= 100) s.ending = s.side === 0 ? "奉诏解甲" : "众叛亲离";
+  else if (s.path && held(s).length >= 12)
+    s.ending =
+      s.side === 0 ? "周室中兴" : s.side === 7 ? "黄袍定鼎" : "一方霸主";
+  if (s.ending) s.event = "";
+}
+export function losses(s: Game, n: number) {
+  const p = Math.min(
+    s.personal,
+    Math.round((n * s.personal) / Math.max(1, army(s))),
+  );
+  s.personal -= p;
+  s.regular = Math.max(0, s.regular - (n - p));
+}
+export function advance(s: Game, days: number) {
+  for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
+    s.day++;
+    s.money += income(s);
+    s.grain += food(s);
+    if (s.grain < 0) {
+      s.grain = 0;
+      losses(s, Math.ceil(army(s) * 0.012));
+      s.trust--;
+      if (s.day % 5 === 0) log(s, "断粮，士卒逃散。请购粮或屯田。");
+    }
+    if (s.day % 10 === 0) {
+      s.points = 4;
+      s.cities.forEach((c) => {
+        if (c.owner !== s.side) c.guards = Math.min(9500, c.guards + 65);
+        else {
+          c.refugees += 100;
+          c.pop += Math.floor(c.love * 2);
+          c.wall = clamp(c.wall + 1);
+        }
+      });
+    }
+    if (s.day % 30 === 0) {
+      s.fear -= 2;
+      log(
+        s,
+        "月报 · 领有 " +
+          held(s).length +
+          " 城，统兵 " +
+          fmt(army(s)) +
+          "，每日军粮净增 " +
+          food(s) +
+          " 石。",
+      );
+    }
+    check(s);
+    if (s.ending) break;
+    if (!s.path && s.day >= 180) s.event = "陈桥驿变";
+    else if (s.story < 3 && s.day >= [10, 65, 125][s.story])
+      s.event = ["河朔流民", "禁中密诏", "诸将夜宴"][s.story++];
+    else if (s.day >= s.nextRaid) {
+      s.nextRaid = s.day + 50;
+      const border = roads
+        .flatMap(([a, b]) => [
+          [a, b],
+          [b, a],
+        ])
+        .filter(
+          ([a, b]) =>
+            s.cities[a].owner === s.side &&
+            s.cities[b].owner !== s.side &&
+            s.truce[s.cities[b].owner] <= s.day,
+        );
+      border.sort(([a], [b]) => s.cities[a].guards - s.cities[b].guards);
+      if (border.length) {
+        s.ambush = border[0][0];
+        s.event = "边关急报";
+      }
+    }
+  }
+}
+export const policies = [
+  ["安置流民", "耗粮 1,000 石，安置至多 1,200 人，民心 +8，声望 +3"],
+  ["开垦屯田", "耗钱 600 贯，收粮 4,500 石，民心 +2"],
+  ["加征赋税", "钱财 +2,000 贯，民心 −12，猜忌 +4"],
+  ["征募乡勇", "耗钱 900 贯，征 800 人入亲军，训练 −4，猜忌 +3"],
+  ["整训禁军", "耗粮 900 石，训练 +9，军心 +3"],
+  ["修筑城防", "耗钱 800 贯，城防 +15，驻军 +500，人口 −500"],
+];
+export function govern(s: Game, id: number, k: number) {
+  const c = s.cities[id];
+  if (c.owner !== s.side) return "此地不归你管辖";
+  if (!s.points) return "本旬政令已用尽，推进到下旬恢复";
+  const cost = [0, 600, 0, 900, 0, 800][k],
+    grain = [1000, 0, 0, 0, 900, 0][k];
+  if (cost > s.money || grain > s.grain) return "钱粮不足";
+  if (k === 0 && !c.refugees) return "城中已无流民";
+  if (k === 2 && c.love < 20) return "民心过低，无法征收";
+  if ((k === 3 || k === 5) && c.pop < 5000) return "人丁不足";
+  if (k === 4 && s.drill === 100 && s.trust === 100) return "训练和军心已满";
+  s.money -= cost;
+  s.grain -= grain;
+  s.points--;
+  if (k === 0) {
+    const n = Math.min(1200, c.refugees);
+    c.pop += n;
+    c.refugees -= n;
+    c.love += 8;
+    s.glory += 3;
+  }
+  if (k === 1) {
+    s.grain += 4500;
+    c.love += 2;
+  }
+  if (k === 2) {
+    s.money += 2000;
+    c.love -= 12;
+    s.fear += 4;
+  }
+  if (k === 3) {
+    s.personal += 800;
+    c.pop -= 800;
+    s.drill -= 4;
+    s.fear += 3;
+  }
+  if (k === 4) {
+    s.drill += 9;
+    s.trust += 3;
+  }
+  if (k === 5) {
+    c.wall = clamp(c.wall + 15);
+    c.guards += 500;
+    c.pop -= 500;
+  }
+  c.love = clamp(c.love);
+  log(s, c.name + " · " + policies[k][0]);
+  check(s);
+  return "";
+}
+export function council(s: Game, kind: string, i = 0) {
+  const o = s.officers[i],
+    price =
+      kind === "和谈"
+        ? 1800
+        : kind === "上表"
+          ? 1200
+          : kind === "赏赐"
+            ? 600
+            : 1500;
+  if (!s.points) return "本旬政令已用尽";
+  if (s.money < price) return "府库钱财不足";
+  if (kind === "和谈") {
+    s.truce[i] = s.day + 60;
+    log(s, "与" + factions[i] + "停战六十日。");
+  }
+  if (kind === "上表") {
+    s.fear -= 14;
+    s.glory += 2;
+    log(s, s.side ? "抚慰诸将，猜忌消退。" : "上表述职，朝廷释疑。");
+  }
+  if (kind === "赏赐") {
+    o.loyal = clamp(o.loyal + 12);
+    s.trust += 2;
+    log(s, "赏赐" + o.name + "，军心振奋。");
+  }
+  if (kind === "招揽") {
+    if (s.glory < o.skill - 28) return "声望不足";
+    o.hired = true;
+    o.loyal = 65;
+    log(s, o.name + "来投，愿听调遣。");
+  }
+  s.money -= price;
+  s.points--;
+  check(s);
+  return "";
+}
+export function choose(s: Game, i: number) {
+  const event = s.event;
+  if (event === "陈桥驿变") {
+    const follow = power(s);
+    if (i === 1 && follow < 68) return "军权不足";
+    s.path = ["效忠后周", "黄袍加身", "拥兵自立"][i];
+    if (i !== 0) {
+      s.side = i === 1 ? 7 : 8;
+      s.cities.forEach((c, j) => {
+        if (c.owner === 0 && (i === 1 || [0, 1, 13].includes(j)))
+          c.owner = s.side;
+      });
+      s.regular = Math.floor(s.regular * (i === 1 ? follow / 100 : 0.35));
+      s.officers.forEach((o) => {
+        if (o.loyal < 60) o.hired = false;
+      });
+      s.fear = 20;
+    } else {
+      s.fear = 0;
+      s.regular += 2500;
+      s.glory += 12;
+    }
+    log(s, "陈桥风云 · " + s.path + "。归附兵马 " + fmt(army(s)) + " 人。");
+  } else if (event === "边关急报") {
+    const c = s.cities[s.ambush];
+    if (i === 0 && army(s) >= 1000) {
+      s.event = "";
+      start(s, s.ambush, 0, army(s), 0, true);
+      return "";
+    }
+    if (i === 1 && s.money >= 1800) {
+      s.money -= 1800;
+      log(s, c.name + "募兵固守，敌军退却。");
+    } else {
+      const rival = roads.find(
+        (r) =>
+          r.includes(s.ambush) &&
+          r.some(
+            (j) =>
+              s.cities[j].owner !== s.side &&
+              s.truce[s.cities[j].owner] <= s.day,
+          ),
+      )!;
+      c.owner = s.cities[rival.find((j) => j !== s.ambush)!].owner;
+      s.fear += 12;
+      log(s, "放弃" + c.name + "，朝野震动。");
+    }
+  } else {
+    if (event === "河朔流民") {
+      if (!i) {
+        s.grain -= 2000;
+        s.glory += 8;
+        s.trust += 4;
+      } else {
+        s.personal += 600;
+        s.fear += 5;
+      }
+    }
+    if (event === "禁中密诏") {
+      if (!i) {
+        s.regular = Math.max(0, s.regular - 1000);
+        s.fear -= 18;
+      } else {
+        s.trust += 9;
+        s.fear += 12;
+      }
+    }
+    if (event === "诸将夜宴") {
+      if (!i) {
+        s.money -= 1500;
+        s.officers.forEach((o) => {
+          if (o.hired) o.loyal = clamp(o.loyal + 10);
+        });
+      } else {
+        s.fear -= 8;
+      }
+    }
+    log(s, event + " · " + events[event][i + 1].split("｜")[0]);
+  }
+  s.event = "";
+  check(s);
+  return "";
+}
+export const events: Record<string, string[]> = {
+  河朔流民: [
+    "渡口涌来六百户流民，营外粥棚已经见底。赵普请你定夺。",
+    "开仓赈济｜粮草 −2,000，声望 +8，军心 +4",
+    "招为亲兵｜亲军 +600，猜忌 +5",
+  ],
+  禁中密诏: [
+    "宫中来使催你交还一千禁军。石守信握着刀柄，一言不发。",
+    "奉诏交兵｜禁军至多 −1,000，猜忌 −18",
+    "以战事推辞｜军心 +9，猜忌 +12",
+  ],
+  诸将夜宴: [
+    "更鼓三响，部下齐聚帐前，想听你对朝局的看法。",
+    "设宴犒军｜钱财 −1,500，麾下忠诚 +10",
+    "闭门谢客｜猜忌 −8",
+  ],
+  陈桥驿变: [
+    "陈桥驿外鼓声大作。诸将捧来黄袍，帐外火光映红半边天。你要把这支军队带往何处？",
+    "护送幼主，效忠后周｜禁军 +2,500，猜忌清零",
+    "接受拥立，建立大宋｜需军权 68，禁军按军权比例归附",
+    "拥兵自立｜仅保有开封、洛阳、襄州中所辖诸城与 35% 禁军",
+  ],
+  边关急报: [
+    "",
+    "亲率援军｜即时迎战，至少需要一千兵马",
+    "增募守军｜花费 1,800 贯解围",
+    "弃城保兵｜失去该城，猜忌 +12",
+  ],
+};
+export const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+function split(n: number) {
+  return [
+    Math.floor(n * 0.27),
+    n - 2 * Math.floor(n * 0.27),
+    Math.floor(n * 0.27),
+  ];
+}
+export function start(
+  s: Game,
+  id: number,
+  leader: number,
+  count: number,
+  mode: number,
+  defense = false,
+) {
+  const c = s.cities[id],
+    foes = defense ? Math.min(9200, 3400 + s.day * 8) : c.guards;
+  if (!defense) {
+    if (reason(s, id) || count < 1000 || count > army(s)) return "无法发兵";
+    s.grain -= 1200;
+  }
+  const wall = Math.ceil(c.wall * 16);
+  s.battle = {
+    target: id,
+    leader,
+    defense,
+    mode,
+    phase: 0,
+    tick: 0,
+    wall,
+    maxWall: wall,
+    ours: split(count),
+    enemy: split(defense ? foes : Math.floor(foes * 0.55)),
+    start: count,
+    foes,
+    morale: clamp(
+      Math.round(45 + s.trust * 0.45 + s.officers[leader].loyal * 0.12),
+    ),
+    will: 80,
+    order: [0, 0, 0],
+    auto: [0, 0, 0],
+    line: [0, 0, 0],
+    duration: 0,
+    notes: [
+      defense
+        ? "援军抵达，依托城防迎敌。"
+        : "敌军出城列阵，先破野战，再攻城门。",
+    ],
+    outcome: "",
+    spent: defense ? 0 : 1200,
+  };
+  log(
+    s,
+    s.officers[leader].name + (defense ? "驰援" : "领军征讨") + c.name + "。",
+  );
+  return "";
+}
+function note(b: Battle, msg: string) {
+  b.notes.unshift("第" + b.duration + "刻 · " + msg);
+  b.notes.length = Math.min(12, b.notes.length);
+}
+export function finish(s: Game, result: string) {
+  const b = s.battle!;
+  if (b.outcome) return;
+  const c = s.cities[b.target],
+    o = s.officers[b.leader],
+    win = result === "大捷";
+  b.outcome = result;
+  losses(s, b.start - sum(b.ours));
+  if (win) {
+    s.wins++;
+    s.glory += 8;
+    s.trust += 5;
+    s.fear += s.side === 0 ? 7 : 2;
+    o.merit++;
+    o.loyal = clamp(o.loyal + 3);
+    o.skill = clamp(o.skill + 1);
+    if (!b.defense) {
+      c.owner = s.side;
+      c.guards = 500;
+      c.wall = Math.max(15, Math.floor(c.wall / 2));
+      c.love = 45;
+      c.refugees += 900;
+      s.money += 1500;
+      s.grain += 2600;
+    }
+  } else {
+    s.glory -= 4;
+    s.fear += 9;
+    s.trust -= 6;
+    o.loyal = clamp(o.loyal - 5);
+    if (b.defense) {
+      const enemy = roads
+        .flatMap((r) => (r.includes(b.target) ? r : []))
+        .map((j) => s.cities[j])
+        .find((t) => t.owner !== s.side && s.truce[t.owner] <= s.day);
+      if (enemy) c.owner = enemy.owner;
+      c.guards = Math.max(1000, sum(b.enemy));
+    } else {
+      c.guards = Math.max(
+        600,
+        sum(b.enemy) + (b.phase ? 0 : Math.ceil(b.foes * 0.45)),
+      );
+      if (b.phase) c.wall = Math.max(12, Math.ceil(b.wall / 16));
+    }
+  }
+  log(
+    s,
+    c.name +
+      "之战 · " +
+      o.name +
+      " " +
+      result +
+      "，损兵 " +
+      fmt(b.start - sum(b.ours)) +
+      "，耗粮 " +
+      fmt(b.spent) +
+      "。",
+  );
+  check(s);
+}
+export function tick(s: Game) {
+  const b = s.battle!;
+  if (!b || b.outcome) return;
+  const o = s.officers[b.leader],
+    c = s.cities[b.target];
+  b.tick++;
+  b.duration++;
+  const ration = Math.ceil(sum(b.ours) / 185);
+  if (s.grain < ration) {
+    b.morale -= 7;
+    if (b.morale > 0) note(b, "军中缺粮，士气大跌。");
+  }
+  b.spent += Math.min(ration, s.grain);
+  s.grain = Math.max(0, s.grain - ration);
+  const closed = b.phase && b.wall > 0;
+  const a = [...b.ours],
+    e = [...b.enemy];
+  for (let i = 0; i < 3; i++) {
+    let j = e[i] ? i : e.indexOf(Math.max(...e));
+    const ai = closed
+      ? i === 1 || o.style === 1
+        ? 5
+        : 4
+      : o.style === 1
+        ? 1
+        : o.style === 2 && b.tick % 4 === 0
+          ? 2
+          : o.style === 4
+            ? 4
+            : i === 1
+              ? 1
+              : 3;
+    b.auto[i] = ai;
+    const k =
+      b.mode === 2 || (b.mode === 1 && b.order[i] === 0) ? ai : b.order[i];
+    const strength =
+      (0.47 + s.drill / 180 + o.skill / 390) *
+      (0.62 + b.morale / 200) *
+      (0.75 + o.loyal / 400);
+    const attack = [
+      1,
+      1.43,
+      0.58,
+      i === 1 ? 0.75 : 1.3,
+      closed ? 1.45 : 0.93,
+      closed ? 1.2 : 0.51,
+    ][k];
+    const risk = [1, 1.48, 0.48, 1.14, 0.87, 1.1][k];
+    const wave = 1 + Math.sin(b.tick * 12.3 + i * 5.6) * 0.16;
+    let hit = a[i] * 0.052 * strength * attack * wave;
+    if (closed) {
+      b.wall = Math.max(0, b.wall - Math.ceil(hit * (k === 5 ? 1.12 : 0.13)));
+      hit *= k === 4 ? 0.42 : 0.12;
+    }
+    b.enemy[j] = Math.max(0, b.enemy[j] - Math.ceil(hit));
+    const pressure = e[i] + sum(e) * 0.045;
+    const hurt =
+      (pressure *
+        0.058 *
+        (0.68 + b.will / 210) *
+        risk *
+        (closed ? 1.6 : 1) *
+        (b.defense ? 1 - c.wall / 220 : 1)) /
+      wave;
+    b.ours[i] = Math.max(0, a[i] - Math.ceil(hurt));
+    b.line[i] = clamp(
+      b.line[i] + (k === 2 ? 3 : 10) + Math.round((a[i] - e[i]) / 500),
+      0,
+      100,
+    );
+  }
+  if (closed && !b.wall) {
+    b.order = b.order.map((k) => (k === 5 ? 1 : k));
+    note(b, "城门已破，冲车队转为突击！");
+  }
+  b.morale -= Math.ceil(((sum(a) - sum(b.ours)) * 88) / b.start);
+  b.will -= Math.ceil(((sum(e) - sum(b.enemy)) * 100) / b.foes);
+  if (b.tick % 6 === 0)
+    note(
+      b,
+      closed
+        ? "城头箭雨，冲车逼近城门。"
+        : sum(a) > sum(e)
+          ? "我军步步推进，敌阵渐乱。"
+          : "敌众我寡，注意保存兵力。",
+    );
+  if (b.morale <= 0 || sum(b.ours) < b.start * 0.18 || b.duration >= 110) {
+    finish(s, "败退");
+    return;
+  }
+  if (sum(b.enemy) === 0 || b.will <= 0 || sum(b.enemy) < b.foes * 0.055) {
+    if (b.phase || b.defense) {
+      finish(s, "大捷");
+      return;
+    }
+    b.phase = 1;
+    b.tick = 0;
+    b.will = 70;
+    b.enemy = split(Math.ceil(b.foes * 0.45));
+    b.order = [4, 5, 4];
+    b.line = [0, 0, 0];
+    note(b, "野战告捷！弓手掩护，冲车破门。");
+  }
+}
+export function closeBattle(s: Game) {
+  const b = s.battle!;
+  if (!b.outcome) return;
+  s.battle = null;
+  advance(s, 3 + Math.ceil(b.duration / 5));
+}
+export function valid(obj: unknown): obj is Game {
+  if (!obj || typeof obj !== "object") return false;
+  const s = obj as Game;
+  function matches(template: any, x: any): boolean {
+    if (typeof template === "number")
+      return Number.isSafeInteger(x) && Math.abs(x) < 1e10;
+    if (Array.isArray(template))
+      return (
+        Array.isArray(x) &&
+        x.length === template.length &&
+        template.every((t, i) => matches(t, x[i]))
+      );
+    if (template && typeof template === "object")
+      return (
+        !!x && Object.keys(template).every((k) => matches(template[k], x[k]))
+      );
+    return typeof template === typeof x;
+  }
+  const { battle, log, ...base } = fresh();
+  if (
+    !matches(base, s) ||
+    s.version !== 1 ||
+    ![0, 7, 8].includes(s.side) ||
+    s.day < 0 ||
+    s.points < 0 ||
+    s.points > 4 ||
+    s.cities.some((c, i) => c.name !== atlas[i][0] || !factions[c.owner]) ||
+    !Array.isArray(s.log) ||
+    !s.log.every((x) => typeof x === "string") ||
+    (s.event && !Object.hasOwn(events, s.event)) ||
+    (s.event === "边关急报" && !s.cities[s.ambush])
+  )
+    return false;
+  if (
+    s.points < 0 ||
+    s.grain < 0 ||
+    s.money < 0 ||
+    s.personal < 0 ||
+    s.regular < 0 ||
+    s.story < 0 ||
+    s.story > 3 ||
+    s.side < 0 ||
+    !s.officers[0].hired ||
+    s.cities.some((c) => c.guards < 0 || c.pop < 0 || c.refugees < 0) ||
+    (!held(s).length && !s.ending)
+  )
+    return false;
+  if (s.battle === null) return true;
+  const sample = fresh();
+  start(sample, 4, 0, 5000, 1);
+  const { notes, ...bt } = sample.battle!;
+  return (
+    matches(bt, s.battle) &&
+    [0, 1, 2].includes(s.battle.mode) &&
+    [0, 1].includes(s.battle.phase) &&
+    s.battle.start >= 1000 &&
+    s.battle.foes > 0 &&
+    s.battle.order.every((k) => k >= 0 && k < orders.length) &&
+    Array.isArray(s.battle.notes) &&
+    s.battle.notes.every((x) => typeof x === "string") &&
+    !!s.cities[s.battle.target] &&
+    !!s.officers[s.battle.leader]
+  );
+}
