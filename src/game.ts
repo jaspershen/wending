@@ -474,6 +474,112 @@ export function issueZone(s: Game, order: ZoneOrder) {
   );
   return "";
 }
+// Disband entire districts while retaining one assignment for every map
+// cell. A lost prefecture follows the default recipient if later retaken.
+export type Reform = {
+  retire: number[];
+  target: number;
+  split: { city: number; to: number }[];
+};
+export function reformPlan(s: Game, order: Reform) {
+  const own = (i: number) => s.cities[i].owner === s.side;
+  const active = new Set(bases(s).map((i) => district(i, s).id));
+  const removed = new Set(order.retire);
+  const recipients = new Set([...active].filter((id) => !removed.has(id)));
+  const moves = new Map(order.split.map(({ city, to }) => [city, to]));
+  const empty = {
+    zones: [] as Zone[],
+    released: [] as number[],
+    affected: [] as Zone[],
+    destinations: [] as {
+      zone: Zone;
+      base: number;
+      incoming: number[];
+      troops: number[];
+    }[],
+  };
+  if (!s.regional || s.battle || s.event || s.ending)
+    return { ...empty, error: "请先处理当前事务" };
+  if (active.size <= 1) return { ...empty, error: "须保留至少一个军区" };
+  if (!removed.size) return { ...empty, error: "请选择要并入的军区" };
+  if (
+    removed.size !== order.retire.length ||
+    order.retire.some((id) => !active.has(id))
+  )
+    return { ...empty, error: "待撤军区不可用" };
+  if (!recipients.has(order.target))
+    return { ...empty, error: "请选择保留的接收军区" };
+  if (
+    moves.size !== order.split.length ||
+    order.split.some(
+      ({ city, to }) =>
+        !Number.isInteger(city) ||
+        !s.cities[city] ||
+        !own(city) ||
+        !removed.has(district(city, s).id) ||
+        !recipients.has(to),
+    )
+  )
+    return { ...empty, error: "请检查各州的接收军区" };
+  const affected = s.zones.filter((z) => removed.has(z.id));
+  const released = affected
+    .flatMap((z) => [z.chief, z.deputy])
+    .filter((n) => n >= 0);
+  const transfers = affected.flatMap((z) => z.cities);
+  const zones = s.zones
+    .filter((z) => !removed.has(z.id))
+    .map((z) => {
+      const incoming = transfers.filter(
+        (i) => (moves.get(i) ?? order.target) === z.id,
+      );
+      if (!incoming.length) return z;
+      const cities = [...z.cities, ...incoming];
+      return {
+        ...z,
+        cities,
+        hub: cities.includes(capital(s)) ? capital(s) : z.hub,
+      };
+    });
+  const next = { ...s, zones };
+  const destinations = zones.flatMap((zone) => {
+    const incoming = zone.cities.filter((i) => own(i) && transfers.includes(i));
+    if (!incoming.length) return [];
+    const base = depot(next, incoming[0]);
+    const troops = [0, 0, 0];
+    for (const i of zone.cities.filter(own))
+      cityTroops(s, i).forEach((n, k) => (troops[k] += n));
+    return [{ zone, base, incoming, troops }];
+  });
+  return { zones, released, affected, destinations, error: "" };
+}
+export function reform(s: Game, order: Reform) {
+  const p = reformPlan(s, order);
+  if (p.error) return p.error;
+  s.zones = p.zones;
+  organize(s);
+  log(
+    s,
+    "撤销" +
+      p.affected.map((z) => z.name).join("、") +
+      "。" +
+      p.destinations
+        .map(
+          (d) =>
+            d.zone.name +
+            "接管 " +
+            d.incoming.length +
+            " 州，大营设于" +
+            s.cities[d.base].name,
+        )
+        .join("。") +
+      "。" +
+      (p.released.length
+        ? p.released.map((i) => s.officers[i].name).join("、") + "卸任。"
+        : ""),
+  );
+  return "";
+}
+
 export function districtDefense(s: Game) {
   const z = district(s.ambush, s);
   return {

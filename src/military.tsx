@@ -10,6 +10,8 @@ import {
 import { district, depot, bases, color, assigned } from "./regions.ts";
 import {
   issueZone,
+  reform,
+  reformPlan,
   zonePlan,
   recruit,
   recruitPlan,
@@ -36,6 +38,193 @@ type Props = {
   ) => void;
 };
 const titles = ["主将", "副将"];
+function ReformPanel({
+  s,
+  city,
+  update,
+  merge,
+  select,
+  cancel,
+}: Props & {
+  merge: boolean;
+  select: (i: number) => void;
+  cancel: () => void;
+}) {
+  const current = district(city, s);
+  const others = bases(s).filter((i) => district(i, s) !== current);
+  const towns = current.cities.filter((i) => s.cities[i].owner === s.side);
+  const [selected, choose] = useState<number[]>([]);
+  const [receiver, give] = useState(() =>
+    others.length ? district(others[0], s).id : -1,
+  );
+  const [split, divide] = useState<Record<number, number>>({});
+  const order = {
+    target: merge ? current.id : receiver,
+    retire: merge ? selected : [current.id],
+    split: merge
+      ? []
+      : Object.entries(split).map(([i, to]) => ({ city: +i, to })),
+  };
+  const p = reformPlan(s, order);
+  const options = others.map((i) => (
+    <option key={i} value={district(i, s).id}>
+      {district(i, s).name} · {s.cities[i].name}
+    </option>
+  ));
+  const action = merge ? "合并" : "撤销";
+  function submit() {
+    if (
+      p.error ||
+      !confirm(
+        "确认撤销" +
+          p.affected.map((z) => z.name).join("、") +
+          "？原主副将卸任，驻军随大营所在州划转，出征军团照常作战。",
+      )
+    )
+      return;
+    update((g) => reform(g, order));
+    select(p.destinations[0].base);
+  }
+  return (
+    <section className="district-desk">
+      <div className="sector-heading">
+        <strong>{current.name}</strong>
+        <span>{action}军区</span>
+      </div>
+      {merge ? (
+        <>
+          <small>
+            保留{current.name}的番号和主副将。勾选要并入的军区，可多选。
+          </small>
+          <div className="zone-choices reform-list">
+            {others.map((i) => {
+              const z = district(i, s),
+                on = selected.includes(z.id);
+              return (
+                <label key={i} className={on ? "picked" : ""}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    aria-label={"并入" + z.name}
+                    onChange={() =>
+                      choose(
+                        on
+                          ? selected.filter((n) => n !== z.id)
+                          : [...selected, z.id],
+                      )
+                    }
+                  />
+                  <b>{z.name}</b>
+                  <small>
+                    {
+                      z.cities.filter((j) => s.cities[j].owner === s.side)
+                        .length
+                    }{" "}
+                    州 · {fmt(sum(cityTroops(s, i)))} 人
+                  </small>
+                </label>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <label className="field-action">
+            全部交给
+            <select
+              aria-label="统一接收军区"
+              value={receiver}
+              onChange={(e) => {
+                give(+e.target.value);
+                divide({});
+              }}
+            >
+              {options}
+            </select>
+          </label>
+          <details className="split-zone">
+            <summary>逐州指定去向 · 已另派 {order.split.length} 州</summary>
+            <div>
+              {towns.map((i) => (
+                <label key={i} className="field-action">
+                  {s.cities[i].name}
+                  {i === depot(s, city) ? "（营）" : ""}
+                  <select
+                    aria-label={s.cities[i].name + "接收军区"}
+                    value={split[i] ?? receiver}
+                    onChange={(e) => {
+                      const routes = { ...split };
+                      if (+e.target.value === receiver) delete routes[i];
+                      else routes[i] = +e.target.value;
+                      divide(routes);
+                    }}
+                  >
+                    {options}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </details>
+        </>
+      )}
+      <div className="sector-heading">
+        <strong>交接预览</strong>
+        <span>
+          {p.error
+            ? "待指定"
+            : bases(s).length +
+              " → " +
+              (bases(s).length - p.affected.length) +
+              " 个军区"}
+        </span>
+      </div>
+      {p.error ? (
+        <small>{p.error}</small>
+      ) : (
+        <>
+          {p.destinations.map(({ zone, base, incoming, troops }) => (
+            <div className="zone-selected" key={zone.id}>
+              <b>
+                {zone.name} · {s.cities[base].name}大营
+              </b>
+              <small>
+                接收 {incoming.length} 州 ·{" "}
+                {incoming.map((i) => s.cities[i].name).join("、")}
+              </small>
+              <small>
+                交接后驻防 {fmt(sum(troops))} 人 · 主将
+                {s.officers[zone.chief]?.name ?? "待任"} · 副将
+                {s.officers[zone.deputy]?.name ?? "待任"}
+              </small>
+              <small>
+                亲军 {fmt(troops[0])}　禁军 {fmt(troops[1])}　城防军{" "}
+                {fmt(troops[2])}
+              </small>
+            </div>
+          ))}
+          <small>
+            卸任将领　
+            {p.released.map((i) => s.officers[i].name).join("、") || "无"}
+          </small>
+          <small>
+            驻军随原大营所在州划转。京师始终为所在军区的大营。在外军团保留原军令，回营时按新辖区归建。
+          </small>
+        </>
+      )}
+      <div className="tabs">
+        <button onClick={cancel}>取消</button>
+        <button
+          className={merge ? "teal" : "red"}
+          disabled={!!p.error}
+          onClick={submit}
+        >
+          确认{action}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function ZonePanel({
   s,
   city,
@@ -113,6 +302,17 @@ export function ZonePanel({
     update((g) => issueZone(g, order), plan.zone.name + "军令已生效");
     select(head);
   };
+  if (mode === 3 || mode === 4)
+    return (
+      <ReformPanel
+        city={city}
+        s={s}
+        update={update}
+        merge={mode === 3}
+        select={select}
+        cancel={() => edit(0)}
+      />
+    );
   if (mode === 0)
     return (
       <section className="district-desk">
@@ -148,6 +348,16 @@ export function ZonePanel({
           </button>
           <button onClick={() => edit(1)}>调整辖区</button>
         </div>
+        {bases(s).length > 1 ? (
+          <div className="tabs">
+            <button onClick={() => edit(3)}>合并军区</button>
+            <button className="retire-zone" onClick={() => edit(4)}>
+              撤销军区
+            </button>
+          </div>
+        ) : (
+          <small>全国仅余一个军区。可先新设军区，再合并或撤销。</small>
+        )}
         <div className="sector-heading">
           <strong>下辖州府</strong>
           <span>点州名定位</span>

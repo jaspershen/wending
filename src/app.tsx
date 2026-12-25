@@ -1,3 +1,4 @@
+import { people } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { Diplomacy } from "./diplomacy.tsx";
 import { detained, pending } from "./war.ts";
@@ -32,7 +33,6 @@ import {
   Save,
   Menu,
   Map as MapIcon,
-  Mountain,
   ChartNoAxesColumn,
   Crown,
   CircleHelp,
@@ -58,7 +58,6 @@ import {
   formation,
   battleCounts,
   council,
-  roads,
   reason,
   choose,
   events,
@@ -204,7 +203,6 @@ function labels(
   active: number,
   w: number,
   h: number,
-  political: boolean,
   overview: boolean,
   capitals: Set<number>,
 ) {
@@ -222,19 +220,9 @@ function labels(
     const c = s.cities[i],
       x = (districts[i].x * w) / 100,
       y = (districts[i].y * h) / 100;
-    if (overview && political && i !== active) continue;
-    if (
-      overview &&
-      !political &&
-      !capitals.has(i) &&
-      i !== active &&
-      c.pop < 70000
-    )
-      continue;
-    const dx = political
-      ? Math.max(23, c.name.length * 8 + 5)
-      : Math.max(31, c.name.length * 8 + 10);
-    const dy = political ? 20 : 38;
+    if (overview && i !== active) continue;
+    const dx = Math.max(23, c.name.length * 8 + 5),
+      dy = 20;
     if (
       boxes.some(
         ([u, v, a, b]) => Math.abs(x - u) < dx + a && Math.abs(y - v) < dy + b,
@@ -267,13 +255,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     [panel, show] = useState(true);
   const [map, setMap] = useState(() => {
     try {
-      return localStorage.getItem("wd959-map") || "territory";
+      return localStorage.getItem("wd959-map") === "districts"
+        ? "districts"
+        : "territory";
     } catch {
       return "territory";
     }
   });
-  const political = map !== "landscape",
-    defense = map === "districts";
+  const defense = map === "districts";
   const [zoneKey, setKey] = useState(0),
     [recruitAt, setArea] = useState(-1);
   function zone(i: number) {
@@ -294,7 +283,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     setCountry(id);
     open("势力详情");
   }
-  function switchMap(mode: string) {
+  function switchMap(mode: "districts" | "territory") {
     if (mode === "districts" && !defense) {
       scale(1.75);
       if (!own) select(capital(s));
@@ -379,7 +368,6 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     panel ? city : -1,
     width,
     height,
-    political,
     zoom === 1,
     capitals,
   );
@@ -634,9 +622,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       </header>
       <div
         className={
-          "map " +
-          (political ? "political " : "") +
-          (defense ? "defense" : panel ? "withPanel" : "")
+          "map political " + (defense ? "defense" : panel ? "withPanel" : "")
         }
       >
         <div
@@ -675,48 +661,22 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             style={{
               width,
               height,
-              backgroundImage: political ? "none" : "url(" + assets.map + ")",
             }}
           >
             <div className="layer" ref={board}>
-              {political ? (
-                <TerritoryMap
-                  s={s}
-                  relief={assets.relief}
-                  detail={zoom > 1}
-                  pick={focus}
-                  all={all}
-                  inspect={inspect}
-                  selected={panel && !defense ? city : -1}
-                  defense={defense}
-                  zone={zone}
-                  width={width}
-                  height={height}
-                />
-              ) : (
-                <svg
-                  className="roads"
-                  viewBox="0 0 1000 1000"
-                  preserveAspectRatio="none"
-                >
-                  {roads.map(([a, d]) => {
-                    const p = locations[a],
-                      q = locations[d],
-                      chosen = a === city || d === city;
-                    if (zoom === 1 && !chosen) return null;
-                    return (
-                      <path
-                        key={a + "-" + d}
-                        vectorEffect="non-scaling-stroke"
-                        d={`M${p.x * 10},${p.y * 10} L${q.x * 10},${q.y * 10}`}
-                        stroke={chosen ? "#893d17" : "#67472e"}
-                        strokeWidth={chosen ? 2.6 : 1.1}
-                        strokeDasharray={chosen ? "7 5" : "4 5"}
-                      />
-                    );
-                  })}
-                </svg>
-              )}
+              <TerritoryMap
+                s={s}
+                relief={assets.relief}
+                detail={zoom > 1}
+                pick={focus}
+                all={all}
+                inspect={inspect}
+                selected={panel && !defense ? city : -1}
+                defense={defense}
+                zone={zone}
+                width={width}
+                height={height}
+              />
               {(s.hq !== 0 || s.fronts.length > 0) && (
                 <button
                   className="hq-pin"
@@ -781,8 +741,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       key={i}
                       aria-label={t.name}
                       className={
-                        "pin " +
-                        (political ? "place " : "") +
+                        "pin place " +
                         (capitals.has(i) ? "capital " : "") +
                         (i === city && panel ? "current" : "")
                       }
@@ -792,28 +751,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         top: locations[i].y + "%",
                       }}
                     >
-                      {political ? (
-                        <>
-                          <i
-                            className="city-marker"
-                            style={{ background: inks[t.owner] }}
-                          ></i>
-                          <b style={{ color: inks[t.owner] }}>{t.name}</b>
-                        </>
-                      ) : (
-                        <>
-                          <div className="model">
-                            {image(t.cap ? "capital" : "town")}
-                            <div
-                              className="flag"
-                              style={{ background: inks[t.owner] }}
-                            >
-                              {short(i)}
-                            </div>
-                          </div>
-                          <span>{t.name}</span>
-                        </>
-                      )}
+                      <i
+                        className="city-marker"
+                        style={{ background: inks[t.owner] }}
+                      ></i>
+                      <b style={{ color: inks[t.owner] }}>{t.name}</b>
                     </button>
                   ),
                 )}
@@ -860,15 +802,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
         <div className="map-tools">
           <div role="group" aria-label="选择地图">
             <button
-              onClick={() => switchMap("landscape")}
-              aria-pressed={!political}
-            >
-              <Mountain />
-              山水
-            </button>
-            <button
               onClick={() => switchMap("territory")}
-              aria-pressed={political && !defense}
+              aria-pressed={!defense}
             >
               <MapIcon />
               疆域
@@ -1153,7 +1088,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "玩法" && (
                 <>
                   <p>
-                    右上角可切换「山水」「疆域」和「军区」。点击国号、彩色领土或「势力」可查各国军情。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
+                    右上角可切换「疆域」和「军区」。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
                   <h3>中央施政与三军</h3>
                   <p>
@@ -1166,7 +1101,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>划区与选兵</h3>
                   <p>
-                    地图切到「军区」，点色块查看辖州与将领。可设立军区、调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
+                    地图切到「军区」，点色块查看辖州与将领。可设立、合并、撤销军区，也可调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
                   </p>
                   <h3>攻取京师</h3>
                   <p>
@@ -1201,7 +1136,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     ② 在「军务 → 组军」选择辽州，带 6,000 至 8,000
-                    人出征。在「山水」图可沿虚线查看行军路线。攻下前沿城市才能继续推进。
+                    人出征。在「疆域」图放大后可查看所选州的相邻路线。攻下前沿城市才能继续推进。
                   </p>
                   <p>
                     ③ 亲指时先选一翼，再下令，点击 ▶
@@ -1345,7 +1280,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       o.hired === roster &&
                       !detained(s, i) && (
                         <div className="row" key={i}>
-                          <div>
+                          <div className="officer-entry">
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
                             <small>
                               {assigned(s, i) &&
@@ -1369,6 +1304,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                                 ? "忠诚 " + o.loyal + "　战功 " + o.merit
                                 : "需声望 " + (o.skill - 28)}
                             </small>
+                            <details className="officer-bio">
+                              <summary aria-label={o.name + "小传"}>
+                                人物小传
+                              </summary>
+                              <p>{people[o.name][1]}</p>
+                            </details>
                           </div>
                           {i !== 0 && (
                             <button
@@ -1430,7 +1371,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.14　{cache}</p>
+                  <p>陈桥风云　V0.15　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

@@ -1,9 +1,11 @@
+import { people, courtPeople, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { bases, color, district, depot } from "./regions.ts";
 import { CityTroops } from "./administration.tsx";
 import { useState } from "react";
 import {
   ArrowLeft,
+  Crown,
   ChevronRight,
   Flag,
   Shield,
@@ -15,6 +17,7 @@ import { seats } from "./prefectures.ts";
 import { geo } from "./geography.ts";
 import {
   factions,
+  roads,
   fmt,
   rolls,
   fieldArmy,
@@ -184,6 +187,23 @@ export function TerritoryMap({
                 stroke="#4f3c32"
               />
             ))}
+            {detail &&
+              selected >= 0 &&
+              roads.map(([a, b]) => {
+                if (a !== selected && b !== selected) return null;
+                const [x, y] = geo.cities[a],
+                  [u, v] = geo.cities[b];
+                return (
+                  <path
+                    key={a + "-" + b}
+                    d={`M${x} ${y}L${u} ${v}`}
+                    stroke="#663513"
+                    strokeWidth="1.6"
+                    strokeDasharray="5 4"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                );
+              })}
             {selected >= 0 && (
               <path
                 d={geo.districts[selected]}
@@ -436,6 +456,89 @@ export function RealmDirectory({
     </section>
   );
 }
+function RealmFigures({ s, id }: { s: Game; id: number }) {
+  const { ruler, names } = courtPeople(s, id);
+  const [expanded, expand] = useState(false);
+  const [current, show] = useState("");
+  const [title, bio] = people[ruler];
+  const reigning = id === 7 ? "大宋皇帝" : id === 8 ? "赵氏之主" : title;
+  const status =
+    id === s.side
+      ? id === 0
+        ? "在位"
+        : s.path
+      : courtSeat(s, id) < 0
+        ? "国主被俘"
+        : seatTitle(s, courtSeat(s, id)) +
+          " · " +
+          s.cities[courtSeat(s, id)].name;
+  const story =
+    id === 7
+      ? "陈桥驿诸军拥戴赵匡胤，他受禅建宋，在开封登基。从殿前都点检到一国之君，昔日同袍如今分掌各军。"
+      : id === 8
+        ? "陈桥驿变后，赵匡胤带领归附的将士拥兵自立，与后周分治。此为本局推演。"
+        : bio;
+  return (
+    <section className="figures">
+      <div className="ruler-bio">
+        <div>
+          <Crown size={18} />
+          <b>{ruler}</b>
+          <span>{reigning}</span>
+        </div>
+        <p>{story}</p>
+        <small>本局 · {status}</small>
+      </div>
+      <div className="figures-heading">
+        <strong>将领与臣僚 · {names.length}</strong>
+        <small>点姓名读小传</small>
+      </div>
+      {(expanded ? names : names.slice(0, 4)).map((n) => {
+        const [role, text] = people[n],
+          index = s.officers.findIndex((o) => o.name === n);
+        const o = s.officers[index],
+          post = posting(s, index);
+        return (
+          <div className="person-line" key={n}>
+            <button
+              aria-expanded={current === n}
+              aria-label={"查看" + n + "小传"}
+              onClick={() => show(current === n ? "" : n)}
+            >
+              <b>{n}</b>
+              <span>{role}</span>
+              <ChevronRight size={16} />
+            </button>
+            {current === n && (
+              <div className="person-text">
+                <p>{text}</p>
+                {o && (
+                  <small>
+                    本局 ·{" "}
+                    {post
+                      ? (o.hired ? factions[s.side] + " · " : "") + post
+                      : "在野"}
+                    　统率 {o.skill}
+                    {o.hired ? " · 忠诚 " + o.loyal + " · 战功 " + o.merit : ""}
+                  </small>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {names.length > 4 && (
+        <button className="wide bio-more" onClick={() => expand(!expanded)}>
+          {expanded ? "收起名录" : "展开全部 " + names.length + " 人"}
+        </button>
+      )}
+      <small className="bio-note">
+        小传记述人物生平。本局归属和任职随战况变化。
+      </small>
+    </section>
+  );
+}
+
 export function RealmProfile({
   s,
   info,
@@ -526,6 +629,7 @@ export function RealmProfile({
           </small>
         </div>
       )}
+      <RealmFigures s={s} id={id} />
       <h4>通路相连的势力</h4>
       <div className="neighbors">
         {neighbors.length

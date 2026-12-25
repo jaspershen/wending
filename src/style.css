@@ -201,14 +201,6 @@ nav svg {
   inset: 0;
   background: #fff3cf25;
 }
-.roads {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  opacity: 0.81;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 0 #ffecb1);
-}
 .pin {
   position: absolute;
   display: flex;
@@ -217,90 +209,6 @@ nav svg {
   translate: -50% -50%;
   width: max-content;
   min-width: 62px;
-  --w: clamp(53px, min(5.35vw, 8.7vh), 88px);
-}
-.pin.capital {
-  --w: clamp(66px, min(6.7vw, 10.8vh), 114px);
-}
-.model {
-  width: var(--w);
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: end;
-}
-.model img {
-  width: 100%;
-  filter: drop-shadow(1px 3px 2px #38190788);
-  transition: scale 0.2s;
-}
-.flag {
-  position: absolute;
-  left: 1%;
-  top: -22%;
-  height: clamp(23px, 2.1vw, 31px);
-  width: clamp(18px, 1.68vw, 26px);
-  line-height: 1.44;
-  font-weight: 700;
-  color: #fff1c7;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
-  font-size: clamp(12px, 1.08vw, 16px);
-  box-shadow: inset 0 0 0 1px #ffe3a1;
-}
-.pin span {
-  position: relative;
-  margin-top: -2px;
-  border: 1px solid #d6b370;
-  box-shadow:
-    0 2px 4px #56381865,
-    0 0 0 1px #51422b;
-  border-radius: 3px;
-  background: #222d29f5;
-  color: #fff3d4;
-  padding: 2px 12px 3px;
-  font-weight: 600;
-  font-size: clamp(14px, 1.18vw, 19px);
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-  white-space: nowrap;
-}
-.pin.current {
-  z-index: 1;
-}
-.current .model:before,
-.current .model:after {
-  content: "";
-  position: absolute;
-  width: 132%;
-  height: 64%;
-  bottom: -9%;
-  border-radius: 50%;
-  border: 2px solid #fffad3;
-  box-shadow:
-    0 0 0 2px #be8024,
-    0 0 14px 5px #fff4a2;
-  background: #fce39977;
-}
-.current .model:after {
-  width: 150%;
-  height: 81%;
-  bottom: -18%;
-  border: 1px solid #ffefa6;
-  box-shadow: none;
-  background: none;
-  z-index: -1;
-  animation: pulse 2.5s ease-in-out infinite;
-}
-.current span {
-  color: #482e12;
-  background: linear-gradient(#fff0be, #e2b569);
-  border-color: #fff1c4;
-}
-@keyframes pulse {
-  50% {
-    scale: 1.09;
-    opacity: 0.4;
-  }
 }
 .objective,
 .zoom {
@@ -815,16 +723,6 @@ input[type="range"] {
     min-height: 32px;
     padding: 0 7px;
   }
-  .pin {
-    --w: 49px;
-  }
-  .pin.capital {
-    --w: 60px;
-  }
-  .pin span {
-    font-size: 13px;
-    padding: 1px 8px;
-  }
   .zoom button {
     width: 36px;
     height: 34px;
@@ -1069,20 +967,6 @@ input[type="range"] {
   .actions button {
     min-height: 32px;
   }
-  .pin {
-    --w: 39px;
-  }
-  .pin.capital {
-    --w: 46px;
-  }
-  .pin span {
-    font-size: 12px;
-  }
-  .flag {
-    font-size: 10px;
-    width: 14px;
-    height: 19px;
-  }
   .war .content {
     padding: 9px 14px;
   }
@@ -1117,9 +1001,6 @@ input[type="range"] {
     transition: none !important;
   }
 }
-.roads {
-  fill: none;
-}
 .townTitle {
   white-space: nowrap;
   gap: 7px;
@@ -1148,25 +1029,9 @@ input[type="range"] {
     background-size: auto 100%;
     background-position: center;
   }
-  .pin {
-    --w: 45px;
-    min-width: 52px;
-  }
-  .pin.capital {
-    --w: 54px;
-  }
-  .pin span {
-    font-size: 13px;
-    padding: 1px 7px;
-  }
   .zoom button {
     width: 31px;
     height: 31px;
-  }
-  .flag {
-    height: 21px;
-    width: 16px;
-    font-size: 11px;
   }
   .objective {
     top: 6px;
@@ -1980,15 +1845,6 @@ input[type="range"] {
 .political .dot.far {
   pointer-events: none;
 }
-.map:not(.political) .dot.far {
-  width: 9px;
-  height: 9px;
-}
-.map:not(.political) .dot.far:before {
-  width: 5px;
-  height: 5px;
-  box-shadow: 0 0 0 1px #fff3da;
-}
 .dot.far:before {
   width: 3px;
   height: 3px;
@@ -2057,14 +1913,6 @@ input[type="range"] {
 }
 .city-search .realm-columns {
   grid-template-columns: 1.45fr 0.85fr 0.95fr 1fr 12px;
-}
-.map:not(.political) .pin:not(.dot) {
-  --w: 46px;
-  min-width: 0;
-}
-.map:not(.political) .pin span {
-  font-size: 13px;
-  padding: 2px 6px;
 }
 .map .realm-label {
   font-size: clamp(17px, 1.8vw, 28px);
@@ -3868,4 +3716,137 @@ input[type="range"] {
   .town-name .seat-badge span {
     display: none;
   }
+}
+
+/* 人物志 */
+.figures {
+  margin: 12px 0;
+  min-width: 0;
+}
+.ruler-bio {
+  background: linear-gradient(120deg, #143e39, #215d55);
+  border: 1px solid #957640;
+  box-shadow: inset 0 0 0 3px #f6e4b318;
+  padding: 13px 15px;
+  border-radius: 5px;
+  color: #ffe2a1;
+}
+.ruler-bio > div,
+.figures-heading,
+.person-line button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ruler-bio b {
+  font-size: 20px;
+  letter-spacing: 0.06em;
+}
+.ruler-bio span {
+  border-left: 1px solid #eed7a178;
+  padding-left: 9px;
+  font-size: 14px;
+}
+.ruler-bio p {
+  color: #fff8e3;
+  font-size: 15px;
+  line-height: 1.65;
+  margin: 7px 0;
+}
+.content .ruler-bio small {
+  color: #f3d697;
+  font-size: 13px;
+}
+.figures-heading {
+  justify-content: space-between;
+  padding: 13px 0 8px;
+  border-bottom: 1px solid #c3a269;
+}
+.figures-heading strong,
+.officer-bio summary {
+  color: #8c301f;
+}
+.person-line {
+  border-bottom: 1px solid #b5986359;
+}
+.person-line button {
+  width: 100%;
+  min-height: 43px;
+  text-align: left;
+  padding: 6px 3px;
+  color: #233f39;
+}
+.person-line b {
+  min-width: 4.5em;
+  font-size: 16px;
+}
+.person-line span {
+  font-size: 14px;
+  color: #655134;
+}
+.person-line svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.person-line button[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.person-text,
+.officer-bio p {
+  background: #fcf7e595;
+  font-size: 15px;
+  line-height: 1.65;
+  padding: 8px 10px 10px;
+  border-left: 2px solid #9c793f;
+  margin-bottom: 6px;
+}
+.person-text small,
+.figures .bio-note {
+  display: block;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.content .person-text small {
+  color: #155852;
+}
+.figures .bio-more {
+  margin-top: 8px;
+  color: #155852;
+}
+.officer-entry {
+  min-width: 0;
+}
+.officer-bio summary {
+  font-size: 14px;
+  cursor: pointer;
+  line-height: 2;
+}
+.officer-bio p {
+  font-size: 14px;
+  margin: 2px 0;
+}
+.district-desk .retire-zone {
+  color: #942d19;
+}
+.split-zone summary {
+  cursor: pointer;
+  color: #16554e;
+  line-height: 2;
+}
+.split-zone > div {
+  display: grid;
+  gap: 6px;
+  max-height: 215px;
+  overflow-y: auto;
+  padding-top: 5px;
+}
+.split-zone .field-action select {
+  min-width: 0;
+  font-size: 14px;
+}
+.reform-list label b {
+  overflow-wrap: anywhere;
+}
+.reform-list label small {
+  flex-shrink: 0;
 }

@@ -1509,7 +1509,7 @@ function Districts({
       </button>
       <div className="district-caption">
         <strong>全国 {list.length} 个军区</strong>
-        <small>每区共用一座大营，辖州遇袭可调军区迎战。</small>
+        <small>点主副将一栏管理军区，可调整辖州、合并或撤销。</small>
       </div>
       <input
         type="search"
