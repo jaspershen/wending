@@ -35,7 +35,17 @@ for (const name of ["siege", "event", "campaign"]) {
     const s = migrate(raw);
     assert.deepEqual(raw, copy);
     const withoutId = ({ id, ...other }: any) => other;
-    const { moves, fronts, hq, wars, reports, unread, extended, ...legacy } = s;
+    const {
+      arrears,
+      moves,
+      fronts,
+      hq,
+      wars,
+      reports,
+      unread,
+      extended,
+      ...legacy
+    } = s;
     const { deputy, ...priorBattle } = s.battle ?? { deputy: -1 };
     assert.deepEqual(
       {

@@ -2525,3 +2525,165 @@ input[type="range"] {
 .high-command small {
   color: #f6e8c4;
 }
+
+/* 中央政令与三军名册 */
+.civil,
+.paybook,
+.edict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  min-width: 0;
+}
+.civil-funds,
+.paybook > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.civil-funds {
+  background: linear-gradient(115deg, #163d3b, #245e57);
+  color: #fff4d4;
+  font-size: 14px;
+  border-radius: 4px;
+  padding: 11px 10px;
+}
+.civil-funds b {
+  color: #ffdc95;
+}
+.civil-acts,
+.corps-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.civil-acts button,
+.corps-choice button {
+  border-radius: 4px;
+  border: 1px solid #b29567;
+  background: #fff9ec88;
+  padding: 8px 2px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  gap: 4px;
+}
+.civil-acts button[aria-pressed="true"] {
+  background: #88331f;
+  border-color: #6f2113;
+  color: #fff6de;
+}
+.corps-choice button {
+  flex-direction: column;
+  line-height: 1.28;
+}
+.corps-choice button[aria-pressed="true"] {
+  border: 1px solid #26655a;
+  background: #dbe6ce;
+  color: #123f38;
+  box-shadow: inset 0 0 0 1px #26655a;
+}
+.corps-choice span {
+  font-size: 13px;
+}
+.edict,
+.paybook {
+  padding: 11px;
+  border: 1px solid #b39560;
+  border-radius: 5px;
+  background: #fffaedb3;
+  gap: 7px;
+}
+.edict {
+  border-top: 3px solid #9f7240;
+  font-size: 14px;
+}
+.edict b,
+.paybook strong {
+  font-size: 16px;
+  color: #7c321d;
+}
+.edict summary {
+  cursor: pointer;
+  color: #225e54;
+  padding-block: 3px;
+}
+.edict details p {
+  max-height: 165px;
+  overflow: auto;
+  line-height: 1.7;
+}
+.edict span,
+.civil small,
+.paybook small {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.civil .field-action {
+  font-size: 14px;
+}
+.civil .field-action input {
+  text-align: center;
+  min-height: 39px;
+}
+.civil .field-action select {
+  min-height: 39px;
+}
+.paybook table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.paybook th:first-child {
+  text-align: left;
+}
+.paybook th,
+.paybook td {
+  padding: 6px 0;
+  border-bottom: 1px solid #c5ae8177;
+}
+.paybook th svg {
+  vertical-align: -2px;
+  color: #934728;
+}
+.paybook thead {
+  color: #265c50;
+}
+.paybook b {
+  font-size: 14px;
+}
+.edict .caution,
+.paybook .caution {
+  color: #952b13;
+  font-size: 14px;
+}
+@media (max-width: 370px) {
+  .civil-funds,
+  .civil-acts button,
+  .civil .field-action,
+  .civil .field-action button,
+  .paybook small,
+  .corps-choice span {
+    font-size: 12px;
+  }
+  .civil-acts button svg,
+  .paybook th svg {
+    display: none;
+  }
+  .paybook,
+  .civil-funds {
+    padding: 7px;
+  }
+  .paybook table {
+    font-size: 12px;
+  }
+  .civil .field-action button {
+    padding-inline: 5px;
+  }
+}

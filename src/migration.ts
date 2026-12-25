@@ -172,11 +172,17 @@ function fromV4(old: Record<string, unknown>) {
   return { ...old, version: 5, fronts, moves: [] };
 }
 
+// V5 stores the personal component of every dispatched unit. It needs
+// no reallocation, and older campaigns owe no pay for elapsed days.
+function fromV5(old: Record<string, unknown>) {
+  return { ...old, version: 6, arrears: 0 };
+}
+
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
   (data: Record<string, unknown>) => Record<string, unknown>
-> = { 1: fromV1, 2: fromV2, 3: fromV3, 4: fromV4 };
+> = { 1: fromV1, 2: fromV2, 3: fromV3, 4: fromV4, 5: fromV5 };
 
 // Stable IDs allow the display order to change without changing battle targets.
 export function alignRoster<T extends { id: string; name: string }>(

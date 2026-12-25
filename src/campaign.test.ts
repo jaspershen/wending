@@ -64,6 +64,10 @@ test("两线按同一日历推进，军报停表，增援换将与撤回精确�
   assert.equal(s.day, 3);
   assert.equal(s.unread, 1);
   assert.match(s.reports[0], /辽州/);
+  // 禁军战力提高后，野战捷报会先于第二路抵达。
+  advance(s, 30);
+  assert.equal(s.day, 6);
+  assert.match(s.reports[0], /野战告捷/);
   advance(s, 30);
   assert.equal(s.day, 7);
   assert.match(s.reports[0], /润州/);

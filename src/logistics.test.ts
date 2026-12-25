@@ -19,6 +19,7 @@ import {
   relocate,
   delegate,
   council,
+  command,
   valid,
   check,
   sum,
@@ -125,6 +126,7 @@ test("前线转援携带全部余部与主副将，抵达后归入友军，撤�
   s.story = 3;
   start(s, 4, 1, 3600, 3, false, 2, 2);
   start(s, run, 3, 6500, 3, false, 4);
+  command(s, run, "方略", 2);
   days(s, 3);
   const left = sum(s.fronts[0].ours),
     total = totalArmy(s);

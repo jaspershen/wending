@@ -1,3 +1,4 @@
+import { Administration, MusterRoll } from "./administration.tsx";
 import { Command, Deployment, Diplomacy, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -45,8 +46,9 @@ import {
   food,
   power,
   held,
-  policies,
-  govern,
+  payroll,
+  formation,
+  battleCounts,
   council,
   roads,
   reason,
@@ -115,7 +117,7 @@ const motto = (s: Game) =>
     : s.path
       ? "问鼎 · " + held(s).length + "/" + goal(s.side)
       : s.day < 10 && !s.fronts.length && s.cities[4].owner !== s.side
-        ? "整训禁军，备战辽州"
+        ? "整训三军，备战辽州"
         : "陈桥将变 · 第 " + (s.day + 1) + " / 181 日";
 function Meter({
   label,
@@ -501,8 +503,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const title =
     scene === "出征"
       ? "出征 · " + c.name
-      : scene === "内政"
-        ? "内政 · " + c.name
+      : scene === "地方治理"
+        ? "内政"
         : scene;
   const stepText = step === 1 ? "一日" : step === 10 ? "一旬" : "一月";
   const short = (i: number) =>
@@ -735,7 +737,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <span>
               {s.unread
                 ? s.reports[0].split("　").slice(1).join("　")
-                : s.cities[s.hq].name + "坐镇 · 禁军 " + fmt(army(s))}
+                : s.cities[s.hq].name + "坐镇 · 京师留守 " + fmt(army(s))}
             </span>
             <ChevronRight size={15} />
           </button>
@@ -821,7 +823,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   [UsersRound, "人口", c.pop],
                   [
                     Shield,
-                    own && city === capital(s) ? "含禁军" : "驻军",
+                    own && city === capital(s) ? "总兵力" : "驻军",
                     c.guards + (own && city === capital(s) ? army(s) : 0),
                   ],
                   [Castle, "城防", c.wall],
@@ -839,7 +841,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <div className="actions">
               {own ? (
                 <>
-                  <button onClick={() => open("内政")}>
+                  <button onClick={() => open("地方治理")}>
                     <Landmark />
                     治理
                   </button>
@@ -986,21 +988,30 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     右上角可切换「山水」和「疆域」。点击国号、彩色领土或「势力」可查各国军情。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
+                  <h3>中央施政与三军</h3>
+                  <p>
+                    从「内政」选择全国、边境或腹地，招募军队、屯田、安置流民、修城或征税。可以一次办理多城，先核对名单和钱粮，再花一道政令。地图上的「治理」保留单城操作。整训全军只需一次。
+                  </p>
+                  <p>
+                    亲军、中央禁军、地方驻军战力依次为
+                    150%、120%、100%，军饷依次为每万人每日 12、6、2
+                    贯。点钱财查看府库日计。合兵后按实际人数加权，亲军还影响军权。
+                  </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
                     在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，选择兵源、主将、副将和人数，选「分路出征」。再选另一城发兵，推进时间即可同时作战。
                   </p>
                   <p>
                     点顶部「兵力」或「军务 →
-                    调防」查看全国兵力。中央禁军含亲军，常驻开封，另有各州驻军。调防可在各营间调兵。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
+                    调防」查看全国兵力。亲军与中央禁军分列，常驻开封，另有各州驻军。调防可在各营间调兵。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
                   </p>
                   <p>
                     军报抵达会暂停推进。进「军务 →
-                    战局」派另一名将领带兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由当地驻军或禁军即时迎战。议和召回该国战场上的军队，陈桥易帜会召回全军。
+                    战局」派另一名将领带兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由当地驻军或京师合兵即时迎战。议和召回该国战场上的军队，陈桥易帜会召回全军。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
-                    ① 在「内政」整训禁军、安置流民。每旬有 4 道政令，每月按 30
+                    ① 在「内政」整训三军、安置流民。每旬有 4 道政令，每月按 30
                     天推演。
                   </p>
                   <p>
@@ -1059,6 +1070,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <div className="row">
                     赋税收入<b>+{income(s)} 贯 / 日</b>
                   </div>
+                  <MusterRoll s={s} />
+                  <div className="row">
+                    钱财净收支
+                    <b>
+                      {income(s) >= payroll(s) ? "+" : ""}
+                      {income(s) - payroll(s)} 贯 / 日
+                    </b>
+                  </div>
                   <div className="row">
                     军粮净收支
                     <b>
@@ -1067,7 +1086,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </b>
                   </div>
                   <p>
-                    人口和民心影响赋税，人口决定产粮。地方驻军由当地供养。留营禁军及在外兵马每日消耗{" "}
+                    人口和民心影响赋税，人口决定产粮。军饷不足时先记欠饷，首次及每旬仍欠饷时军心
+                    −3，收入优先补发。地方驻军口粮由当地供给。亲军、禁军及在外兵马每日消耗{" "}
                     {rations(s)} 石军粮。
                     {food(s) < 0
                       ? "当前存粮约够 " +
@@ -1076,8 +1096,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : ""}
                   </p>
                   <div className="row">
-                    {s.cities[capital(s)]?.name}禁军 {fmt(army(s))}　驻军{" "}
-                    {fmt(localArmy(s))}　在外 {fmt(fieldArmy(s))}
+                    京师留守 {fmt(army(s))}　驻军 {fmt(localArmy(s))}　在外{" "}
+                    {fmt(fieldArmy(s))}
                   </div>
                   <p>
                     政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
@@ -1087,39 +1107,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </button>
                 </>
               )}
-              {scene === "内政" && (
-                <>
-                  <div className="row">
-                    <select
-                      aria-label="治理城池"
-                      value={city}
-                      onChange={(e) => focus(+e.target.value)}
-                    >
-                      {our.map((t) => (
-                        <option key={t.name} value={s.cities.indexOf(t)}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                    政令 {s.points}/4　民心 {c.love}
-                  </div>
-                  <p>
-                    钱 {fmt(s.money)}　粮 {fmt(s.grain)}　流民 {fmt(c.refugees)}
-                    　训练 {s.drill}
-                  </p>
-                  {policies.map(([n, d], i) => (
-                    <button
-                      className="choice"
-                      key={n}
-                      onClick={() =>
-                        update((g) => govern(g, city, i), c.name + " · 已" + n)
-                      }
-                    >
-                      {n}
-                      <small>{d}</small>
-                    </button>
-                  ))}
-                </>
+              {(scene === "内政" || scene === "地方治理") && (
+                <Administration
+                  s={s}
+                  city={city}
+                  startLocal={scene === "地方治理"}
+                  focus={focus}
+                  update={update}
+                />
               )}
               {scene === "军务" && (
                 <Command
@@ -1201,7 +1196,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </div>
                   <Position s={s} city={city} update={update} />
                   <div className="row">
-                    禁军 {fmt(army(s))}（含亲军 {fmt(s.personal)}）　在外{" "}
+                    亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}　在外{" "}
                     {fmt(fieldArmy(s))}
                   </div>
                   <Meter label="声望" n={s.glory} />
@@ -1227,7 +1222,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.5　{cache}</p>
+                  <p>陈桥风云　V0.6　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1323,7 +1318,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         fmt(Math.min(9200, 3400 + s.day * 8)) +
                         " 人来袭！本城驻军 " +
                         fmt(s.cities[s.ambush].guards) +
-                        "，待命禁军 " +
+                        "，京师合兵 " +
                         fmt(army(s)) +
                         " 人，府库余 " +
                         fmt(s.money) +
@@ -1451,6 +1446,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </div>
                   ) : (
                     <>
+                      <small>{formation(battleCounts(s, b))}</small>
                       <div className="forces">
                         <b>
                           我军 {fmt(sum(b.ours))} · 士气 {Math.max(0, b.morale)}

@@ -1,7 +1,12 @@
+import { MusterRoll } from "./administration.tsx";
 import { useState } from "react";
 import { Flag, MapPin, Swords, ScrollText, ChevronRight } from "lucide-react";
 import {
-  army,
+  PERSONAL,
+  JOINT,
+  formation,
+  musterCounts,
+  battleCounts,
   fieldArmy,
   available,
   CENTRAL,
@@ -105,7 +110,7 @@ export function Position({ s, update, city }: { city: number } & Props) {
           移驻 · 1 政令
         </button>
       </div>
-      <small>从邻城督战，每日士气 +2。禁军与各地驻军仍留在原营。</small>
+      <small>从邻城督战，每日士气 +2。三军仍留在原营。</small>
     </section>
   );
 }
@@ -116,16 +121,18 @@ function camps(s: Game) {
   ];
 }
 function muster(s: Game, city: number, min: number) {
-  return camps(s)
-    .filter((i) => strength(s, i) >= min)
-    .sort((a, b) =>
-      a === CENTRAL
-        ? -1
-        : b === CENTRAL
-          ? 1
-          : travel(a, city) - travel(b, city) ||
-            strength(s, b) - strength(s, a),
+  const local = camps(s)
+    .filter((i) => i >= 0 && strength(s, i) >= min)
+    .sort(
+      (a, b) =>
+        travel(a, city) - travel(b, city) || strength(s, b) - strength(s, a),
     );
+  return [
+    CENTRAL,
+    PERSONAL,
+    ...(s.personal && s.regular ? [JOINT] : []),
+    ...local,
+  ].filter((i) => strength(s, i) >= min);
 }
 function CampOptions({
   s,
@@ -203,8 +210,10 @@ function Logistics({ s, update, city }: Props & { city: number }) {
   const [dest, move] = useState(local > 0 ? CENTRAL : 1);
   const [amount, set] = useState("1000");
   const [filter, search] = useState("");
-  const to =
-    dest !== src && ids.includes(dest) ? dest : ids.find((i) => i !== src)!;
+  const destinations = ids.filter(
+    (i) => i !== src && !(i === CENTRAL && src === PERSONAL),
+  );
+  const to = destinations.includes(dest) ? dest : destinations[0];
   const n = Number(amount),
     max = strength(s, src),
     ok = Number.isSafeInteger(n) && n >= 1 && n <= max;
@@ -213,11 +222,15 @@ function Logistics({ s, update, city }: Props & { city: number }) {
     .sort((a, b) => strength(s, b) - strength(s, a));
   return (
     <>
+      <MusterRoll s={s} />
       <section className="station logistics">
         <b>
-          常驻{s.cities[capital(s)].name} · 中央禁军 {fmt(army(s))}
+          {s.cities[capital(s)].name}留守 · 亲军 {fmt(s.personal)}　禁军{" "}
+          {fmt(s.regular)}
         </b>
-        <small>含亲军 {fmt(s.personal)} 人。地方驻军可调入禁军。</small>
+        <small>
+          调防抵达后按新军种计饷。亲军调往地方会改编为驻军，降低军权。
+        </small>
         <div>
           调出
           <select
@@ -228,7 +241,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
               if (+e.target.value === to) move(src);
             }}
           >
-            <CampOptions s={s} ids={ids} />
+            <CampOptions s={s} ids={[CENTRAL, PERSONAL, ...ids.slice(1)]} />
           </select>
         </div>
         <div>
@@ -238,7 +251,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
             value={to}
             onChange={(e) => move(+e.target.value)}
           >
-            <CampOptions s={s} ids={ids.filter((i) => i !== src)} />
+            <CampOptions s={s} ids={destinations} />
           </select>
         </div>
         <div>
@@ -260,12 +273,17 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           {ok
             ? "原营留守 " + fmt(max - n) + " 人 · 到达后编入" + campName(s, to)
             : "请输入 1 至 " + fmt(max) + " 人"}
-          {src === CENTRAL && ok && n > s.regular ? "，调出的亲军改列驻军" : ""}
         </small>
         <button
           className="wide teal"
           disabled={!ok}
           onClick={() =>
+            (src !== PERSONAL ||
+              confirm(
+                "将 " +
+                  fmt(n) +
+                  " 名亲军改编为地方驻军？抵达后按驻军计战力和军饷。",
+              )) &&
             update(
               (g) => transfer(g, src, to, n),
               "调防令已发，推进日期查看到达军报",
@@ -305,7 +323,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           </button>
           <button
             onClick={(e) => {
-              if (i === src) change(to);
+              if (i === src || (src === PERSONAL && i === CENTRAL)) change(to);
               move(i);
               e.currentTarget.closest(".content")?.scrollTo(0, 0);
             }}
@@ -406,6 +424,9 @@ function Orders({ s, b, update }: Props & { b: Front }) {
                 />{" "}
                 / {fmt(max)}
               </div>
+              {n >= 1 && n <= max && (
+                <small>{formation(musterCounts(s, from, n))}</small>
+              )}
               <Route s={s} from={station(s, from)} to={b.target} />
               <small>
                 {s.grain < 300
@@ -470,7 +491,9 @@ function Orders({ s, b, update }: Props & { b: Front }) {
             <small>
               全军 {fmt(sum(b.ours))} 人脱离{c.name}战场，
               {tab === 1
-                ? "抵达后休整三日，编入目的地军营。"
+                ? to === CENTRAL
+                  ? "休整三日，亲军归原营，其余编入禁军。"
+                  : "休整三日，全军改编为地方驻军。"
                 : "随原将领赶往新战场，抵达后会师。"}
             </small>
             <button
@@ -576,6 +599,7 @@ export function Deployment({ s, update, city }: { city: number } & Props) {
           <CampOptions s={s} ids={ids} city={city} />
         </select>
       </div>
+      {ok && <small>{formation(musterCounts(s, source, n))}</small>}
       <Route s={s} from={station(s, source)} to={city} />
       <div className="row">
         <label htmlFor="leader">主将</label>
@@ -707,6 +731,7 @@ function FrontCard({
             : ""}
         </small>
       </div>
+      <small>{formation(battleCounts(s, b))}</small>
       {!!b.support.length && (
         <small>
           援将 · {b.support.map((i) => s.officers[i].name).join("、")}
@@ -803,10 +828,10 @@ export function Command({
         </div>
         <div>
           <span>
-            禁军 <b>{fmt(army(s))}</b>
+            亲军 <b>{fmt(s.personal)}</b>
           </span>
           <span>
-            在外 <b>{fmt(fieldArmy(s))}</b>
+            禁军 <b>{fmt(s.regular)}</b>
           </span>
           <span>
             驻军 <b>{fmt(localArmy(s))}</b>
@@ -814,7 +839,8 @@ export function Command({
         </div>
         <div>
           <small>
-            训练 {s.drill} · 军心 {s.trust} · 粮 {fmt(s.grain)}
+            在外 {fmt(fieldArmy(s))} · 训练 {s.drill} · 军心 {s.trust} · 粮{" "}
+            {fmt(s.grain)}
           </small>
         </div>
         <div>
