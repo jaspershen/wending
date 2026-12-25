@@ -5,8 +5,14 @@ import {
   PERSONAL,
   post,
   posted,
-  isGuard,
-  isPost,
+  royalPost,
+  isRoyal,
+  cityTroops,
+  homeward,
+  returningHome,
+  returnHome,
+  type RecallScope,
+  corps,
   guardSlots,
   configureGuard,
   guardDraft,
@@ -138,8 +144,11 @@ function camps(s: Game) {
 function posts(s: Game) {
   return s.cities.flatMap((c, i) => (c.imperial > 0 ? [post(i)] : []));
 }
+function royalPosts(s: Game) {
+  return s.cities.flatMap((c, i) => (c.royal ? [royalPost(i)] : []));
+}
 function muster(s: Game, city: number, min: number) {
-  const local = [...posts(s), ...camps(s)]
+  const local = [...royalPosts(s), ...posts(s), ...camps(s)]
     .filter((i) => i !== CENTRAL && strength(s, i) >= min)
     .sort(
       (a, b) =>
@@ -152,20 +161,26 @@ function CampOptions({
   s,
   ids,
   city,
-  guardDest = false,
+  transferSource,
 }: {
   s: Game;
   ids: number[];
   city?: number;
-  guardDest?: boolean;
+  transferSource?: number;
 }) {
   return (
     <>
       {ids.map((i) => (
         <option key={i} value={i}>
-          {guardDest && i >= 0
-            ? s.cities[i].name + "禁军 · " + fmt(s.cities[i].imperial)
-            : campName(s, i) + " · " + fmt(strength(s, i))}
+          {transferSource !== undefined && transferSource < 0
+            ? s.cities[station(s, i)].name +
+              (isRoyal(transferSource) ? "亲军" : "禁军") +
+              " · " +
+              fmt(cityTroops(s, station(s, i))[isRoyal(transferSource) ? 0 : 1])
+            : campName(s, i) +
+              " · " +
+              fmt(strength(s, i)) +
+              (transferSource !== undefined && i === CENTRAL ? "（改编）" : "")}
           {city !== undefined ? " · " + travel(station(s, i), city) + "日" : ""}
         </option>
       ))}
@@ -346,19 +361,114 @@ function GuardPolicy({ s, update }: Props) {
     </section>
   );
 }
+function RecallPanel({ s, update }: Props) {
+  const [withdraw, setWithdraw] = useState(false);
+  const seat = s.cities[capital(s)].name;
+  const busy = !!s.fronts.length || s.moves.some((m) => !returningHome(s, m));
+  const field = withdraw && busy;
+  const preview = homeward(s, "all", field);
+  const dispatch = (scope: RecallScope) => {
+    const plan = homeward(s, scope, field);
+    if (!plan.total) return;
+    const note = field
+      ? "将撤出全部 " + s.fronts.length + " 处战场并改派行军、增援及休整部队。"
+      : "仅召回已驻扎的部队。";
+    if (
+      confirm(
+        note +
+          "共 " +
+          fmt(plan.total) +
+          " 人分 " +
+          plan.columns.length +
+          " 路归营，预计" +
+          date(plan.last) +
+          "到齐。确认下令？",
+      )
+    ) {
+      update(
+        (g) => returnHome(g, scope, field),
+        "归营令已发，请推进日期查看军报",
+      );
+      setWithdraw(false);
+    }
+  };
+  return (
+    <section className="recall">
+      <div className="guard-heading">
+        <strong>归营令</strong>
+        <span>可召回 {fmt(preview.total)} 人</span>
+      </div>
+      <small>
+        皇家亲军、中央禁军返{seat}，城防军队各归原驻地。按当前所在位置计算行程。
+      </small>
+      {preview.blocked > 0 && (
+        <small>原驻地失守，{fmt(preview.blocked)} 人暂留现地。</small>
+      )}
+      {busy && (
+        <label className="guard-check">
+          <input
+            type="checkbox"
+            checked={field}
+            onChange={(e) => setWithdraw(e.target.checked)}
+          />
+          同时撤回前线及行军部队
+        </label>
+      )}
+      {!field && (
+        <div className="recall-types">
+          {(["royal", "guard", "local"] as const).map((kind, i) => (
+            <button
+              key={kind}
+              disabled={!preview.counts[i]}
+              onClick={() => dispatch(kind)}
+            >
+              <b>{["亲军回京", "禁军回京", "城防军归营"][i]}</b>
+              <span>{fmt(preview.counts[i])} 人</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {!field && preview.counts[0] > 0 && preview.counts[1] > 0 && (
+        <button className="wide" onClick={() => dispatch("court")}>
+          亲军与禁军一同回京 · {fmt(preview.counts[0] + preview.counts[1])} 人
+        </button>
+      )}
+      {field && (
+        <small className="caution">
+          将停止所有进攻，撤回各路将领和余部。已经按令归营的部队继续原行程。
+        </small>
+      )}
+      <button
+        className={"wide " + (field ? "red" : "teal")}
+        disabled={!preview.total}
+        onClick={() => dispatch("all")}
+      >
+        一键全军归营
+      </button>
+      {preview.total > 0 && <small>预计{date(preview.last)}全部到齐</small>}
+    </section>
+  );
+}
+
 function Logistics({ s, update, city }: Props & { city: number }) {
   const ids = camps(s);
   const local = s.cities[city].owner === s.side ? city : CENTRAL;
   const [chosen, change] = useState(local > 0 ? local : CENTRAL);
-  const sources = [CENTRAL, PERSONAL, ...posts(s), ...ids.slice(1)];
+  const sources = [
+    CENTRAL,
+    PERSONAL,
+    ...royalPosts(s),
+    ...posts(s),
+    ...ids.slice(1),
+  ];
   const src = sources.includes(chosen) ? chosen : CENTRAL;
-  const [dest, move] = useState(local > 0 ? CENTRAL : 1);
+  const [dest, move] = useState(local > 0 ? capital(s) : 1);
   const [amount, set] = useState(() =>
     String(Math.min(1000, strength(s, src))),
   );
   const [filter, search] = useState("");
   const destinations = ids.filter((i) =>
-    isGuard(src)
+    src < 0
       ? station(s, i) !== station(s, src) && (i === CENTRAL || i !== capital(s))
       : i !== src && !(i === CENTRAL && src === PERSONAL),
   );
@@ -369,17 +479,40 @@ function Logistics({ s, update, city }: Props & { city: number }) {
   const converting = to === CENTRAL && src >= 0;
   const full = converting && n > guardSlots(s).room;
   const targetName =
-    to !== undefined && isGuard(src) && to >= 0
-      ? campName(s, post(to))
-      : to !== undefined
-        ? campName(s, to)
-        : "";
-  const choices = [...ids, ...posts(s)]
-    .filter((i) => campName(s, i).includes(filter.trim()))
-    .sort((a, b) => strength(s, b) - strength(s, a));
+    to === undefined
+      ? ""
+      : src < 0
+        ? s.cities[station(s, to)].name + (isRoyal(src) ? "亲军" : "禁军")
+        : campName(s, to);
+  const choices = ids
+    .slice(1)
+    .filter(
+      (i) =>
+        s.cities[i].name.includes(filter.trim()) ||
+        corps.some(
+          (type, k) =>
+            type.name.includes(filter.trim()) && cityTroops(s, i)[k] > 0,
+        ),
+    )
+    .sort(
+      (a, b) =>
+        Number(b === city) - Number(a === city) ||
+        Number(a !== capital(s)) - Number(b !== capital(s)) ||
+        Number(
+          !s.cities[a].guests.length &&
+            !s.cities[a].royal &&
+            !s.cities[a].imperial,
+        ) -
+          Number(
+            !s.cities[b].guests.length &&
+              !s.cities[b].royal &&
+              !s.cities[b].imperial,
+          ),
+    );
   return (
     <>
       <MusterRoll s={s} />
+      <RecallPanel s={s} update={update} />
       <GuardPolicy s={s} update={update} />
       <section className="station logistics">
         <b>
@@ -387,7 +520,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           {fmt(s.regular)}
         </b>
         <small>
-          禁军调往各州保留军种和待遇，可从驻地出征。亲军调往地方仍改编为驻军。
+          亲军、禁军可外驻。城防军队调往其他州城保留原驻地，调入京师禁军则改编。
         </small>
         <div>
           调出
@@ -409,7 +542,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
             value={to}
             onChange={(e) => move(+e.target.value)}
           >
-            <CampOptions s={s} ids={destinations} guardDest={isGuard(src)} />
+            <CampOptions s={s} ids={destinations} transferSource={src} />
           </select>
         </div>
         <div>
@@ -440,7 +573,11 @@ function Logistics({ s, update, city }: Props & { city: number }) {
                 ? "原营留守 " +
                   fmt(max - n) +
                   " 人 · " +
-                  (isGuard(src) ? "抵达后仍为" : "抵达后编入") +
+                  (src < 0
+                    ? "抵达后仍为"
+                    : converting
+                      ? "抵达后改编为"
+                      : "抵达后驻防") +
                   targetName
                 : max
                   ? "请输入 1 至 " + fmt(max) + " 人"
@@ -450,11 +587,11 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           className="wide teal"
           disabled={!ok || full || to === undefined}
           onClick={() =>
-            (src !== PERSONAL ||
+            (!converting ||
               confirm(
                 "将 " +
                   fmt(n) +
-                  " 名亲军改编为地方驻军？抵达后按驻军计战力和军饷。",
+                  " 名城防军队改编为中央禁军？改编后将随禁军回京。",
               )) &&
             update(
               (g) => transfer(g, src, to, n),
@@ -471,47 +608,81 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           <Columns s={s} rows={s.moves} />
         </>
       )}
+      <h4>各城驻防 · 点人数可选作调出军营</h4>
       <input
         type="search"
         className="camp-search"
         aria-label="搜索驻军"
-        placeholder="查找军营，如洛阳、卫州"
+        placeholder="搜索城名或军种"
         value={filter}
         onChange={(e) => search(e.target.value)}
       />
-      {choices.map((i) => (
-        <div className="field-action camp-row" key={i}>
-          <span>
-            {campName(s, i)}　<b>{fmt(strength(s, i))}</b>
-          </span>
-          <button
-            onClick={(e) => {
-              if (i === to) move(isPost(src) ? CENTRAL : src);
-              change(i);
-              e.currentTarget
-                .closest(".content")
-                ?.querySelector(".logistics")
-                ?.scrollIntoView({ block: "start" });
-            }}
-          >
-            调出
-          </button>
-          {!isPost(i) && (
-            <button
-              disabled={!destinations.includes(i)}
-              onClick={(e) => {
-                move(i);
-                e.currentTarget
-                  .closest(".content")
-                  ?.querySelector(".logistics")
-                  ?.scrollIntoView({ block: "start" });
-              }}
-            >
-              {isGuard(src) && i >= 0 ? "驻此" : "调入"}
-            </button>
-          )}
+      <div className="camp-table">
+        <div className="camp-head">
+          <span>驻地</span>
+          {corps.map((t) => (
+            <span key={t.name}>{t.name}</span>
+          ))}
         </div>
-      ))}
+        {choices.map((i) => {
+          const c = s.cities[i],
+            seat = i === capital(s);
+          const camps = [
+            seat ? PERSONAL : royalPost(i),
+            seat ? CENTRAL : post(i),
+            i,
+          ];
+          const target = seat && src < 0 ? CENTRAL : i;
+          return (
+            <section key={c.id}>
+              <div className="camp-line">
+                <button
+                  disabled={!destinations.includes(target)}
+                  aria-label={"调入" + c.name}
+                  onClick={(e) => {
+                    move(target);
+                    e.currentTarget
+                      .closest(".content")
+                      ?.querySelector(".logistics")
+                      ?.scrollIntoView({ block: "start" });
+                  }}
+                >
+                  {c.name}
+                </button>
+                {cityTroops(s, i).map((n, k) => (
+                  <button
+                    key={k}
+                    disabled={!n}
+                    aria-label={"调出" + c.name + corps[k].name}
+                    aria-pressed={src === camps[k]}
+                    onClick={(e) => {
+                      change(camps[k]);
+                      set(String(Math.min(1000, n)));
+                      e.currentTarget
+                        .closest(".content")
+                        ?.querySelector(".logistics")
+                        ?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    {fmt(n)}
+                  </button>
+                ))}
+              </div>
+              {c.guests.length > 0 && (
+                <small>
+                  城防军队含
+                  {c.guests
+                    .map(
+                      (g) =>
+                        s.cities[g.home].name + "调来 " + fmt(g.count) + " 人",
+                    )
+                    .join("、")}
+                </small>
+              )}
+            </section>
+          );
+        })}
+      </div>
       {!choices.length && <p>未找到己方军营。</p>}
     </>
   );
@@ -837,7 +1008,7 @@ function breakdown(s: Game, b: Front | Move) {
     if (n) groups.set(name, (groups.get(name) ?? 0) + n);
   };
   for (const u of units) {
-    add("亲军", u.personal);
+    add(isRoyal(u.source) ? campName(s, u.source) : "皇家亲军", u.personal);
     add(
       u.source === CENTRAL ? "中央禁军" : campName(s, u.source),
       u.count - u.personal,
@@ -903,7 +1074,7 @@ function Orders({ s, b, update }: Props & { b: Front }) {
     c = s.cities[b.target];
   const [tab, show] = useState(0),
     [chosen, appoint] = useState(-1),
-    [dest, move] = useState(CENTRAL),
+    [dest, move] = useState(capital(s)),
     [other, switchTo] = useState(-1);
   const leader = idle.includes(chosen) ? chosen : (idle[0] ?? -1);
   const fronts = s.fronts.filter((f) => f !== b);
@@ -1000,8 +1171,8 @@ function Orders({ s, b, update }: Props & { b: Front }) {
               全军 {fmt(sum(b.ours) + pendingCount(b))} 人脱离{c.name}战场，
               {tab === 1
                 ? to === CENTRAL
-                  ? "休整三日，亲军与禁军归营，地方兵按空额补禁军，余留京师驻军。"
-                  : "休整三日，禁军留驻并保留编制，其余编入当地驻军。"
+                  ? "休整三日，亲军与禁军归营，城防军队按空额补禁军，余留京师。"
+                  : "休整三日，亲军和禁军保留编制，城防军队记住原驻地。"
                 : "随原将领赶往新战场，抵达后会师。"}
             </small>
             <button
@@ -1286,7 +1457,7 @@ export function Command({
             禁军 <b>{fmt(regular.total)}</b>
           </span>
           <span>
-            驻军 <b>{fmt(local.total)}</b>
+            城防军 <b>{fmt(local.total)}</b>
           </span>
         </div>
         <div>

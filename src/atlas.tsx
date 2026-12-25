@@ -1,3 +1,4 @@
+import { CityTroops } from "./administration.tsx";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -10,7 +11,15 @@ import {
 } from "lucide-react";
 import { seats } from "./prefectures.ts";
 import { geo } from "./geography.ts";
-import { factions, fmt, rolls, fieldArmy, type Game } from "./game.ts";
+import {
+  factions,
+  fmt,
+  rolls,
+  fieldArmy,
+  type Game,
+  cityTroops,
+  sum,
+} from "./game.ts";
 import { fills, inks, type Realm } from "./realms.ts";
 
 export const districts = geo.cities.map(([x, y]) => ({
@@ -249,7 +258,7 @@ export function CitySearch({
       <div className="realm-columns realm-head">
         <span>州府</span>
         <span>{ids ? "城防" : "势力"}</span>
-        <span>驻军</span>
+        <span>总兵力</span>
         <span>人口</span>
       </div>
       {found.map((i) => {
@@ -273,9 +282,10 @@ export function CitySearch({
             <span style={{ color: inks[c.owner] }}>
               {ids ? c.wall : factions[c.owner]}
             </span>
-            <span>{fmt(c.guards)}</span>
+            <span>{fmt(sum(cityTroops(s, i)))}</span>
             <span>{fmt(c.pop)}</span>
             <ChevronRight size={15} />
+            <CityTroops s={s} id={i} />
           </button>
         );
       })}
@@ -304,7 +314,7 @@ export function RealmDirectory({
     <section className="realm-directory">
       <div className="realm-date">
         {rows.length} 方势力 · {s.cities.length} 座城池{" "}
-        <span>{["城池", "驻军", "人口"][order]}占比</span>
+        <span>{["城池", "城防军", "人口"][order]}占比</span>
       </div>
       <div className="power-share">
         {rows.map((row) => (
@@ -326,7 +336,7 @@ export function RealmDirectory({
       </div>
       <div className="realm-columns realm-head">
         <span>国号</span>
-        {["城池", "驻军", "人口"].map((name, i) => (
+        {["城池", "城防军", "人口"].map((name, i) => (
           <button key={i} aria-pressed={order === i} onClick={() => sort(i)}>
             {name}
             {i === order ? " ↓" : ""}
@@ -356,7 +366,7 @@ export function RealmDirectory({
         </button>
       ))}
       <small>
-        点国号查辖城。驻军仅计城防兵力。州府依《新五代史·职方考》周末统计，辽仅收录剧本内
+        点国号查辖城。城防军一栏不含亲军和禁军。州府依《新五代史·职方考》周末统计，辽仅收录剧本内
         16 州。
       </small>
     </section>
@@ -411,7 +421,7 @@ export function RealmProfile({
         {(
           [
             [Castle, "城池", cities.length],
-            [Shield, "驻军", guards],
+            [Shield, "城防军", guards],
             [UsersRound, "人口", population],
           ] as const
         ).map(([Icon, k, n]) => (

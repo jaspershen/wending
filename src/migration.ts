@@ -1,5 +1,7 @@
 import {
   post,
+  royalPost,
+  isRoyal,
   postCity,
   isPost,
   factions,
@@ -240,6 +242,19 @@ function fromV8(old: Record<string, unknown>) {
     }),
   };
 }
+// V9 merged local garrisons on arrival. Start tracking home cities now
+// without guessing the provenance of any soldiers already settled.
+function fromV9(old: Record<string, unknown>) {
+  if (!Array.isArray(old.cities)) invalid();
+  return {
+    ...old,
+    version: 10,
+    cities: old.cities.map((c) => {
+      if (!record(c)) invalid();
+      return { ...c, royal: 0, guests: [] };
+    }),
+  };
+}
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
@@ -253,6 +268,7 @@ const migrations: Record<
   6: fromV6,
   7: fromV7,
   8: fromV8,
+  9: fromV9,
 };
 
 // Stable IDs allow the display order to change without changing battle targets.
@@ -320,15 +336,25 @@ export function migrate(input: unknown): Game {
   );
   const officers = alignRoster(data.officers, model.officers, originalOfficers);
   const camp = (i: unknown) => (i === -1 ? -1 : cities.index(i));
+  function guests(rows: unknown) {
+    if (!Array.isArray(rows)) invalid();
+    return rows.map((g) => {
+      if (!record(g)) invalid();
+      return { ...g, home: cities.index(g.home) };
+    });
+  }
   function units(rows: unknown) {
     if (!Array.isArray(rows)) invalid();
     return rows.map((u) => {
       if (!record(u)) invalid();
       return {
         ...u,
+        ...("guests" in u ? { guests: guests(u.guests) } : {}),
         source:
           typeof u.source === "number" && isPost(u.source)
-            ? post(cities.index(postCity(u.source)))
+            ? (isRoyal(u.source) ? royalPost : post)(
+                cities.index(postCity(u.source)),
+              )
             : camp(u.source),
       };
     });
@@ -391,7 +417,10 @@ export function migrate(input: unknown): Game {
     moves,
     fronts,
     hq: cities.index(data.hq),
-    cities: cities.rows,
+    cities: cities.rows.map((c) => ({
+      ...c,
+      guests: guests("guests" in c ? c.guests : undefined),
+    })),
     officers: officers.rows,
     battle,
     ambush: data.ambush === -1 ? -1 : cities.index(data.ambush),

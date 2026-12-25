@@ -145,7 +145,7 @@ test("前线转援携带全部余部与主副将，抵达后归入友军，撤�
   days(s, Math.max(b.arrival, s.moves[0].arrival) - s.day);
   assert.deepEqual(b.support, [1, 2]);
   assert.equal(b.start, 6500 + left);
-  const imperial = battleCounts(s, b)[1];
+  const [royal, imperial] = battleCounts(s, b);
   const survivors = sum(b.ours),
     before = totalArmy(s);
   assert.equal(redirect(s, run, 1, false), "");
@@ -157,7 +157,8 @@ test("前线转援携带全部余部与主副将，抵达后归入友军，撤�
   days(s, 1);
   assert.ok(imperial > 0);
   assert.equal(s.cities[1].imperial, imperial);
-  assert.equal(s.cities[1].guards, 5100 + survivors - imperial);
+  assert.equal(s.cities[1].royal, royal);
+  assert.equal(s.cities[1].guards, 5100 + survivors - imperial - royal);
   assert.equal(totalArmy(s), before);
   for (const i of [1, 2, 3, 4]) assert.ok(available(s, i));
 });

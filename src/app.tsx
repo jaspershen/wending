@@ -1,4 +1,4 @@
-import { Administration, MusterRoll } from "./administration.tsx";
+import { Administration, MusterRoll, CityTroops } from "./administration.tsx";
 import { Command, Deployment, Diplomacy, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -64,6 +64,7 @@ import {
   localArmy,
   rolls,
   posted,
+  postedRoyal,
   cityDefense,
   capital,
   totalArmy,
@@ -827,9 +828,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   [UsersRound, "人口", c.pop],
                   [
                     Shield,
-                    own && (city === capital(s) || c.imperial)
-                      ? "总兵力"
-                      : "驻军",
+                    "总兵力",
                     cityDefense(s, city) +
                       (own && city === capital(s) ? army(s) : 0),
                   ],
@@ -844,11 +843,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </div>
               ))}
             </div>
-            {own && c.imperial > 0 && (
-              <small>
-                外驻禁军 {fmt(c.imperial)} · 地方驻军 {fmt(c.guards)}
-              </small>
-            )}
+            <CityTroops s={s} id={city} />
             <Meter label="民心" n={c.love} />
             <div className="actions">
               {own ? (
@@ -1005,17 +1000,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     从「内政」选择全国、边境或腹地，招募军队、屯田、安置流民、修城或征税。可以一次办理多城，先核对名单和钱粮，再花一道政令。地图上的「治理」保留单城操作。整训全军只需一次。
                   </p>
                   <p>
-                    亲军、中央禁军、地方驻军战力依次为
+                    皇家亲军、中央禁军、城防军队战力依次为
                     150%、120%、100%，军饷依次为每万人每日 12、6、2
                     贯。点钱财查看府库日计。合兵后按实际人数加权，亲军还影响军权。
                   </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
-                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，指定主将和副将，点「添加兵源」多选亲军、禁军和各城驻军，为每营填写人数。各营合计至少一千人，行程不同时，可选「会齐再战」等全军集结，或「先到先战」让先锋抵达即战，后军分批加入。单场战斗每两刻后军行进一日。战斗提前结束，未到的各营会折返。选「分路出征」可以同时指挥多个战场。再选另一城发兵，推进时间即可同时作战。
+                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，指定主将和副将，点「添加兵源」多选亲军、禁军和各城城防军队，为每营填写人数。各营合计至少一千人，行程不同时，可选「会齐再战」等全军集结，或「先到先战」让先锋抵达即战，后军分批加入。单场战斗每两刻后军行进一日。战斗提前结束，未到的各营会折返。选「分路出征」可以同时指挥多个战场。再选另一城发兵，推进时间即可同时作战。
                   </p>
                   <p>
                     点顶部「兵力」或「军务 →
-                    调防」查看全国兵力。禁军可分驻各城，保持原战力和军饷，出征后归原驻地。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从京师补至多
+                    调防」查看全国兵力。皇家亲军和中央禁军可分驻各城。调防页「归营令」可让两军返回京师，让城防军队返回原驻地。默认仅召回已驻扎部队，勾选同时撤回前线将中止所有进攻。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从京师补至多
                     800
                     人，在途、在战和外驻禁军都占编制。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
                   </p>
@@ -1101,7 +1096,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </div>
                   <p>
                     人口和民心影响赋税，人口决定产粮。军饷不足时先记欠饷，首次及每旬仍欠饷时军心
-                    −3，收入优先补发。地方驻军口粮由当地供给。亲军、禁军及在外兵马每日消耗{" "}
+                    −3，收入优先补发。城防军队口粮由当地供给。亲军、禁军及在外兵马每日消耗{" "}
                     {rations(s)} 石军粮。
                     {food(s) < 0
                       ? "当前存粮约够 " +
@@ -1110,8 +1105,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : ""}
                   </p>
                   <div className="row">
-                    京师留守 {fmt(army(s))}　外驻禁军 {fmt(posted(s))}　驻军{" "}
-                    {fmt(localArmy(s))}　出动 {fmt(fieldArmy(s))}
+                    京师留守 {fmt(army(s))}　外驻亲军 {fmt(postedRoyal(s))}
+                    　外驻禁军 {fmt(posted(s))}　城防军 {fmt(localArmy(s))}
+                    　出动 {fmt(fieldArmy(s))}
                   </div>
                   <p>
                     政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
@@ -1236,7 +1232,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.9　{cache}</p>
+                  <p>陈桥风云　V0.10　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1330,7 +1326,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         (factions[s.raidOwner] || "敌") +
                         "军 " +
                         fmt(Math.min(9200, 3400 + s.day * 8)) +
-                        " 人来袭！本城驻军 " +
+                        " 人来袭！本城守军 " +
                         fmt(cityDefense(s, s.ambush)) +
                         "，京师合兵 " +
                         fmt(army(s)) +

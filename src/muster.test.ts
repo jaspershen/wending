@@ -189,7 +189,8 @@ test("会师前撤往洛阳按各营当前位置改道，休整完成后只入�
     next(s);
     assert.ok(s.day < 20);
   }
-  assert.equal(s.cities[1].guards, 6600);
+  assert.equal(s.cities[1].guards, 5600);
+  assert.equal(s.cities[1].royal, 1000);
   assert.equal(s.cities[1].imperial, 2000);
   assert.equal(totalArmy(s), 270600);
   assert.ok(available(s, 1) && available(s, 2));

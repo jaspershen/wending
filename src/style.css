@@ -2975,3 +2975,214 @@ input[type="range"] {
   accent-color: #194e46;
   margin: 0 4px 0 0;
 }
+/* 三军驻防 */
+.city-troops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 7px 0;
+  background: #8f65290e;
+  border-block: 1px solid #ae875246;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #644223;
+}
+.city-troops > span,
+.city-link .city-troops > span:first-child {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  white-space: nowrap;
+}
+.city-troops > span + span {
+  border-left: 1px solid #a7845548;
+}
+.city-troops b {
+  color: #1a5046;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.city-link .city-troops {
+  grid-column: 1/-1;
+  padding: 5px 0;
+  background: transparent;
+  border: 0;
+}
+.city-link .city-troops b {
+  font-size: 14px;
+}
+.city-search .city-link {
+  row-gap: 2px;
+  padding-block: 6px;
+}
+.map aside {
+  max-height: 100%;
+  overflow-y: auto;
+}
+@media (max-width: 1000px), (max-height: 620px) {
+  .map.withPanel {
+    --info: 112px;
+    padding-bottom: var(--info);
+  }
+  .map.withPanel .viewport {
+    bottom: var(--info);
+  }
+  .map.withPanel .zoom {
+    bottom: calc(var(--info) + 8px);
+  }
+  .map aside {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    grid-template-rows: 1fr auto;
+    height: var(--info);
+    padding-block: 8px;
+    gap: 4px 9px;
+  }
+  .map aside .city-troops {
+    grid-column: 1/-1;
+    grid-row: 2;
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+  .map aside .actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .map aside .stats {
+    justify-self: center;
+  }
+  .map aside .stats b {
+    margin-left: 2px;
+  }
+}
+@media (max-width: 450px) {
+  .map aside .stats div:first-child {
+    display: none;
+  }
+  .map aside .stats div:nth-child(2) {
+    display: grid;
+    text-align: center;
+    gap: 1px;
+  }
+  .map aside .stats div:nth-child(2) b {
+    margin: 0;
+  }
+  .map aside {
+    column-gap: 4px;
+  }
+}
+@media (max-height: 520px) and (min-width: 601px) {
+  .map.withPanel {
+    --info: 96px;
+  }
+  .map aside .city-troops > span {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+  }
+}
+.recall,
+.camp-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.recall {
+  padding: 12px;
+  gap: 9px;
+  background: #fff8e6;
+  border: 1px solid #ab8759;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.recall .guard-heading strong {
+  color: #9d4024;
+}
+.recall .guard-check {
+  font-size: 14px;
+}
+.recall small,
+.camp-table small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #664a2a;
+}
+.recall small.caution {
+  color: #9a311c;
+}
+.recall-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.recall-types button {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+  padding: 7px 1px;
+  border-radius: 3px;
+  border: 1px solid #b09468;
+  color: #195449;
+  background: #f9edcc;
+}
+.recall-types button:disabled {
+  opacity: 0.66;
+  color: #665d48;
+}
+.camp-table {
+  font-size: 14px;
+}
+.camp-head,
+.camp-line {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 1.22fr);
+  text-align: center;
+  align-items: center;
+  gap: 3px;
+}
+.camp-head {
+  position: sticky;
+  top: 0;
+  color: #fff7d9;
+  background: #1d5149;
+  padding-block: 9px;
+  z-index: 1;
+}
+.camp-table section {
+  border-bottom: 1px solid #bf9f7355;
+}
+.camp-table small {
+  display: block;
+  padding: 0 6px 6px;
+}
+.camp-line button {
+  padding: 4px 0;
+  min-height: 40px;
+  color: #164c45;
+  font-variant-numeric: tabular-nums;
+}
+.camp-line button:first-child {
+  color: #81361e;
+}
+.camp-line button:first-child:disabled {
+  opacity: 1;
+}
+.camp-line button[aria-pressed="true"] {
+  background: #1b5d5120;
+  font-weight: bold;
+}
+@media (max-width: 370px) {
+  .recall-types button,
+  .camp-table {
+    font-size: 12px;
+  }
+  .recall {
+    padding: 8px;
+  }
+  .paybook th,
+  .paybook td {
+    padding-inline: 0;
+  }
+}

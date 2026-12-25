@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   capital,
+  cityTroops,
   guardSlots,
   clamp,
   corps,
@@ -27,6 +28,19 @@ const emblems = [Crown, Swords, Shield];
 const acts = [UsersRound, Wheat, Coins, Flag, Swords, Castle];
 const scopes = ["全国", "边境", "腹地"] as const;
 const sign = (n: number) => (n >= 0 ? "+" : "−") + fmt(Math.abs(n));
+export function CityTroops({ s, id }: { s: Game; id: number }) {
+  const counts = cityTroops(s, id);
+  return (
+    <span className="city-troops" aria-label={s.cities[id].name + "驻防兵力"}>
+      {corps.map((kind, i) => (
+        <span key={kind.name}>
+          {kind.name}
+          <b>{fmt(counts[i])}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
 export function MusterRoll({ s }: { s: Game }) {
   return (
     <section className="paybook">
@@ -61,7 +75,9 @@ export function MusterRoll({ s }: { s: Game }) {
           })}
         </tbody>
       </table>
-      <small>出动含行军、作战及休整，已计入总兵力。外驻禁军仍属中央禁军。日饷按每万人计。</small>
+      <small>
+        出动含行军、作战及休整，已计入总兵力。外驻亲军和禁军保留原军种。日饷按每万人计。
+      </small>
       {s.arrears > 0 && (
         <strong className="caution">
           欠饷 {fmt(s.arrears)} 贯，从次日起优先补发。
@@ -109,7 +125,7 @@ export function Administration({ s, city, startLocal, focus, update }: Props) {
         fmt(payroll(s, preview.recruits, kind === 3 ? tier : 2)) +
         " 贯"
       : "",
-    kind === 5 ? "驻军 +" + fmt(preview.recruits) : "",
+    kind === 5 ? "城防军队 +" + fmt(preview.recruits) : "",
     preview.glory
       ? "声望 " + sign(clamp(s.glory + preview.glory) - s.glory)
       : "",
@@ -256,7 +272,7 @@ export function Administration({ s, city, startLocal, focus, update }: Props) {
                   "流民多者优先",
                   "民心低者优先",
                   "民心高者优先",
-                  tier === 2 ? "驻军少者优先" : "人口多者优先",
+                  tier === 2 ? "城防军队少者优先" : "人口多者优先",
                   "",
                   "城防低者优先",
                 ][kind]

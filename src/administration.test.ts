@@ -216,10 +216,15 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 9,
+    version: 10,
     guardLimit: 50000,
     autoGuard: false,
-    cities: raw.cities.map((c: object) => ({ ...c, imperial: 0 })),
+    cities: raw.cities.map((c: object) => ({
+      ...c,
+      imperial: 0,
+      royal: 0,
+      guests: [],
+    })),
     arrears: 0,
     fronts: raw.fronts.map((f: object) => ({
       ...upgraded(f),
@@ -238,7 +243,7 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   assert.equal(s.money, expected);
   assert.deepEqual(migrate(s), s);
 });
-test("调防到达时才改变编制与待遇，不能以普通调防补亲军", () => {
+test("皇家亲军外驻保留编制与待遇，不能以普通调防补亲军", () => {
   const s = fresh();
   assert.ok(transfer(s, 1, PERSONAL, 1000));
   assert.ok(transfer(s, CENTRAL, PERSONAL, 1000));
@@ -251,8 +256,9 @@ test("调防到达时才改变编制与待遇，不能以普通调防补亲军",
   advance(s, 2);
   assert.deepEqual(
     rolls(s).map((t) => t.total),
-    [200, 30000, 240400],
+    [2200, 30000, 238400],
   );
-  assert.equal(payroll(s), 67);
+  assert.equal(s.cities[1].royal, 2000);
+  assert.equal(payroll(s), 69);
   assert.equal(totalArmy(s), 270600);
 });
