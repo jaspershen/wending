@@ -1,3 +1,4 @@
+import { monthlyTax } from "./finance.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +14,6 @@ import {
   finish,
   closeBattle,
   food,
-  income,
   payroll,
   power,
   rolls,
@@ -51,7 +51,7 @@ function verify(s: Game) {
     totals(s).reduce((a, b) => a + b, 0),
   );
 }
-test("新局开封三万亲军、五万禁军，十三军区合计二十万城防军，旧档保留兵额与收支", () => {
+test("新局开封三万亲军、五万禁军，十三军区合计二十万城防军，旧档保留兵额", () => {
   const s = newCampaign();
   assert.deepEqual(totals(s), [30000, 50000, 200000]);
   assert.equal(totalArmy(s), 280000);
@@ -60,9 +60,9 @@ test("新局开封三万亲军、五万禁军，十三军区合计二十万城�
     200000,
   );
   assert.equal(new Set(bases(s).map((i) => color(district(i, s).id))).size, 13);
-  assert.equal(income(s), 152);
+  assert.equal(monthlyTax(s), 7591);
   assert.equal(payroll(s), 106);
-  assert.equal(food(s), 196);
+  assert.equal(food(s), -834);
   assert.equal(power(s), 57);
   verify(s);
   const raw = JSON.parse(

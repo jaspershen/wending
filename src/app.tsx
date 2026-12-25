@@ -1,3 +1,4 @@
+import { Treasury } from "./treasury.tsx";
 import { deployments, type Deployment as MapForce } from "./deployments.ts";
 import {
   ForceLayer,
@@ -16,7 +17,7 @@ import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
 import { nextRank, ladders, review, type Promotion } from "./loyalty.ts";
 import { organize, rebellionSeat, available } from "./game.ts";
-import { Administration, MusterRoll, CityTroops } from "./administration.tsx";
+import { Administration, CityTroops } from "./administration.tsx";
 import { FieldCard, Command, Deployment, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -62,12 +63,10 @@ import {
   districtDefense,
   advance,
   army,
+  rations,
   fmt,
-  income,
-  food,
   power,
   held,
-  payroll,
   formation,
   battleCounts,
   council,
@@ -79,12 +78,8 @@ import {
   delegate,
   isFront,
   pendingCount,
-  rations,
   leaders,
-  localArmy,
   rolls,
-  posted,
-  postedRoyal,
   cityDefense,
   capital,
   totalArmy,
@@ -557,6 +552,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     show(true);
     requestAnimationFrame(() => center(i));
   }
+  const [treasury, showTreasury] = useState({ tab: 0, city: -1 });
+  function finance(tab: number, city = -1) {
+    showTreasury({ tab, city });
+    open("府库");
+  }
   function jump(v: string) {
     if (v === "军务")
       return military(
@@ -756,12 +756,20 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           {metrics.map(([Icon, name, n]) => (
             <button
               key={name}
-              className={name}
-              onClick={() => (name === "兵力" ? military(3) : open("府库"))}
+              className={
+                name === "粮草" && s.grain < 8 * rations(s)
+                  ? name + " short-grain"
+                  : name
+              }
+              onClick={() =>
+                name === "兵力" ? military(3) : finance(name === "粮草" ? 2 : 0)
+              }
             >
               <Icon />
               <span>
-                <small>{name}</small>
+                <small>
+                  {name === "粮草" && s.grain < 8 * rations(s) ? "缺粮" : name}
+                </small>
                 <strong>
                   {fmt(n)}
                   {name === "政令" ? "/4" : ""}
@@ -1305,12 +1313,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>中央施政与三军</h3>
                   <p>
-                    从「内政」选择全国、边境或腹地，屯田、安置流民、修城或征税。可以一次办理多城，先核对名单和钱粮，再花一道政令。地图上的「治理」保留单城操作。整训全军只需一次。
+                    从「内政 →
+                    各州赋税」设置每州常例上缴比例，每月初一按人口和富裕度结算。临时减半、免征、加征只生效一次。点顶部粮草购粮，国库不再自动产粮。屯田可提高当地富裕度。安置流民、屯田或修城可选择全国、边境或腹地。可以一次办理多城，先核对名单和钱粮，再花一道政令。地图上的「治理」保留单城操作。整训全军只需一次。
                   </p>
                   <p>
                     皇家亲军、中央禁军、城防军队战力依次为
                     500%、300%、100%，军饷依次为每万人每日 12、6、2
-                    贯。点钱财查看府库日计。合兵后按实际人数加权，亲军还影响军权。
+                    贯。点钱财查看府库收支。合兵后按实际人数加权，亲军还影响军权。
                   </p>
                   <h3>划区与选兵</h3>
                   <p>
@@ -1378,7 +1387,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     ④ 每次出征预支 1,200 石。攻占一城可得 1,500 贯、2,600
-                    石。兵越多耗粮越快，粮尽会逃兵。点顶部资源查每日收支。
+                    石。兵越多耗粮越快，粮尽会逃兵。点顶部资源查钱粮收支。
                   </p>
                   <p>
                     ⑤ 推进时间会在要事发生时暂停。第 181
@@ -1415,58 +1424,19 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </>
               )}
               {scene === "府库" && (
-                <>
-                  <h3>府库日计</h3>
-                  <p>
-                    领地 {our.length} 城，人口{" "}
-                    {fmt(our.reduce((n, t) => n + t.pop, 0))} 人
-                  </p>
-                  <div className="row">
-                    赋税收入<b>+{income(s)} 贯 / 日</b>
-                  </div>
-                  <MusterRoll s={s} />
-                  <div className="row">
-                    钱财净收支
-                    <b>
-                      {income(s) >= payroll(s) ? "+" : ""}
-                      {income(s) - payroll(s)} 贯 / 日
-                    </b>
-                  </div>
-                  <div className="row">
-                    军粮净收支
-                    <b>
-                      {food(s) > 0 ? "+" : ""}
-                      {food(s)} 石 / 日
-                    </b>
-                  </div>
-                  <p>
-                    人口和民心影响赋税，人口决定产粮。军饷不足时先记欠饷，首次及每旬仍欠饷时军心
-                    −3，收入优先补发。城防军队口粮由当地供给。亲军、禁军及在外兵马每日消耗{" "}
-                    {rations(s)} 石军粮。
-                    {food(s) < 0
-                      ? "当前存粮约够 " +
-                        Math.floor(s.grain / -food(s)) +
-                        " 日。"
-                      : ""}
-                  </p>
-                  <div className="row">
-                    京师留守 {fmt(army(s))}　外驻亲军 {fmt(postedRoyal(s))}
-                    　外驻禁军 {fmt(posted(s))}　城防军 {fmt(localArmy(s))}
-                    　出动 {fmt(fieldArmy(s))}
-                  </div>
-                  <p>
-                    政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
-                  </p>
-                  <button className="wide teal" onClick={() => jump("内政")}>
-                    办理内政
-                  </button>
-                </>
+                <Treasury
+                  s={s}
+                  initial={treasury.tab}
+                  local={treasury.city}
+                  update={update}
+                />
               )}
               {(scene === "内政" || scene === "地方治理") && (
                 <Administration
                   s={s}
                   city={city}
                   startLocal={scene === "地方治理"}
+                  finance={finance}
                   enlist={(local) => enlist(local ? depot(s, city) : -1)}
                   focus={focus}
                   update={update}
@@ -1676,7 +1646,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.21　{cache}</p>
+                  <p>陈桥风云　V0.22　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

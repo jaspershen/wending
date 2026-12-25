@@ -40,10 +40,16 @@ for (const name of ["siege", "event", "campaign"]) {
       royal,
       guests,
       honors,
+      wealth,
+      rate,
+      taxOrder,
+      lastTax,
       ...other
     }: any) => other;
     const {
       conflicts,
+      taxDay,
+      taxTotal,
       scaled,
       eliteUsed,
       zones,

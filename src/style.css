@@ -4172,3 +4172,166 @@ input[type="range"] {
   width: 100%;
   min-width: 0;
 }
+
+.treasury,
+.ledger,
+.fiscal-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.treasury .tabs button,
+.civil > .tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 3px;
+  min-height: 40px;
+}
+.fiscal-head {
+  background: linear-gradient(120deg, #123937, #256057);
+  grid-template-columns: 1fr 1fr;
+  padding: 12px 13px;
+  color: #fff4d4;
+  border-radius: 5px;
+}
+.fiscal-head > div {
+  display: grid;
+  gap: 4px;
+}
+.fiscal-head span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #f6deab;
+  font-size: 13px;
+}
+.fiscal-head b {
+  font-size: 19px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.fiscal-head > div:last-child,
+.ledger > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.fiscal-head > div:last-child {
+  grid-column: 1/-1;
+  border-top: 1px solid #fff0c14d;
+  padding-top: 8px;
+}
+.ledger,
+.tax-list {
+  border: 1px solid #b59767;
+  background: #fffaedf0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.ledger {
+  padding: 12px;
+  gap: 9px;
+  font-size: 14px;
+}
+.ledger h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #8a361f;
+}
+.ledger > div b {
+  color: #14564e;
+}
+.ledger .tax-name button {
+  padding: 6px 10px;
+}
+.treasury .caution,
+.ledger > div b.caution {
+  color: #a3341c;
+}
+.tax-rate {
+  width: 100%;
+  accent-color: #185b52;
+  min-height: 26px;
+  margin: 0;
+}
+.treasury .levy button {
+  font-size: 14px;
+}
+.treasury .levy button:last-child {
+  flex: 1.35;
+}
+.tax-list > button,
+.tax-list > div {
+  display: grid;
+  grid-template-columns: 1.45fr 0.75fr 1fr 1.12fr 14px;
+  gap: 3px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 9px;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tax-list > div {
+  background: #ebdbb8;
+  font-size: 13px;
+  color: #664527;
+  font-weight: bold;
+}
+.tax-list > button {
+  border: 0;
+  border-top: 1px solid #c8ad7d88;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.tax-list > button:active {
+  background: #f4e5c3;
+}
+.tax-list span:first-child {
+  text-align: left;
+  display: grid;
+  gap: 2px;
+}
+.tax-list button > b {
+  color: #17534b;
+}
+.tax-list button small,
+.tax-list em {
+  font-size: 12px;
+  line-height: 1.3;
+  display: block;
+}
+.tax-list em {
+  color: #983b21;
+  font-style: normal;
+}
+.tax-list p {
+  text-align: center;
+}
+@media (max-width: 370px) {
+  .treasury .tabs button,
+  .treasury .levy button,
+  .tax-list > div {
+    font-size: 12px;
+  }
+  .fiscal-head {
+    padding: 10px;
+  }
+  .fiscal-head > div:last-child {
+    font-size: 14px;
+  }
+}
+
+.resources .short-grain small,
+.resources .short-grain strong {
+  color: #ffbe87;
+}
+.resources .short-grain {
+  background: #7b291e99;
+  border-radius: 4px;
+}

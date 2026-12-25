@@ -1,4 +1,13 @@
 import {
+  taxOrders,
+  collectTax,
+  daysToTax,
+  taxError,
+  grainError,
+  grainPrice,
+  type TaxOrder,
+} from "./finance.ts";
+import {
   honors,
   validHonors,
   nextRank,
@@ -231,7 +240,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -246,6 +255,8 @@ export function fresh() {
     side: 0,
     path: "",
     money: 12500,
+    taxDay: -1,
+    taxTotal: 0,
     arrears: 0,
     grain: 36000,
     personal: 2200,
@@ -291,6 +302,14 @@ export function fresh() {
         y,
         owner,
         pop: original[i] ? pop : pop * 1000,
+        wealth: cap
+          ? 95
+          : major.has(name) || pop >= 50000
+            ? 80
+            : 40 + (seed % 31),
+        rate: 40,
+        taxOrder: "照常" as TaxOrder,
+        lastTax: -1,
         imperial: 0,
         royal: 0,
         guests: [] as Guest[],
@@ -1431,7 +1450,7 @@ function settlePay(s: Game) {
       s.trust -= 3;
       report(
         s,
-        "府库欠饷 " + fmt(s.arrears) + " 贯，军心 −3。可在内政征税补饷。",
+        "府库欠饷 " + fmt(s.arrears) + " 贯，军心 −3。下月税款入库后优先补发。",
       );
     }
   } else if (prior) report(s, "历欠军饷已补齐。");
@@ -1475,20 +1494,44 @@ export function formation(counts: number[]) {
     "%"
   );
 }
-// Only a fraction of the expanded realm's revenue goes to the field army.
-// Small domains retain their full output.
-function supply(s: Game, divisor: number, tax: boolean) {
-  const own = held(s);
-  const gross =
-    own.reduce((a, c) => a + c.pop * (tax ? c.love : 1), 0) / divisor;
-  return Math.floor(gross / (1 + Math.max(0, own.length - 8) * 0.05));
+export function setTax(s: Game, id: number, rate: number, order: TaxOrder) {
+  const error = taxError(s, id, rate, order);
+  if (error) return error;
+  const c = s.cities[id];
+  c.rate = rate;
+  c.taxOrder = order;
+  log(
+    s,
+    c.name +
+      " · 常例上缴 " +
+      rate +
+      "%，" +
+      date(s.day + daysToTax(s)) +
+      " " +
+      (order === "照常" ? "照常征收" : order) +
+      "。",
+  );
+  return "";
 }
-export const income = (s: Game) => supply(s, 220000, true);
+export function buyGrain(s: Game, cost: number) {
+  const error = grainError(s, cost);
+  if (error) return error;
+  s.money -= cost;
+  s.grain += cost * grainPrice;
+  log(
+    s,
+    "购粮 · 支出 " +
+      fmt(cost) +
+      " 贯，入仓 " +
+      fmt(cost * grainPrice) +
+      " 石。",
+  );
+  return "";
+}
 // Garrison subsistence is local. Only the reserve and mobilised troops draw from the treasury.
 export const rations = (s: Game) =>
   Math.ceil((army(s) + posted(s) + postedRoyal(s) + fieldArmy(s)) / 96);
-export const food = (s: Game) =>
-  supply(s, s.scaled ? 520 : 3200, false) - rations(s);
+export const food = (s: Game) => -rations(s);
 export const power = (s: Game) =>
   clamp(
     Math.round(
@@ -1552,7 +1595,11 @@ export function check(s: Game) {
   // merge a provincial post when that city becomes the new capital.
   const seat = capital(s);
   s.cities.forEach((c, i) => {
-    if (c.owner !== s.side) c.guests = [];
+    if (c.owner !== s.side) {
+      c.guests = [];
+      c.taxOrder = "照常";
+      c.rate = 40;
+    }
     if (c.royal && (c.owner !== s.side || i === seat)) {
       log(s, c.name + "皇家亲军 " + fmt(c.royal) + " 人归入京师。");
       s.personal += c.royal;
@@ -1820,14 +1867,19 @@ export function advance(
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
     const prior = s.reports[0];
     s.day++;
-    s.money += income(s);
+    collectTax(s);
     settlePay(s);
-    s.grain += food(s);
+    const daily = rations(s);
+    const before = s.grain;
+    s.grain -= daily;
+    if (daily && before > daily * 7 && s.grain <= daily * 7)
+      report(s, "军粮仅够七日左右，点顶部「缺粮」购粮。");
     if (s.grain < 0) {
       s.grain = 0;
       losses(s, Math.ceil(army(s) * 0.012));
       s.trust--;
-      if (s.day % 5 === 0) log(s, "断粮，士卒逃散。请购粮或屯田。");
+      if (s.day % 5 === 0)
+        log(s, "断粮，士卒逃散。请到「内政 → 市集购粮」补充军粮。");
     }
     if (s.day % 10 === 0) {
       s.points = 4;
@@ -1873,8 +1925,10 @@ export function advance(
           held(s).length +
           " 城，统兵 " +
           fmt(totalArmy(s)) +
-          "，每日军粮净增 " +
-          food(s) +
+          "，各州上缴 " +
+          fmt(s.taxTotal) +
+          " 贯，日耗军粮 " +
+          fmt(rations(s)) +
           " 石。",
       );
     }
@@ -1900,8 +1954,8 @@ export function advance(
 }
 export const policies = [
   ["安置流民", "耗粮 1,000 石，安置至多 1,200 人，民心 +8"],
-  ["开垦屯田", "耗钱 600 贯，收粮 4,500 石，民心 +2"],
-  ["加征赋税", "钱财 +2,000 贯，民心 −12"],
+  ["开垦屯田", "耗钱 600 贯，富裕度 +5，民心 +2"],
+  ["各州赋税", "每月初一按州上缴"],
   ["招募军队", "从百姓中募兵，逐级择优选拔"],
   ["整训三军", "全军统一整训，耗粮 900 石，训练 +9，军心 +3"],
   ["修筑城防", "耗钱 800 贯，城防 +15，城防军队 +500，人口 −500"],
@@ -1919,8 +1973,8 @@ export function frontier(s: Game, i: number) {
 export function plan(s: Game, order: Order) {
   const { kind: k, tier, scope, limit } = order;
   const group = corps[tier] ?? corps[1];
-  const money = [0, -600, 2000, -group.cost, 0, -800][k] ?? 0;
-  const grain = [-1000, 4500, 0, 0, -900, 0][k] ?? 0;
+  const money = [0, -600, 0, -group.cost, 0, -800][k] ?? 0;
+  const grain = [-1000, 0, 0, 0, -900, 0][k] ?? 0;
   const single = typeof scope === "number";
   const possible = s.cities.flatMap((c, i) => {
     if (c.owner !== s.side) return [];
@@ -1935,7 +1989,8 @@ export function plan(s: Game, order: Order) {
   const eligible = possible.filter((i) => {
     const c = s.cities[i];
     if (k === 0) return c.refugees > 0;
-    if (k === 2) return c.love >= 20;
+    if (k === 1) return c.wealth < 100 || c.love < 100;
+    if (k === 2) return false;
     if (k === 3 || k === 5) return c.pop >= 5000;
     if (k === 4) return s.drill < 100 || s.trust < 100;
     return true;
@@ -1944,8 +1999,8 @@ export function plan(s: Game, order: Order) {
     const c = s.cities[i];
     return [
       c.refugees,
-      100 - c.love,
-      c.love,
+      100 - c.wealth,
+      0,
       tier === 2 ? -s.cities[depot(s, i)].guards : c.pop,
       0,
       100 - c.wall,
@@ -1979,7 +2034,7 @@ export function plan(s: Game, order: Order) {
     k === 0 ? sum(ids.map((i) => Math.min(s.cities[i].refugees, 1200))) : 0;
   const recruits =
     k === 3 ? Math.min(room, n * group.levy) : k === 5 ? n * 500 : 0;
-  const fear = k === 2 ? 4 * n : k === 3 ? 3 * Math.ceil(n / 5) : 0;
+  const fear = k === 3 ? 3 * Math.ceil(n / 5) : 0;
   const drill = k === 3 ? -4 * Math.ceil(n / 5) : k === 4 ? 9 : 0;
   const glory = k === 0 ? 3 * Math.ceil(n / 5) : 0;
   let error = "";
@@ -1993,6 +2048,7 @@ export function plan(s: Game, order: Order) {
     (!single && !["全国", "边境", "腹地"].includes(scope))
   )
     error = "政令无效";
+  else if (k === 2) error = "请在各州赋税中设定上缴比例";
   else if (k === 3 && s.regional) error = "请前往军队招募";
   else if (s.event || s.battle || s.ending) error = "请先处理当前事务";
   else if (!s.points) error = "本旬政令已用尽，推进到下旬恢复";
@@ -2001,8 +2057,8 @@ export function plan(s: Game, order: Order) {
   else if (!eligible.length)
     error = [
       "暂无流民可安置",
+      "富裕度和民心已满",
       "",
-      "民心过低，无法征收",
       "人丁不足",
       "训练和军心已满",
       "人丁不足",
@@ -2046,8 +2102,10 @@ export function enact(s: Game, order: Order) {
       c.refugees -= n;
       c.love += 8;
     }
-    if (k === 1) c.love += 2;
-    if (k === 2) c.love -= 12;
+    if (k === 1) {
+      c.love += 2;
+      c.wealth = clamp(c.wealth + 5);
+    }
     if (k === 3) {
       const n = Math.min(remaining, corps[tier].levy);
       remaining -= n;
@@ -2074,14 +2132,12 @@ export function enact(s: Game, order: Order) {
       ? "招募" + corps[tier].name + " " + fmt(p.recruits) + " 人"
       : policies[k][0] +
         (k === 1
-          ? "，收粮 " + fmt(p.grain) + " 石"
-          : k === 2
-            ? "，收钱 " + fmt(p.money) + " 贯"
-            : k === 0
-              ? " " + fmt(p.gain) + " 人"
-              : k === 5
-                ? "，增兵 " + fmt(p.recruits) + " 人"
-                : "");
+          ? "，富裕度与民心提升"
+          : k === 0
+            ? " " + fmt(p.gain) + " 人"
+            : k === 5
+              ? "，增兵 " + fmt(p.recruits) + " 人"
+              : "");
   log(s, area + " · " + result + "。");
   check(s);
   return "";
@@ -2777,6 +2833,7 @@ export function finish(
             : " 人归营")
         : "") +
       (b.rival ? (captive ? "，俘获" : "，对阵") + b.rival : "") +
+      (win && !b.defense ? "，缴获 1,500 贯、2,600 石" : "") +
       "，损兵 " +
       fmt(b.start - sum(b.ours)) +
       "，耗粮 " +
@@ -4062,11 +4119,20 @@ export function valid(obj: unknown): obj is Game {
       const { guests, ...shape } = cities[i];
       return (
         matches(shape, c) &&
+        c.wealth >= 1 &&
+        c.wealth <= 100 &&
+        c.rate >= 0 &&
+        c.rate <= 100 &&
+        taxOrders.includes(c.taxOrder) &&
+        c.lastTax >= -1 &&
         validGuests(c.guests, i, c.guards) &&
         (c.owner === s.side || !c.guests.length)
       );
     }) ||
     s.version !== SAVE_VERSION ||
+    (s.taxDay !== -1 &&
+      (s.taxDay <= 0 || s.taxDay > s.day || s.taxDay % 30 !== 0)) ||
+    s.taxTotal < 0 ||
     ![0, 7, 8].includes(s.side) ||
     s.day < 0 ||
     (s.raidOwner !== -1 && !factions[s.raidOwner]) ||

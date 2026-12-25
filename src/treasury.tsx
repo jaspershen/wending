@@ -1,0 +1,449 @@
+import { useState } from "react";
+import { ChevronRight, Coins, Wheat } from "lucide-react";
+import {
+  army,
+  postedRoyal,
+  posted,
+  localArmy,
+  fieldArmy,
+  date,
+  fmt,
+  payroll,
+  rations,
+  buyGrain,
+  setTax,
+  type Game,
+} from "./game.ts";
+import {
+  assessment,
+  daysToTax,
+  monthlyTax,
+  taxBase,
+  taxOrders,
+  taxError,
+  grainError,
+  grainPrice,
+} from "./finance.ts";
+import { MusterRoll } from "./administration.tsx";
+
+const tabs = ["府库收支", "各州赋税", "市集购粮"] as const;
+type Props = { s: Game; update: (f: (g: Game) => string, msg: string) => void };
+const duration = (amount: number, daily: number) =>
+  daily ? Math.floor(amount / daily) + " 日" : "暂无消耗";
+const signed = (n: number) => (n > 0 ? "+" : "") + fmt(n);
+
+export function Treasury({
+  s,
+  update,
+  initial,
+  local,
+}: { initial: number; local: number } & Props) {
+  const [tab, pick] = useState(initial);
+  const [city, select] = useState(local);
+  const [search, find] = useState("");
+  const [sort, sortBy] = useState("预计上缴");
+  const own = s.cities.flatMap((c, i) => (c.owner === s.side ? [i] : []));
+  const tax = monthlyTax(s),
+    daily = rations(s),
+    days = daysToTax(s),
+    pay = payroll(s);
+  const cost = pay * 30 + Math.ceil((daily * 30) / grainPrice);
+  const ids = own.filter((i) => {
+    const c = s.cities[i];
+    return (
+      c.name.includes(search.trim()) &&
+      (sort !== "临时征令" || c.taxOrder !== "照常") &&
+      (sort !== "已调整" || c.rate !== 40 || c.taxOrder !== "照常")
+    );
+  });
+  function by(i: number) {
+    const c = s.cities[i];
+    if (sort === "人口") return c.pop;
+    if (sort === "富裕度") return c.wealth;
+    if (sort === "上期实缴") return c.lastTax;
+    return assessment(c).due;
+  }
+  ids.sort((a, b) => by(b) - by(a));
+  return (
+    <section className="treasury">
+      <div className="tabs">
+        {tabs.map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={tab === i}
+            className={tab === i ? "teal" : ""}
+            onClick={() => {
+              select(-1);
+              pick(i);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="fiscal-head">
+        <div>
+          <span>
+            <Coins size={16} /> 库钱
+          </span>
+          <b>{fmt(s.money)} 贯</b>
+        </div>
+        <div>
+          <span>
+            <Wheat size={16} /> 库粮
+          </span>
+          <b>{fmt(s.grain)} 石</b>
+        </div>
+        <div>
+          <span>{date(s.day + days)} · 预计上缴</span>
+          <strong>{fmt(tax)} 贯</strong>
+        </div>
+      </div>
+      {tab === 0 && (
+        <>
+          <section className="ledger">
+            <h3>月度收支 · {own.length} 州</h3>
+            <div>
+              {s.taxDay < 0 ? "上期实缴" : date(s.taxDay) + " 实缴"}
+              <b>{s.taxDay < 0 ? "尚未结算" : fmt(s.taxTotal) + " 贯"}</b>
+            </div>
+            <div>
+              预计月税<b>+{fmt(tax)} 贯</b>
+            </div>
+            <div>
+              三军月饷<b>−{fmt(pay * 30)} 贯</b>
+            </div>
+            <div>
+              购足 30 日军粮<b>−{fmt(cost - pay * 30)} 贯</b>
+            </div>
+            <div>
+              预计月结余
+              <b className={tax < cost ? "caution" : ""}>
+                {signed(tax - cost)} 贯
+              </b>
+            </div>
+            <small>
+              按现有兵力和人口估算。购粮须亲自下令，未计战耗、缴获、赔款及其他开支。
+            </small>
+          </section>
+          <div className="tabs">
+            <button onClick={() => pick(1)}>调整赋税</button>
+            <button className="teal" onClick={() => pick(2)}>
+              前往购粮
+            </button>
+          </div>
+          <small>
+            日耗 {fmt(daily)} 石，现粮可供 {duration(s.grain, daily)}
+            。城防军队平日就地供给。军饷每日扣除，欠饷优先补发，首次欠饷及每旬仍欠饷时军心减
+            3。
+          </small>
+          <MusterRoll s={s} />
+          <small>
+            京师留守 {fmt(army(s))}　外驻亲军 {fmt(postedRoyal(s))}　外驻禁军{" "}
+            {fmt(posted(s))}　城防军 {fmt(localArmy(s))}　出动{" "}
+            {fmt(fieldArmy(s))}
+          </small>
+          <small>
+            领地 {own.length} 州 · 人口{" "}
+            {fmt(own.reduce((n, i) => n + s.cities[i].pop, 0))} 人
+          </small>
+          <small>
+            政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
+          </small>
+        </>
+      )}
+      {tab === 1 &&
+        (city >= 0 && own.includes(city) ? (
+          <TaxEditor
+            key={city}
+            s={s}
+            id={city}
+            update={update}
+            back={() => select(-1)}
+          />
+        ) : (
+          <>
+            <div className="field-action">
+              <input
+                type="search"
+                aria-label="搜索州城"
+                placeholder={"搜索 " + own.length + " 州"}
+                value={search}
+                onChange={(e) => find(e.target.value)}
+              />
+              <select
+                aria-label="赋税排序与筛选"
+                value={sort}
+                onChange={(e) => sortBy(e.target.value)}
+              >
+                {[
+                  "预计上缴",
+                  "上期实缴",
+                  "富裕度",
+                  "人口",
+                  "临时征令",
+                  "已调整",
+                ].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </div>
+            <small>
+              点州名调整上缴比例或临时减免、加征。每月初一自动入库，距下次还有{" "}
+              {days} 日。
+            </small>
+            <div className="tax-list">
+              <div>
+                <span>州城 / 人口</span>
+                <span>富裕</span>
+                <span>常例</span>
+                <span>{sort === "上期实缴" ? "实缴" : "预计"} / 贯</span>
+              </div>
+              {ids.map((i) => {
+                const c = s.cities[i];
+                return (
+                  <button
+                    key={i}
+                    aria-label={"调整" + c.name + "赋税"}
+                    onClick={(e) => {
+                      e.currentTarget.closest(".content")?.scrollTo(0, 0);
+                      select(i);
+                    }}
+                  >
+                    <span>
+                      <b>{c.name}</b>
+                      <small>{fmt(c.pop)}</small>
+                    </span>
+                    <span>{c.wealth}</span>
+                    <span>
+                      {c.rate}%{c.taxOrder !== "照常" && <em>{c.taxOrder}</em>}
+                    </span>
+                    <b>
+                      {sort === "上期实缴"
+                        ? c.lastTax < 0
+                          ? "—"
+                          : fmt(c.lastTax)
+                        : fmt(assessment(c).due)}
+                    </b>
+                    <ChevronRight size={14} />
+                  </button>
+                );
+              })}
+              {!ids.length && <p>没有符合条件的州城</p>}
+            </div>
+          </>
+        ))}
+      {tab === 2 && <Market s={s} update={update} />}
+    </section>
+  );
+}
+function TaxEditor({
+  s,
+  id,
+  update,
+  back,
+}: Props & { id: number; back: () => void }) {
+  const c = s.cities[id];
+  const [value, change] = useState(String(c.rate));
+  const [order, choose] = useState(c.taxOrder);
+  const rate = value.trim() === "" ? NaN : Number(value);
+  const error = taxError(s, id, rate, order);
+  const tax = assessment(c, rate, order);
+  const changed = rate !== c.rate || order !== c.taxOrder;
+  return (
+    <>
+      <section className="ledger">
+        <div className="tax-name">
+          <h3>{c.name}</h3>
+          <button onClick={back}>返回各州</button>
+        </div>
+        <div>
+          人口 {fmt(c.pop)}
+          <span>富裕 {c.wealth}</span>
+          <span>民心 {c.love}</span>
+        </div>
+        <div>
+          地方月税 {fmt(taxBase(c))} 贯
+          <span>上期 {c.lastTax < 0 ? "—" : fmt(c.lastTax) + " 贯"}</span>
+        </div>
+        <small>
+          每万人在富裕度 100 时产生 100
+          贯月税，按富裕度折算。地方留用未上缴部分。
+        </small>
+      </section>
+      <div className="field-action">
+        常规上缴
+        <input
+          aria-label="常规上缴比例"
+          inputMode="numeric"
+          type="number"
+          min="0"
+          max="100"
+          value={value}
+          onChange={(e) => change(e.target.value)}
+        />
+        %<button onClick={() => change("40")}>默认 40%</button>
+      </div>
+      <input
+        className="tax-rate"
+        aria-label="拖动调整上缴比例"
+        type="range"
+        min="0"
+        max="100"
+        value={error ? 0 : rate}
+        onChange={(e) => change(e.target.value)}
+      />
+      <b>下次征收 · 仅生效一次</b>
+      <div className="tabs levy">
+        {taxOrders.map((k) => (
+          <button
+            key={k}
+            className={order === k ? "teal" : ""}
+            aria-pressed={order === k}
+            onClick={() => choose(k)}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      {error ? (
+        <strong className="caution">{error}</strong>
+      ) : (
+        <section className="ledger">
+          <div>
+            本次上缴 {tax.percent}%<b>{fmt(tax.due)} 贯</b>
+          </div>
+          <div>
+            常例折合<b>{fmt(assessment(c, rate, "照常").due)} 贯</b>
+          </div>
+          {changed && (
+            <div>
+              调整后全国月税
+              <b>{fmt(monthlyTax(s) - assessment(c).due + tax.due)} 贯</b>
+            </div>
+          )}
+          <small>
+            {tax.love
+              ? "结算时民心 " +
+                signed(tax.love) +
+                "，富裕度 " +
+                signed(tax.wealth) +
+                "，均受上下限约束。"
+              : "民心与富裕度不变。"}{" "}
+            上缴不超过 20% 可休养生息，超过 60% 会损害民生。加征按常例的 1.5
+            倍计算，上限 100%。
+          </small>
+        </section>
+      )}
+      <button
+        className="wide red"
+        disabled={!!error || !changed}
+        onClick={() => {
+          update((g) => setTax(g, id, rate, order), c.name + "税令已定");
+          back();
+        }}
+      >
+        {changed ? "保存税令" : "税令未变"}
+      </button>
+    </>
+  );
+}
+function Market({ s, update }: Props) {
+  const daily = rations(s),
+    price = (days: number) => Math.ceil((days * daily) / grainPrice);
+  const [value, change] = useState(String(price(30)));
+  const cost = Number(value),
+    error = grainError(s, cost),
+    left = s.money - cost;
+  const reserve = s.arrears + payroll(s) * (daysToTax(s) - 1);
+  const risk = left < reserve;
+  return (
+    <>
+      <section className="ledger">
+        <h3>市集粮价 · 1 贯换 {grainPrice} 石</h3>
+        <div>
+          每日用粮 {fmt(daily)} 石
+          <b className={s.grain < daily * 8 ? "caution" : ""}>
+            可供 {duration(s.grain, daily)}
+          </b>
+        </div>
+        <small>
+          按平日军需计算，出征与作战会额外耗粮。购粮立即入仓，不耗政令。
+        </small>
+      </section>
+      <div className="field-action">
+        花费
+        <input
+          type="number"
+          inputMode="numeric"
+          min="1"
+          max={s.money}
+          aria-label="购粮金额"
+          value={value}
+          onChange={(e) => change(e.target.value)}
+        />
+        贯
+      </div>
+      <div className="tabs levy">
+        {[10, 30, 90].map((d) => (
+          <button
+            key={d}
+            disabled={!daily}
+            onClick={() => change(String(price(d)))}
+          >
+            {d} 日粮
+          </button>
+        ))}
+      </div>
+      <section className="ledger">
+        <div>
+          购入军粮
+          <b>
+            {Number.isSafeInteger(cost) && cost > 0
+              ? fmt(cost * grainPrice)
+              : "—"}{" "}
+            石
+          </b>
+        </div>
+        {!error && (
+          <>
+            <div>
+              购后存粮{" "}
+              <b>
+                {fmt(s.grain + cost * grainPrice)} 石 ·{" "}
+                {duration(s.grain + cost * grainPrice, daily)}
+              </b>
+            </div>
+            <div>
+              购后库钱<b>{fmt(left)} 贯</b>
+            </div>
+          </>
+        )}
+        <small>
+          {reserve
+            ? "下次税款到账前还需预留 " + fmt(reserve) + " 贯军饷，含欠饷。"
+            : "明日先收税，再发军饷。"}
+          攻克敌城可缴获 1,500 贯和 2,600 石，议和也可索赔。
+        </small>
+        {(error || risk) && (
+          <strong className="caution">
+            {error || "购后库钱不足以支付下次收税前的军饷。"}
+          </strong>
+        )}
+      </section>
+      <button
+        className="wide red"
+        disabled={!!error}
+        onClick={() => {
+          if (risk && !confirm("购粮后可能欠饷，仍要购买吗？")) return;
+          update(
+            (g) => buyGrain(g, cost),
+            "购入 " + fmt(cost * grainPrice) + " 石军粮",
+          );
+        }}
+      >
+        购粮入仓{!error ? " · " + fmt(cost) + " 贯" : ""}
+      </button>
+    </>
+  );
+}

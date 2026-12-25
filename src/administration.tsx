@@ -88,6 +88,7 @@ type Props = {
   s: Game;
   city: number;
   startLocal: boolean;
+  finance: (tab: number, city?: number) => void;
   enlist: (single: boolean) => void;
   focus: (id: number) => void;
   update: (effect: (g: Game) => string, msg: string) => void;
@@ -96,6 +97,7 @@ export function Administration({
   s,
   city,
   startLocal,
+  finance,
   enlist,
   focus,
   update,
@@ -162,8 +164,18 @@ export function Administration({
         <span>粮 {fmt(s.grain)} 石</span>
         <b>政令 {s.points}/4</b>
       </div>
+      <div className="tabs">
+        <button onClick={() => finance(1, local ? city : -1)}>
+          <Coins size={15} />
+          各州赋税
+        </button>
+        <button onClick={() => finance(2)}>
+          <Wheat size={15} />
+          市集购粮
+        </button>
+      </div>
       <div className="civil-acts">
-        {[3, 1, 0, 5, 2, 4].map((k) => {
+        {[3, 1, 0, 5, 4].map((k) => {
           const Icon = acts[k];
           return (
             <button
@@ -176,6 +188,10 @@ export function Administration({
             </button>
           );
         })}
+        <button onClick={() => finance(0)}>
+          <Coins size={15} />
+          府库收支
+        </button>
       </div>
       <small>{(training ? "" : "每城") + policies[kind][1] + "。"}</small>
       {!training &&
@@ -190,7 +206,7 @@ export function Administration({
                 (c, i) =>
                   c.owner === s.side && (
                     <option key={i} value={i}>
-                      {c.name} · 人口 {fmt(c.pop)}
+                      {c.name} · 富裕 {c.wealth} · 人口 {fmt(c.pop)}
                     </option>
                   ),
               )}
@@ -234,14 +250,9 @@ export function Administration({
               {scope} {preview.possible} 城，符合条件 {preview.eligible}{" "}
               城，钱粮可办 {preview.max} 城。
               {
-                [
-                  "流民多者优先",
-                  "民心低者优先",
-                  "民心高者优先",
-                  "",
-                  "",
-                  "城防低者优先",
-                ][kind]
+                ["流民多者优先", "富裕度低者优先", "", "", "", "城防低者优先"][
+                  kind
+                ]
               }
               。
             </small>

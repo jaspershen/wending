@@ -274,6 +274,26 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  19: (old) => {
+    if (!Array.isArray(old.cities)) invalid();
+    const defaults = new Map(fresh().cities.map((c) => [c.id, c.wealth]));
+    return {
+      ...old,
+      version: 20,
+      taxDay: -1,
+      taxTotal: 0,
+      cities: old.cities.map((c) => {
+        if (!record(c) || typeof c.id !== "string") invalid();
+        return {
+          ...c,
+          wealth: defaults.get(c.id),
+          rate: 40,
+          taxOrder: "照常",
+          lastTax: -1,
+        };
+      }),
+    };
+  },
   18: (old) => {
     if (!Array.isArray(old.legions)) invalid();
     return {

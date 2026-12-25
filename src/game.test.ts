@@ -11,6 +11,7 @@ import {
   finish,
   closeBattle,
   govern,
+  buyGrain,
   council,
   army,
   reason,
@@ -91,6 +92,7 @@ test("开局至陈桥三条道路，三线均可扩张获胜", () => {
   const s = fresh();
   const seen = [];
   for (let i = 0; i < 30 && s.day < 180; i++) {
+    if (s.grain < 14000) assert.equal(buyGrain(s, 1500), "");
     advance(s, 30);
     if (!s.event) continue;
     seen.push(s.event);
@@ -114,7 +116,7 @@ test("开局至陈桥三条道路，三线均可扩张获胜", () => {
       }
       while (g.points && g.money > 1200) {
         if (g.fear >= 63) council(g, "上表");
-        else if (g.grain < 9000) govern(g, 0, 1);
+        else if (g.grain < 9000) buyGrain(g, 1200);
         else if (g.drill < 72) govern(g, 0, 4);
         else if (g.cities[0].pop > 5000) govern(g, 0, 3);
         else break;
@@ -154,6 +156,7 @@ test("新州府均可治理，可经实际通路逐一攻取并完整读档", ()
       s.points = 4;
       s.money = 2000;
       assert.equal(govern(s, i, 1), "");
+      assert.equal(buyGrain(s, 600), "");
     }
   }
   while (held(s).length < s.cities.length) {

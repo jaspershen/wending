@@ -14,7 +14,6 @@ import {
   fresh,
   frontier,
   govern,
-  income,
   localArmy,
   plan,
   payroll,
@@ -58,7 +57,7 @@ test("三军分账，京师合兵不多算，军饷按实际编制逐日结算",
   );
   assert.equal(sum(rolls(s).map((r) => r.total)), totalArmy(s));
   assert.equal(payroll(s), 69);
-  const cash = s.money + income(s) - 69;
+  const cash = s.money - 69;
   advance(s, 1);
   assert.equal(s.money, cash);
   assert.deepEqual(decode(JSON.stringify(s)), s);
@@ -106,7 +105,7 @@ test("欠饷记账、受损军心、读档、补发与拒绝负数", () => {
   const s = fresh();
   s.money = 0;
   s.regular = 300000;
-  const due = payroll(s) - income(s),
+  const due = payroll(s),
     trust = s.trust;
   advance(s, 1);
   assert.equal(s.money, 0);
@@ -116,7 +115,7 @@ test("欠饷记账、受损军心、读档、补发与拒绝负数", () => {
   const g = migrate(s);
   assert.throws(() => migrate({ ...g, arrears: -1 }), SaveError);
   g.money = 5000;
-  const next = g.money + income(g) - payroll(g) - due;
+  const next = g.money - payroll(g) - due;
   advance(g, 1);
   assert.equal(g.arrears, 0);
   assert.equal(g.money, next);
@@ -159,10 +158,15 @@ test("全国屯田可遍及全境，边境与腹地分开，按钱粮限制城�
   s.money = 118 * 600;
   const prev = structuredClone(s);
   assert.equal(enact(s, farm), "");
-  assert.equal(s.grain, prev.grain + 118 * 4500);
+  assert.equal(s.grain, prev.grain);
   assert.equal(s.money, 0);
-  for (const [i, c] of s.cities.entries())
+  for (const [i, c] of s.cities.entries()) {
     assert.equal(c.love, prev.cities[i].love + (c.owner === s.side ? 2 : 0));
+    assert.equal(
+      c.wealth,
+      prev.cities[i].wealth + (c.owner === s.side ? 5 : 0),
+    );
+  }
   const copy = structuredClone(s);
   assert.ok(enact(s, farm));
   assert.deepEqual(s, copy);
@@ -217,7 +221,9 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 19,
+    version: 20,
+    taxDay: -1,
+    taxTotal: 0,
     wars: [...raw.wars, ...fresh().wars.slice(11)],
     truce: [...raw.truce, ...fresh().truce.slice(11)],
     officers: [
@@ -247,7 +253,11 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
     nextLegion: 1,
     guardLimit: 50000,
     autoGuard: false,
-    cities: raw.cities.map((c: object) => ({
+    cities: raw.cities.map((c: object, i: number) => ({
+      wealth: fresh().cities[i].wealth,
+      rate: 40,
+      taxOrder: "照常",
+      lastTax: -1,
       ...c,
       imperial: 0,
       royal: 0,
@@ -267,7 +277,7 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
     rolls(s).map((t) => t.total),
     [2200, 30000, 238400],
   );
-  const expected = s.money + income(s) - payroll(s);
+  const expected = s.money - payroll(s);
   advance(s, 1);
   assert.equal(s.money, expected);
   assert.deepEqual(migrate(s), s);
