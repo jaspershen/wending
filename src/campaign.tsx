@@ -57,8 +57,6 @@ import {
   date,
   isAid,
   command,
-  council,
-  declareWar,
   factions,
   fmt,
   modes,
@@ -74,7 +72,7 @@ import {
   type Front,
   type Game,
 } from "./game.ts";
-import { inks, realms } from "./realms.ts";
+import { inks } from "./realms.ts";
 type Props = {
   s: Game;
   update: (
@@ -2065,63 +2063,6 @@ export function Command({
           ))}
         </>
       )}
-    </section>
-  );
-}
-export function Diplomacy({ s, update }: Props) {
-  return (
-    <section className="relations">
-      <p>
-        可同时向多国宣战。议和耗费 1,800
-        贯和一道政令，将撤回该国境内各军，停战六十日。
-      </p>
-      {realms(s)
-        .filter((r) => !r.mine)
-        .map((r) => {
-          const peace = s.truce[r.id] > s.day;
-          return (
-            <div key={r.id} className="row">
-              <div>
-                <b style={{ color: inks[r.id] }}>
-                  {r.name} · {r.cities.length} 城
-                </b>
-                <small>{r.relation}</small>
-              </div>
-              <div>
-                {!s.wars[r.id] && !peace && (
-                  <button
-                    className="red"
-                    aria-label={"向" + r.name + "宣战"}
-                    onClick={() =>
-                      update(
-                        (g) => declareWar(g, r.id),
-                        "已向" + r.name + "宣战",
-                      )
-                    }
-                  >
-                    宣战
-                  </button>
-                )}
-                <button
-                  disabled={peace}
-                  aria-label={"与" + r.name + "议和"}
-                  onClick={() => {
-                    if (
-                      (!s.legions.some((a) => a.banner.enemy === r.id) &&
-                        !s.fronts.some(
-                          (f) => s.cities[f.target].owner === r.id,
-                        )) ||
-                      confirm("议和将撤回进攻" + r.name + "的各路兵马，确定？")
-                    )
-                      update((g) => council(g, "和谈", r.id), "停战六十日");
-                  }}
-                >
-                  {peace ? "停战中" : "议和"}
-                </button>
-              </div>
-            </div>
-          );
-        })}
     </section>
   );
 }

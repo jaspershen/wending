@@ -1,0 +1,361 @@
+import type { Game, Battle } from "./game.ts";
+import { roads } from "./prefectures.ts";
+
+export type Terms = {
+  cash: number;
+  take: number[];
+  give: number[];
+  days: number;
+};
+export const whitePeace = (): Terms => ({
+  cash: 0,
+  take: [],
+  give: [],
+  days: 60,
+});
+export type Conflict = {
+  enemy: number;
+  started: number;
+  partial: boolean;
+  initial: number;
+  ended: number;
+  result: "" | "议和" | "攻灭" | "受降" | "失国";
+  envoy: "" | "求和" | "投降";
+  notice: boolean;
+  next: number;
+  terms: Terms;
+  initiator: "" | "我方" | "敌方";
+  wins: number;
+  defeats: number;
+  retreats: number;
+  ours: number;
+  theirs: number;
+  gained: number[];
+  lost: number[];
+  loot: number;
+  grain: number;
+  spent: number;
+  expense: number;
+  prisoners: number;
+  enlisted: number;
+  freed: number;
+  generals: { id: number; action: "待处置" | "收编" | "释放" }[];
+};
+export function begin(
+  enemy: number,
+  started: number,
+  initial: number,
+  partial = false,
+): Conflict {
+  return {
+    enemy,
+    started,
+    initial,
+    partial,
+    ended: -1,
+    result: "",
+    envoy: "",
+    notice: false,
+    next: started + 30,
+    terms: whitePeace(),
+    initiator: "",
+    wins: 0,
+    defeats: 0,
+    retreats: 0,
+    ours: 0,
+    theirs: 0,
+    gained: [],
+    lost: [],
+    loot: 0,
+    grain: 0,
+    spent: 0,
+    expense: 0,
+    prisoners: 0,
+    enlisted: 0,
+    freed: 0,
+    generals: [],
+  };
+}
+export const ongoing = (s: Game, enemy: number) =>
+  s.conflicts.find((w) => w.enemy === enemy && !w.result);
+export function theater(s: Game, enemy: number) {
+  const old = ongoing(s, enemy);
+  if (old) return old;
+  const w = begin(
+    enemy,
+    s.day,
+    s.cities.filter((c) => c.owner === enemy).length,
+  );
+  s.conflicts.push(w);
+  return w;
+}
+export const detained = (s: Game, id: number) =>
+  s.conflicts.some((w) =>
+    w.generals.some((g) => g.id === id && g.action === "待处置"),
+  );
+export const remaining = (w: Conflict) => w.prisoners - w.freed - w.enlisted;
+export const pending = (w: Conflict) =>
+  remaining(w) > 0 || w.generals.some((g) => g.action === "待处置");
+// Scenario assignments use the existing officer roster. Never duplicate a
+// general already serving at court, or held from an earlier conflict.
+const cadres = [
+  "韩通 李重进",
+  "杨业 郭无为",
+  "耶律休哥",
+  "林仁肇 卢绛",
+  "孟昶",
+  "钱俶",
+  "郭进",
+  "曹彬",
+  "潘美",
+  "王全斌",
+  "向拱",
+];
+export function capture(s: Game, w: Conflict, all = false) {
+  for (const name of cadres[w.enemy].split(" ")) {
+    const id = s.officers.findIndex((o) => o.name === name);
+    if (id < 1 || s.officers[id].hired || detained(s, id)) continue;
+    w.generals.push({ id, action: "待处置" });
+    if (!all) break;
+  }
+}
+export function territory(w: Conflict, city: number, gain: boolean) {
+  const add = gain ? w.gained : w.lost,
+    remove = gain ? w.lost : w.gained;
+  if (remove.includes(city)) remove.splice(remove.indexOf(city), 1);
+  else if (!add.includes(city)) add.push(city);
+}
+const total = (a: number[]) => a.reduce((v, n) => v + n, 0);
+export function recordBattle(
+  s: Game,
+  enemy: number,
+  b: Battle,
+  result: string,
+) {
+  if (!s.wars[enemy]) return;
+  const w = theater(s, enemy),
+    win = result === "大捷";
+  w.spent += b.spent;
+  w.ours += Math.max(0, b.start - total(b.ours));
+  const survivors = Math.min(
+    b.foes,
+    total(b.enemy) + (b.phase || b.defense ? 0 : Math.ceil(b.foes * 0.45)),
+  );
+  // A rout removes soldiers from the line, but not all are casualties.
+  const removed = b.foes - survivors,
+    surrendered = win ? Math.floor(removed * 0.15) : 0;
+  w.theirs += removed - surrendered;
+  w.prisoners +=
+    surrendered +
+    (win ? (b.defense ? Math.floor(survivors / 2) : survivors) : 0);
+  if (win) {
+    w.wins++;
+    capture(s, w);
+    if (!b.defense) {
+      territory(w, b.target, true);
+      w.loot += 1500;
+      w.grain += 2600;
+    }
+  } else if (result === "败退" || b.defense) {
+    w.defeats++;
+    if (b.defense) territory(w, b.target, false);
+  } else if (b.duration) w.retreats++;
+}
+export function leverage(s: Game, w: Conflict) {
+  const cities = s.cities.filter((c) => c.owner === w.enemy);
+  const net = w.gained.length - w.lost.length;
+  const victory = w.wins - w.defeats;
+  const margin = Math.trunc((w.theirs + w.prisoners - w.ours) / 5);
+  const balance =
+    net * 2100 +
+    victory * 900 +
+    Math.max(-2000, Math.min(2000, margin)) -
+    w.retreats * 300;
+  const ceiling = Math.min(30000, cities.length * 1500);
+  const allowance = Math.max(
+    -6000,
+    Math.min(
+      ceiling + 7000,
+      balance +
+        Math.min(w.wins || w.defeats ? 1800 : 900, (s.day - w.started) * 30) -
+        900,
+    ),
+  );
+  const surrender =
+    net > 0 &&
+    victory > 0 &&
+    cities.length > 0 &&
+    (cities.length * 3 <= w.initial ||
+      (net >= 2 &&
+        w.gained.some((i) => s.cities[i].cap) &&
+        cities.length <= Math.ceil(w.initial / 2)));
+  return { allowance, ceiling, surrender, cities: cities.length };
+}
+export const price = (s: Game, i: number) =>
+  s.cities[i].cap ? 6000 : 1800 + Math.floor(s.cities[i].pop / 20000) * 100;
+export function border(s: Game, enemy: number, take: boolean) {
+  const owner = take ? enemy : s.side,
+    other = take ? s.side : enemy;
+  const ids = new Set<number>();
+  for (const [a, b] of roads) {
+    if (s.cities[a].owner === owner && s.cities[b].owner === other) ids.add(a);
+    if (s.cities[b].owner === owner && s.cities[a].owner === other) ids.add(b);
+  }
+  const seat = s.cities.findIndex((c) => c.owner === s.side);
+  return [...ids]
+    .filter(
+      (i) =>
+        take ||
+        (i !== seat &&
+          !s.legions.some((a) => a.city === i && a.banner.enemy !== enemy)),
+    )
+    .sort((a, b) => price(s, a) - price(s, b));
+}
+export function proposal(s: Game, w: Conflict): Terms {
+  const { allowance, ceiling, cities } = leverage(s, w);
+  const t = whitePeace();
+  let cash =
+    allowance < 0
+      ? Math.floor(allowance / 100) * 100
+      : Math.floor(allowance / 200) * 100;
+  // Once several towns have changed hands, the envoy may propose a
+  // border settlement in lieu of part of the indemnity.
+  if (cities > 1 && cash >= 2200) {
+    const town = border(s, w.enemy, true).find(
+      (i) => !s.cities[i].cap && price(s, i) <= cash,
+    );
+    if (town !== undefined) {
+      t.take.push(town);
+      cash -= price(s, town);
+    }
+  } else if (cash <= -2400 || cash < -s.money) {
+    for (const town of border(s, w.enemy, false)) {
+      if (s.cities[town].cap) continue;
+      t.give.push(town);
+      cash = Math.min(0, cash + price(s, town));
+      if (cash >= -s.money || t.give.length === 3) break;
+    }
+  }
+  t.cash = Math.min(ceiling, cash);
+  return t;
+}
+export function termsError(s: Game, w: Conflict, t: Terms) {
+  const { allowance, ceiling, cities } = leverage(s, w);
+  if (!Number.isSafeInteger(t.cash) || ![60, 90, 120].includes(t.days))
+    return "请核对赔款和停战期限";
+  if (t.cash < -s.money) return "我方府库不足，可调低赔款或改议割地";
+  if (t.cash > ceiling) return "超出对方赔付能力";
+  if (
+    !Array.isArray(t.take) ||
+    !Array.isArray(t.give) ||
+    t.take.length >= cities
+  )
+    return "最后一州须通过受降或攻灭取得";
+  for (const ids of [t.take, t.give]) {
+    const permitted = border(s, w.enemy, ids === t.take);
+    if (
+      new Set(ids).size !== ids.length ||
+      ids.length > 3 ||
+      ids.some((i) => !permitted.includes(i))
+    )
+      return "只能划转双方接壤的州府，每方最多三州";
+  }
+  const value = (ids: number[]) => total(ids.map((i) => price(s, i)));
+  const gap =
+    t.cash + value(t.take) - value(t.give) + (t.days - 60) * 10 - allowance;
+  return gap > 0
+    ? "对方不接受，需再让步 " + gap.toLocaleString("en-US") + " 贯或调整割地"
+    : "";
+}
+export function validRecords(s: Game) {
+  const detainedIds = new Set<number>(),
+    active = new Set<number>();
+  const nat = (x: number) => Number.isSafeInteger(x) && x >= 0 && x < 1e10;
+  const list = (a: number[]) =>
+    Array.isArray(a) &&
+    new Set(a).size === a.length &&
+    a.every((i) => nat(i) && s.cities[i]);
+  if (!Array.isArray(s.conflicts)) return false;
+  for (const w of s.conflicts) {
+    if (
+      !w ||
+      !nat(w.enemy) ||
+      w.enemy >= s.wars.length ||
+      typeof w.notice !== "boolean" ||
+      typeof w.partial !== "boolean" ||
+      ![
+        w.started,
+        w.initial,
+        w.next,
+        w.wins,
+        w.defeats,
+        w.retreats,
+        w.ours,
+        w.theirs,
+        w.loot,
+        w.grain,
+        w.spent,
+        w.expense,
+        w.prisoners,
+        w.freed,
+        w.enlisted,
+      ].every(nat) ||
+      w.started > s.day ||
+      remaining(w) < 0 ||
+      !["", "议和", "受降", "攻灭", "失国"].includes(w.result) ||
+      !["", "求和", "投降"].includes(w.envoy) ||
+      !["", "我方", "敌方"].includes(w.initiator) ||
+      !list(w.gained) ||
+      !list(w.lost) ||
+      w.gained.some((i) => w.lost.includes(i)) ||
+      !Array.isArray(w.generals)
+    )
+      return false;
+    if (w.result) {
+      if (!nat(w.ended) || w.ended < w.started || w.ended > s.day || w.envoy)
+        return false;
+    } else {
+      if (
+        w.ended !== -1 ||
+        active.has(w.enemy) ||
+        !s.wars[w.enemy] ||
+        w.freed ||
+        w.enlisted ||
+        (w.notice && !w.envoy)
+      )
+        return false;
+      active.add(w.enemy);
+    }
+    const t = w.terms;
+    if (
+      !t ||
+      typeof t.cash !== "number" ||
+      !nat(Math.abs(t.cash)) ||
+      ![60, 90, 120].includes(t.days) ||
+      !list(t.take) ||
+      !list(t.give) ||
+      t.take.length > 3 ||
+      t.give.length > 3 ||
+      t.take.some((i) => t.give.includes(i))
+    )
+      return false;
+    const seen = new Set<number>();
+    for (const g of w.generals) {
+      if (
+        !g ||
+        !nat(g.id) ||
+        !g.id ||
+        !s.officers[g.id] ||
+        seen.has(g.id) ||
+        !["收编", "释放", "待处置"].includes(g.action)
+      )
+        return false;
+      seen.add(g.id);
+      if (g.action === "待处置") {
+        if (detainedIds.has(g.id) || s.officers[g.id].hired) return false;
+        detainedIds.add(g.id);
+      } else if (!w.result) return false;
+    }
+  }
+  return s.wars.every((war, i) => war === active.has(i));
+}

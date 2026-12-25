@@ -1,3 +1,4 @@
+import { begin } from "./war.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -216,7 +217,19 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 12,
+    version: 13,
+    conflicts: raw.wars.flatMap((w: boolean, i: number) =>
+      w
+        ? [
+            begin(
+              i,
+              raw.day,
+              raw.cities.filter((c: any) => c.owner === i).length,
+              true,
+            ),
+          ]
+        : [],
+    ),
     scaled: false,
     eliteUsed: [0, 0],
     zones: [],

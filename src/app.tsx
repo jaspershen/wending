@@ -1,8 +1,10 @@
+import { Diplomacy } from "./diplomacy.tsx";
+import { detained, pending } from "./war.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
 import { organize } from "./game.ts";
 import { Administration, MusterRoll, CityTroops } from "./administration.tsx";
-import { Command, Deployment, Diplomacy, Position } from "./campaign.tsx";
+import { Command, Deployment, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -316,8 +318,23 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     chooseTab(tab);
     open("军务");
   }
-  const busy = s.event || s.ending || b,
-    scene = b ? "战场" : s.ending ? "终章" : s.event || view;
+  const recent = s.conflicts.findIndex((w) => w.result && w.notice);
+  const audience =
+    recent >= 0
+      ? recent
+      : s.ending || s.event
+        ? -1
+        : s.conflicts.findIndex((w) => w.notice);
+  const busy = s.event || s.ending || b || audience >= 0,
+    scene = b
+      ? "战场"
+      : audience >= 0
+        ? recent >= 0
+          ? "战后总结"
+          : "使臣入朝"
+        : s.ending
+          ? "终章"
+          : s.event || view;
   const say = (x: string) => {
     tell(x);
     clearTimeout(timer.current);
@@ -988,9 +1005,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <button key={n} onClick={() => jump(n)}>
               <Icon />
               {n}
-              {((n === "军务" && s.unread > 0) || (n === "朝堂" && atRisk)) && (
-                <i />
-              )}
+              {((n === "军务" && s.unread > 0) ||
+                (n === "朝堂" && atRisk) ||
+                (n === "外交" &&
+                  s.conflicts.some(
+                    (w) => w.envoy || (w.result && pending(w)),
+                  ))) && <i />}
             </button>
           ))}
         </nav>
@@ -1024,7 +1044,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           }}
         >
           <article
-            key={scene}
+            key={scene + audience}
             className={
               b
                 ? "war"
@@ -1130,6 +1150,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <h3>划区与选兵</h3>
                   <p>
                     地图切到「军区」，点色块查看辖州与将领。可设立军区、调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
+                  </p>
+                  <h3>条约与战俘</h3>
+                  <p>
+                    在「外交」向交战国遣使求和，议定赔款、割地和停战期限。对方来使可以还价或拒绝。重创敌国可接受投降，攻取最后一州则直接灭国。结束后从「外交
+                    →
+                    战史」复查收支与损失，在「俘虏」中收编或释放将领，分批收编或遣散士卒。
                   </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
@@ -1281,7 +1307,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         className={roster === !i ? "teal" : ""}
                         onClick={() => filter(!i)}
                       >
-                        {t} · {s.officers.filter((o) => o.hired === !i).length}
+                        {t} ·{" "}
+                        {
+                          s.officers.filter(
+                            (o, id) => o.hired === !i && !detained(s, id),
+                          ).length
+                        }
                       </button>
                     ))}
                   </div>
@@ -1290,7 +1321,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   {s.officers.map(
                     (o, i) =>
-                      o.hired === roster && (
+                      o.hired === roster &&
+                      !detained(s, i) && (
                         <div className="row" key={i}>
                           <div>
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
@@ -1369,11 +1401,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </button>
                 </>
               )}
-              {scene === "外交" && <Diplomacy s={s} update={update} />}
+              {(scene === "外交" ||
+                scene === "战后总结" ||
+                scene === "使臣入朝") && (
+                <Diplomacy s={s} update={update} notice={audience} />
+              )}
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.12　{cache}</p>
+                  <p>陈桥风云　V0.13　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

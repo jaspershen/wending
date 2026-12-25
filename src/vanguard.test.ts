@@ -1,3 +1,4 @@
+import { begin } from "./war.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -206,7 +207,10 @@ test("旧档部分抵达仍按原计划会齐，旧版单场战斗继续，拒�
   advance(old, 3);
   tick(old);
   const { timing, pending, ahead, ...legacy } = old.battle as any;
-  assert.deepEqual(migrate({ ...old, version: 7, battle: legacy }), old);
+  assert.deepEqual(migrate({ ...old, version: 7, battle: legacy }), {
+    ...old,
+    conflicts: [begin(1, old.day, 10, true)],
+  });
   const bad = march();
   bad.fronts[0].pending[0].arrival = 1;
   assert.equal(valid(bad), false);

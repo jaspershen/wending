@@ -1,3 +1,4 @@
+import { begin } from "./war.ts";
 import { regions } from "./regions.ts";
 import {
   post,
@@ -270,6 +271,32 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  12: (old) => {
+    if (
+      !Array.isArray(old.wars) ||
+      !Array.isArray(old.cities) ||
+      typeof old.day !== "number"
+    )
+      invalid();
+    const cities = old.cities,
+      day = old.day;
+    return {
+      ...old,
+      version: 13,
+      conflicts: old.wars.flatMap((active, i) =>
+        active
+          ? [
+              begin(
+                i,
+                day,
+                cities.filter((c) => record(c) && c.owner === i).length,
+                true,
+              ),
+            ]
+          : [],
+      ),
+    };
+  },
   11: (old) => ({
     ...old,
     version: 12,
@@ -464,8 +491,29 @@ export function migrate(input: unknown): Game {
             deputy: officer(z.deputy),
           };
         });
+  if (!Array.isArray(data.conflicts)) invalid();
+  const towns = (a: unknown) =>
+    Array.isArray(a) ? a.map(cities.index) : invalid();
+  const conflicts = data.conflicts.map((w) => {
+    if (!record(w) || !record(w.terms) || !Array.isArray(w.generals)) invalid();
+    return {
+      ...w,
+      gained: towns(w.gained),
+      lost: towns(w.lost),
+      terms: {
+        ...w.terms,
+        take: towns(w.terms.take),
+        give: towns(w.terms.give),
+      },
+      generals: w.generals.map((g) => {
+        if (!record(g)) invalid();
+        return { ...g, id: officers.index(g.id) };
+      }),
+    };
+  });
   const result = {
     ...data,
+    conflicts,
     zones,
     legions,
     moves,

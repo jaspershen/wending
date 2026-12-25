@@ -1,3 +1,17 @@
+import {
+  capture,
+  detained,
+  leverage,
+  ongoing,
+  recordBattle,
+  remaining,
+  termsError,
+  territory,
+  theater,
+  validRecords,
+  type Conflict,
+  type Terms,
+} from "./war.ts";
 import { roads, seats } from "./prefectures.ts";
 import {
   bases,
@@ -175,10 +189,11 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    conflicts: [] as Conflict[],
     scaled: false,
     eliteUsed: [0, 0],
     zones: [] as Zone[],
@@ -1101,7 +1116,14 @@ export function check(s: Game) {
   });
   const owners = new Set(s.cities.map((c) => c.owner));
   s.wars.forEach((war, i) => {
-    if (war && (!owners.has(i) || i === s.side)) s.wars[i] = false;
+    if (!war) return;
+    if (i === s.side) {
+      s.wars[i] = false;
+      return;
+    }
+    const w = theater(s, i);
+    if (!owners.has(i)) conclude(s, w, "攻灭");
+    else if (!owners.has(s.side)) conclude(s, w, "失国");
   });
   if (s.regional) {
     for (const z of s.zones) {
@@ -1174,7 +1196,7 @@ export function advance(s: Game, days: number) {
       s.cities.forEach((c) => {
         if (c.owner !== s.side) {
           if (!s.fronts.some((b) => s.cities[b.target] === c))
-            c.guards = Math.min(9500, c.guards + 65);
+            c.guards = Math.max(c.guards, Math.min(9500, c.guards + 65));
         } else {
           c.refugees += 100;
           c.pop += Math.floor(c.love * 2);
@@ -1212,6 +1234,7 @@ export function advance(s: Game, days: number) {
     }
     check(s);
     if (s.ending || s.battle) break;
+    for (const w of s.conflicts) if (!w.result) approach(s, w);
     if (!s.path && s.day >= 180) s.event = "陈桥驿变";
     else if (s.story < 3 && s.day >= [10, 65, 125][s.story])
       s.event = ["河朔流民", "禁中密诏", "诸将夜宴"][s.story++];
@@ -1238,6 +1261,7 @@ export function advance(s: Game, days: number) {
         s.ambush = border[0][0];
         s.raidOwner = s.cities[border[0][1]].owner;
         s.wars[s.raidOwner] = true;
+        theater(s, s.raidOwner);
         s.event = "边关急报";
       }
     }
@@ -1455,9 +1479,8 @@ export function council(s: Game, kind: string, i = 0) {
       !s.cities.some((c) => c.owner === i)
     )
       return "无法议和";
-    for (const b of [...s.fronts])
-      if (s.cities[b.target].owner === i) recall(s, b, "双方议和");
-    s.wars[i] = false;
+    if (s.wars[i])
+      return settleWar(s, i, { cash: -1800, days: 60, give: [], take: [] });
     s.truce[i] = s.day + 60;
     log(s, "与" + factions[i] + "停战六十日。");
   }
@@ -1472,6 +1495,7 @@ export function council(s: Game, kind: string, i = 0) {
     log(s, "赏赐" + o.name + "，军心振奋。");
   }
   if (kind === "招揽") {
+    if (detained(s, i)) return "请在战后总结中处置俘将";
     if (s.glory < o.skill - 28) return "声望不足";
     o.hired = true;
     o.loyal = 65;
@@ -1482,12 +1506,12 @@ export function council(s: Game, kind: string, i = 0) {
   check(s);
   return "";
 }
-function loseCity(s: Game, id: number, enemy: number) {
+function loseCity(s: Game, id: number, enemy: number, recipient?: number) {
   const c = s.cities[id],
-    owner = attacker(s, id);
+    owner = recipient ?? attacker(s, id);
   if (owner === undefined || owner === s.side) return;
   c.owner = owner;
-  if (!s.regional) return;
+  if (!s.regional && recipient === undefined) return;
   // On losing a district HQ, survivors fall back to the next friendly depot.
   const fallback = depot(s, id),
     target = fallback < 0 ? capital(s) : fallback;
@@ -1589,8 +1613,11 @@ export function choose(s: Game, i: number) {
     }
     if (i === 1 && s.money >= 1800) {
       s.money -= 1800;
+      if (s.wars[s.raidOwner]) theater(s, s.raidOwner).expense += 1800;
       log(s, c.name + "募兵固守，敌军退却。");
     } else {
+      if (s.wars[s.raidOwner])
+        territory(theater(s, s.raidOwner), s.ambush, false);
       loseCity(s, s.ambush, Math.min(9200, 3400 + s.day * 8));
       s.fear += 12;
       log(s, "放弃" + c.name + "，朝野震动。");
@@ -1954,6 +1981,7 @@ export function start(
     if (source !== id) battle.defenseBase = source;
     battle.garrison = true;
   }
+  if (s.wars[s.raidOwner]) theater(s, s.raidOwner);
   s.battle = battle;
   log(
     s,
@@ -1970,6 +1998,8 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
   const c = s.cities[b.target],
     o = s.officers[b.leader],
     win = result === "大捷";
+  const enemy = b.defense ? attacker(s, b.target) : c.owner;
+  if (enemy !== undefined) recordBattle(s, enemy, b, result);
   b.outcome = result;
   const front = isFront(b) ? b : null;
   if (front) {
@@ -2046,6 +2076,7 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
       "。",
   );
   check(s);
+  if (enemy !== undefined && s.wars[enemy]) approach(s, theater(s, enemy), win);
 }
 // Settle earlier casualties before adding a new contingent at full strength.
 function join(b: Front, units: Unit[]) {
@@ -2230,9 +2261,153 @@ export function declareWar(s: Game, i: number) {
   if (s.wars[i]) return "已在交战";
   if (s.truce[i] > s.day) return "停战期内";
   s.wars[i] = true;
+  theater(s, i);
   log(s, "向" + factions[i] + "宣战，两国交兵。");
   return "";
 }
+function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
+  w.result = result;
+  w.ended = s.day;
+  w.envoy = "";
+  w.notice = true;
+  s.wars[w.enemy] = false;
+  if (result === "攻灭" || result === "受降") capture(s, w, true);
+  report(
+    s,
+    factions[w.enemy] + "战事结束 · " + result + "。战后总结已存入外交战史。",
+  );
+}
+function approach(s: Game, w: Conflict, afterVictory = false) {
+  if (!s.wars[w.enemy] || w.result || !held(s).length) return;
+  const { surrender, allowance, cities } = leverage(s, w);
+  if (!cities) return;
+  if (w.envoy === "投降" && !surrender) {
+    w.envoy = "";
+    w.notice = false;
+  }
+  if (surrender && w.envoy !== "投降" && (afterVictory || s.day >= w.next)) {
+    w.envoy = "投降";
+  } else if (
+    !w.envoy &&
+    ((afterVictory && allowance >= 1000 && w.next === w.started + 30) ||
+      s.day >= w.next)
+  ) {
+    w.envoy = "求和";
+  } else return;
+  w.notice = true;
+  report(s, factions[w.enemy] + "遣使" + w.envoy + "，可在外交中接见。");
+}
+export function refuse(s: Game, enemy: number) {
+  const w = ongoing(s, enemy);
+  if (!w?.envoy) return "使团已离开";
+  log(s, "拒绝" + factions[enemy] + "使团，继续交战。");
+  w.notice = false;
+  w.envoy = "";
+  w.next = s.day + 20;
+  return "";
+}
+export function settleWar(s: Game, enemy: number, terms: Terms | null) {
+  const w = ongoing(s, enemy);
+  if (!w || !s.wars[enemy] || s.battle || s.event || s.ending)
+    return "当前无法议约";
+  if (terms) {
+    const why = termsError(s, w, terms);
+    if (why) return why;
+  } else if (!leverage(s, w).surrender) return "对方尚不肯投降";
+  if (!w.envoy && !s.points) return "本旬政令已用尽";
+  const result = terms ? "议和" : "受降";
+  if (!w.envoy) s.points--;
+  w.initiator = w.envoy ? "敌方" : "我方";
+  // Recall before transfers so the old owner still identifies the front.
+  for (const b of [...s.fronts])
+    if (s.cities[b.target].owner === enemy) recall(s, b, "双方" + result);
+  for (const a of [...s.legions])
+    if (a.banner.enemy === enemy) standDown(s, a.banner.id);
+  if (terms) {
+    w.terms = structuredClone({ ...terms, cash: terms.cash || 0 });
+    s.money += terms.cash;
+    s.truce[enemy] = s.day + terms.days;
+    const refuge = s.cities.find(
+      (c, i) => c.owner === enemy && !terms.take.includes(i),
+    )!;
+    for (const i of terms.take) {
+      const c = s.cities[i];
+      refuge.guards += c.guards;
+      c.guards = 0;
+      c.owner = s.side;
+      territory(w, i, true);
+    }
+    for (const i of terms.give) {
+      loseCity(s, i, 0, enemy);
+      territory(w, i, false);
+    }
+  } else {
+    for (const [i, c] of s.cities.entries())
+      if (c.owner === enemy) {
+        territory(w, i, true);
+        w.prisoners += c.guards;
+        c.guards = 0;
+        c.owner = s.side;
+      }
+  }
+  conclude(s, w, result);
+  check(s);
+  return "";
+}
+export function disposeSoldiers(
+  s: Game,
+  index: number,
+  n: number,
+  base: number,
+) {
+  const w = s.conflicts[index];
+  if (!w?.result || !Number.isSafeInteger(n) || n < 1 || n > remaining(w))
+    return "请核对待处置人数";
+  if (base === -1) {
+    w.freed += n;
+    log(s, "遣散" + factions[w.enemy] + "降卒 " + fmt(n) + " 人，放归乡里。");
+  } else {
+    if (
+      !Number.isInteger(base) ||
+      s.cities[base]?.owner !== s.side ||
+      depot(s, base) !== base
+    )
+      return "请选择己方大营";
+    w.enlisted += n;
+    s.cities[base].guards += n;
+    log(
+      s,
+      "收编" +
+        factions[w.enemy] +
+        "降卒 " +
+        fmt(n) +
+        " 人，编入" +
+        s.cities[base].name +
+        "城防军队。",
+    );
+  }
+  return "";
+}
+export function disposeOfficer(
+  s: Game,
+  index: number,
+  id: number,
+  hire: boolean,
+) {
+  const w = s.conflicts[index],
+    g = w?.generals.find((o) => o.id === id);
+  if (!w?.result || !g || g.action !== "待处置" || s.officers[id].hired)
+    return "该将领已不在俘册";
+  g.action = hire ? "收编" : "释放";
+  const o = s.officers[id];
+  if (hire) {
+    o.hired = true;
+    o.loyal = 55;
+  }
+  log(s, g.action + factions[w.enemy] + "将领" + o.name + "。");
+  return "";
+}
+
 function report(s: Game, text: string) {
   log(s, text);
   s.reports.unshift(s.log[0]);
@@ -2689,6 +2864,10 @@ export function returnHome(s: Game, scope: RecallScope, withdraw = false) {
 }
 
 function divert(s: Game, m: Move) {
+  if (m.kind === "增援") {
+    const w = ongoing(s, s.cities[m.target].owner);
+    if (w) w.spent += 300;
+  }
   // An interrupted mixed relief force returns by original camp. The commander
   // stays occupied with the last column rather than being assigned multiple times.
   const positions =
@@ -2749,6 +2928,7 @@ function release(s: Game, b: Front, retain = false) {
   }
 }
 function disengage(s: Game, b: Front) {
+  recordBattle(s, s.cities[b.target].owner, b, "撤军");
   const c = s.cities[b.target];
   if (b.duration && c.owner !== s.side) {
     c.guards = Math.max(
@@ -3016,7 +3196,7 @@ export function valid(obj: unknown): obj is Game {
     );
   }
   // Visiting companies have variable length, unlike the fixed city roster.
-  const { cities, legions, zones, ...fixed } = base;
+  const { cities, legions, zones, conflicts, ...fixed } = base;
   if (
     !matches(fixed, s) ||
     s.eliteUsed.some((n) => n < 0) ||
@@ -3095,7 +3275,7 @@ export function valid(obj: unknown): obj is Game {
     s.wars.some((w, i) => w && (s.side === i || s.truce[i] > s.day))
   )
     return false;
-  if (!Array.isArray(s.moves)) return false;
+  if (!Array.isArray(s.moves) || !validRecords(s)) return false;
   const districtsSeen = new Set<number>(),
     citySet = new Set<number>(),
     officerSet = new Set<number>(),

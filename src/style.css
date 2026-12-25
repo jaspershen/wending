@@ -3684,3 +3684,142 @@ input[type="range"] {
     font-size: 13px;
   }
 }
+/* 使节、和约与战史 */
+.pact .accord-banner {
+  background: linear-gradient(135deg, #133735, #22615b);
+  color: #ffedbc;
+  padding: 13px;
+  border: 1px solid #97733c;
+  box-shadow: inset 0 0 0 3px #f7dc9e18;
+  border-radius: 5px;
+  display: grid;
+  gap: 8px;
+}
+.accord-banner > div,
+.accord-pair,
+.accord-pair > span,
+.accord-land label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.accord-banner strong {
+  font-size: 21px;
+}
+.accord-banner > span,
+.accord-stats {
+  font-size: 14px;
+  color: #fff5da;
+}
+.accord-banner > div:first-child > b {
+  border: 1px solid #ebcd86;
+  color: #ffdfa3;
+  border-radius: 3px;
+  font-size: 14px;
+  padding: 3px 8px;
+}
+.accord-pair {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.accord-pair > span {
+  flex: 1;
+  white-space: nowrap;
+}
+.accord-pair b,
+.pact .net,
+.pact .front-card strong {
+  color: #195954;
+}
+.pact .net,
+.pact .refusal {
+  background: #2760530e;
+  padding: 8px;
+  border-radius: 3px;
+  font-weight: bold;
+  font-size: 14px;
+}
+.pact .refusal {
+  color: #8c301f;
+  background: #a2412810;
+}
+.pact .front-card {
+  gap: 9px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pact .front-card p,
+.pact .front-card small {
+  margin: 0;
+}
+.pact .ledger p {
+  border-top: 1px solid #bea97a77;
+  padding-top: 7px;
+  font-size: 14px;
+}
+.pact .field-action {
+  gap: 8px;
+}
+.pact .field-action select,
+.pact .field-action input {
+  min-width: 0;
+  flex: 1;
+}
+.pact .accord-land {
+  display: grid;
+  gap: 4px;
+  max-height: 178px;
+  overflow: auto;
+}
+.pact .accord-land label {
+  min-height: 40px;
+  border-bottom: 1px solid #b5935d55;
+  cursor: pointer;
+}
+.accord-land small {
+  margin-left: auto !important;
+}
+.pact summary {
+  cursor: pointer;
+  color: #74492a;
+  padding-block: 5px;
+  font-weight: bold;
+}
+.pact .tabs button {
+  padding-inline: 4px;
+  font-size: 15px;
+  white-space: normal;
+}
+.pact .front-card .row:last-child {
+  padding: 0;
+  border: 0;
+}
+.pact .row small {
+  font-size: 14px;
+}
+.pact .row button {
+  padding-inline: 7px;
+}
+@media (max-width: 380px) {
+  .pact .row,
+  .accord-pair {
+    font-size: 14px;
+  }
+  .pact .row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pact .front-card {
+    padding: 9px;
+  }
+  .pact .accord-banner {
+    padding: 10px;
+  }
+  .pact .tabs button {
+    font-size: 14px;
+  }
+  .accord-pair {
+    gap: 8px;
+  }
+}
