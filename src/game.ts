@@ -1,6 +1,16 @@
 import {
+  honors,
+  validHonors,
+  nextRank,
+  pendingMerit,
+  threshold,
+  danger,
+  review,
+} from "./loyalty.ts";
+import {
   captor,
   defectionChance,
+  prestige,
   approachInterval,
   rulerHeld,
   rejoin,
@@ -13,7 +23,10 @@ import {
   offers,
 } from "./captivity.ts";
 import {
-  additions,
+  roster,
+  rebelLeaders,
+  rebelBase,
+  rebelRealm,
   capture,
   nativeRealm,
   sovereigns,
@@ -58,7 +71,14 @@ export const factions = [
   "赵氏",
   "南汉",
   "武平",
+  ...rebelLeaders.map((n) => n + "军"),
 ];
+export function rebelColor(i: number, light: boolean) {
+  const rgb = [0, 2, 4].map((j) =>
+    Math.round((light ? 172 : 85) + 44 * Math.cos(i * 2.4 + j)),
+  );
+  return "#" + rgb.map((n) => n.toString(16).padStart(2, "0")).join("");
+}
 export const colors = [
   "#21615d",
   "#963d29",
@@ -71,6 +91,7 @@ export const colors = [
   "#09546b",
   "#98501f",
   "#317282",
+  ...rebelLeaders.map((_, i) => rebelColor(i, false)),
 ];
 // Preserve the initial balance and coordinates of the original fifteen cities.
 const original = [
@@ -104,10 +125,6 @@ const links = seats.map((_, i) =>
 export function goal(side: number) {
   return side === 8 ? 12 : seats.filter(([, owner]) => owner === 0).length + 4;
 }
-const names =
-  "赵匡胤 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 韩通 李重进 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽 杨业 郭无为 耶律休哥 林仁肇 卢绛 钱俶 孟昶".split(
-    " ",
-  );
 export const styles = ["善战", "勇进", "稳健", "奇袭", "谋略"];
 export const clamp = (x: number, lo = 0, hi = 100) =>
   Math.max(lo, Math.min(x, hi));
@@ -214,7 +231,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -284,7 +301,7 @@ export function fresh() {
         wall: cap ? 85 : 52 + (i % 4) * 6,
       };
     }),
-    officers: [...names, ...additions].map((name, i) => ({
+    officers: roster.map((name, i) => ({
       id: name,
       name,
       skill: [96, 90, 88, 80, 70, 91][i] || 72 + ((i * 7) % 21),
@@ -292,6 +309,7 @@ export function fresh() {
       loyal: i === 0 ? 100 : i < 8 ? 82 - i * 3 : 28 + ((i * 7) % 28),
       hired: i < 8,
       merit: 0,
+      honors: honors(),
     })),
     battle: null as Battle | null,
     log: [
@@ -1351,6 +1369,129 @@ export function losses(s: Game, n: number) {
   s.personal -= p;
   s.regular = Math.max(0, s.regular - (n - p));
 }
+function leaveService(s: Game, id: number, employer = -1) {
+  // Close former commissions. An officer changing sides can be taken again.
+  for (const war of s.conflicts)
+    if (!war.result) {
+      const past = war.generals.find((g) => g.id === id && g.action === "收编");
+      if (past) past.action = "转投";
+    }
+  const o = s.officers[id];
+  o.hired = false;
+  o.loyal = 55;
+  o.honors = {
+    ...honors(o.merit),
+    employer,
+    departures: o.honors.departures + Number(employer >= 0),
+  };
+}
+function noticeMerit(s: Game, i: number) {
+  const o = s.officers[i];
+  if (i <= 0 || o.honors.waiting >= 0 || pendingMerit(o) < threshold) return;
+  o.honors.waiting = s.day;
+  report(
+    s,
+    o.name +
+      "已积战功 " +
+      pendingMerit(o) +
+      "，请在「将领 → 麾下」封官或加爵。" +
+      date(review(o, s.day).first) +
+      "起，久候不封将降低忠诚。",
+  );
+}
+export function rebellionSeat(s: Game, i: number) {
+  const zone = assigned(s, i);
+  if (!zone || zone.chief !== i) return -1;
+  const base = depot(s, zone.hub);
+  if (base < 0 || base === capital(s) || s.cities[base].guards < 2000)
+    return -1;
+  return base;
+}
+function depart(s: Game, i: number) {
+  const o = s.officers[i],
+    base = rebellionSeat(s, i);
+  if (base >= 0) {
+    const enemy = rebelRealm(i),
+      city = s.cities[base];
+    const force = Math.floor(city.guards * 0.6);
+    city.guests = share(city.guests, city.guards, city.guards - force);
+    city.guards -= force;
+    loseCity(s, base, force, enemy);
+    leaveService(s, i, enemy);
+    s.truce[enemy] = 0;
+    declareWar(s, enemy);
+    report(
+      s,
+      o.name +
+        "率城防军 " +
+        fmt(force) +
+        " 人据" +
+        city.name +
+        "自立，已与我军开战。余部转往友军驻地。",
+    );
+  } else {
+    // Prefer enemies at war, then the more prestigious of the surviving courts.
+    const courts = Array.from(new Set(s.cities.map((c) => c.owner)))
+      .filter(
+        (id) =>
+          id !== s.side &&
+          id < rebelBase &&
+          s.truce[id] <= s.day &&
+          !rulerHeld(s, id),
+      )
+      .sort(
+        (a, b) =>
+          Number(s.wars[b]) - Number(s.wars[a]) ||
+          prestige(s, b) - prestige(s, a),
+      );
+    if (!courts.length) return;
+    leaveService(s, i, courts[0]);
+    report(
+      s,
+      o.name +
+        "因忠诚低落，主动投奔" +
+        factions[courts[0]] +
+        "，日后可能领军来袭。",
+    );
+  }
+  check(s);
+}
+function reviewLoyalty(s: Game, random: () => number) {
+  for (const [i, o] of s.officers.entries()) {
+    if (!i || !o.hired || captor(s, i)) continue;
+    noticeMerit(s, i);
+    const h = o.honors,
+      r = review(o, s.day);
+    if (o.loyal > danger) h.warned = -1;
+    if (r.due) {
+      o.loyal = clamp(o.loyal - r.penalty);
+      const msg =
+        o.name + "久候未封，忠诚 −" + r.penalty + "，现为 " + o.loyal + "。";
+      if (s.day === r.first) report(s, msg);
+      else log(s, msg);
+    }
+    if (o.loyal > danger) continue;
+    if (h.warned < 0) {
+      h.warned = s.day;
+      const base = rebellionSeat(s, i);
+      report(
+        s,
+        o.name +
+          "忠诚仅 " +
+          o.loyal +
+          "，" +
+          (base >= 0 ? "可能据" + s.cities[base].name + "自立" : "有投敌之险") +
+          "。请在下一旬前封赏安抚。",
+      );
+      continue;
+    }
+    // Never pull staff out of a live formation or an order in transit.
+    if (s.day - h.warned < 10 || (!available(s, i) && !assigned(s, i)))
+      continue;
+    if (random() * 100 < review(o, s.day).risk) depart(s, i);
+  }
+}
+
 function approachCaptives(s: Game, random: () => number) {
   for (const w of s.conflicts) {
     for (const p of w.captives) {
@@ -1370,19 +1511,10 @@ function approachCaptives(s: Game, random: () => number) {
         );
         continue;
       }
-      // Close previous enlistments so this officer can be captured again
-      // by the player without duplicating a pending prisoner record.
-      for (const war of s.conflicts)
-        if (!war.result) {
-          const past = war.generals.find(
-            (g) => g.id === p.id && g.action === "收编",
-          );
-          if (past) past.action = "转投";
-        }
+      leaveService(s, p.id);
       p.method = "投敌";
       p.offerDay = s.day;
-      o.hired = false;
-      o.loyal = 55;
+
       report(
         s,
         o.name +
@@ -1441,6 +1573,7 @@ export function advance(
       }
     }
     approachCaptives(s, random);
+    if (s.day % 10 === 0) reviewLoyalty(s, random);
     march(s);
     if (s.day % 30 === 0) {
       s.fear -= 2;
@@ -1684,8 +1817,10 @@ export function govern(s: Game, id: number, k: number, tier = 1) {
 }
 export function council(s: Game, kind: string, i = 0) {
   const o = s.officers[i],
-    price =
-      kind === "和谈"
+    rank = (kind === "封官" || kind === "加爵") && o ? nextRank(o, kind) : null,
+    price = rank
+      ? rank.price
+      : kind === "和谈"
         ? 1800
         : kind === "上表"
           ? 1200
@@ -1712,9 +1847,31 @@ export function council(s: Game, kind: string, i = 0) {
     s.glory += 2;
     log(s, s.side ? "抚慰诸将，猜忌消退。" : "上表述职，朝廷释疑。");
   }
+  if (kind === "封官" || kind === "加爵") {
+    if (!rank || !o.hired || i <= 0 || captor(s, i))
+      return "仅可封赏未被俘的麾下将领";
+    if (!rank.rank) return "已达最高品级";
+    if (o.merit < rank.required) return "累计战功不足";
+    const h = o.honors;
+    h[rank.key]++;
+    h.credited = o.merit;
+    h.waiting = -1;
+    o.loyal = clamp(o.loyal + rank.gain);
+    if (o.loyal > danger) h.warned = -1;
+    log(
+      s,
+      o.name +
+        (kind === "封官" ? "升任" : "进爵") +
+        rank.rank +
+        "，忠诚升至 " +
+        o.loyal +
+        "。",
+    );
+  }
   if (kind === "赏赐") {
-    if (!o?.hired || captor(s, i)) return "仅可赏赐未被俘的麾下将领";
+    if (!o?.hired || i <= 0 || captor(s, i)) return "仅可赏赐未被俘的麾下将领";
     o.loyal = clamp(o.loyal + 12);
+    if (o.loyal > danger) o.honors.warned = -1;
     s.trust += 2;
     log(s, "赏赐" + o.name + "，军心振奋。");
   }
@@ -1803,7 +1960,10 @@ export function choose(s: Game, i: number) {
       for (const c of s.cities) c.imperial = Math.floor(c.imperial * ratio);
       s.regular = keep - posted(s);
       s.officers.forEach((o, k) => {
-        if (o.loyal < 60 && !captor(s, k)) o.hired = false;
+        if (o.hired && k > 0 && o.loyal < 60 && !captor(s, k)) {
+          o.hired = false;
+          o.honors = { ...honors(o.merit), departures: o.honors.departures };
+        }
       });
       s.fear = 20;
     } else {
@@ -1872,7 +2032,10 @@ export function choose(s: Game, i: number) {
       if (!i) {
         s.money -= 1500;
         s.officers.forEach((o, k) => {
-          if (o.hired && !captor(s, k)) o.loyal = clamp(o.loyal + 10);
+          if (o.hired && !captor(s, k)) {
+            o.loyal = clamp(o.loyal + 10);
+            if (o.loyal > danger) o.honors.warned = -1;
+          }
         });
       } else {
         s.fear -= 8;
@@ -2273,10 +2436,13 @@ export function finish(
     s.glory += 8;
     s.trust += 5;
     s.fear += s.side === 0 ? 7 : 2;
-    o.merit++;
-    if (b.deputy >= 0) s.officers[b.deputy].merit++;
-    if (front) for (const i of front.support) s.officers[i].merit++;
+    for (const i of [b.leader, b.deputy, ...(front?.support ?? [])]) {
+      if (i < 0) continue;
+      s.officers[i].merit++;
+      noticeMerit(s, i);
+    }
     o.loyal = clamp(o.loyal + 3);
+    if (o.loyal > danger) o.honors.warned = -1;
     o.skill = clamp(o.skill + 1);
     if (!b.defense) {
       c.owner = s.side;
@@ -3614,11 +3780,18 @@ export function valid(obj: unknown): obj is Game {
         c.name !== seats[i][0] ||
         !factions[c.owner],
     ) ||
+    s.cities.some(
+      (c) =>
+        c.owner >= rebelBase &&
+        s.officers[c.owner - rebelBase + 1]?.honors.employer !== c.owner,
+    ) ||
     s.officers.some(
       (o, i) =>
         o.id !== base.officers[i].id ||
         o.name !== base.officers[i].name ||
-        !styles[o.style],
+        !styles[o.style] ||
+        !validHonors(s, i) ||
+        (o.honors.employer >= rebelBase && o.honors.employer !== rebelRealm(i)),
     ) ||
     (s.ambush !== -1 && !s.cities[s.ambush]) ||
     !Array.isArray(s.log) ||

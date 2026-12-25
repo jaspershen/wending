@@ -4,7 +4,7 @@ import {
   validCaptives,
   type Hostage,
 } from "./captivity.ts";
-import { capture, detained } from "./command.ts";
+import { capture, detained, rebelBase } from "./command.ts";
 export { detained };
 import type { Game, Battle } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
@@ -144,6 +144,7 @@ export function courtSeat(s: Game, enemy: number) {
   return best;
 }
 export function seatTitle(s: Game, i: number) {
+  if (s.cities[i].owner >= rebelBase) return "军府";
   return s.cities[i].owner === s.side ||
     (s.cities[i].cap && seats[i][1] === s.cities[i].owner)
     ? "京师"
@@ -157,7 +158,7 @@ export function exits(s: Game, id: number) {
     .sort((a, b) => s.cities[b].guards - s.cities[a].guards || a - b);
 }
 function stormCourt(s: Game, w: Conflict, b: Battle) {
-  if (courtSeat(s, w.enemy) !== b.target) return;
+  if (w.enemy >= rebelBase || courtSeat(s, w.enemy) !== b.target) return;
   const force = total(b.ours);
   // Only troops that reached the battlefield count. A strong assault seals
   // the gates. A weaker force can still prevent escape by cutting all roads.

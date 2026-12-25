@@ -1,3 +1,4 @@
+import { honors } from "./loyalty.ts";
 import type { Game, Battle } from "./game.ts";
 import type { Conflict } from "./war.ts";
 
@@ -17,11 +18,15 @@ export type Hostage = {
 export const firstApproach = 10,
   approachInterval = 20;
 export function defectorRealm(s: Game, id: number) {
+  const employer = s.officers[id]?.honors.employer;
+  if (employer >= 0) return employer;
   return s.conflicts.find((w) =>
     w.captives.some((p) => p.id === id && p.method === "投敌" && !p.returned),
   )?.enemy;
 }
 export function rejoin(s: Game, id: number) {
+  const o = s.officers[id];
+  o.honors = { ...honors(o.merit), departures: o.honors.departures };
   for (const w of s.conflicts) {
     const record = w.captives.find(
       (p) => p.id === id && p.method === "投敌" && !p.returned,
@@ -34,7 +39,7 @@ export function rejoin(s: Game, id: number) {
 const courtGlory = [55, 63, 78, 71, 56, 65, 48, 60, 50, 52, 59];
 export function prestige(s: Game, enemy: number) {
   if (enemy === s.side) return s.glory;
-  let score = courtGlory[enemy];
+  let score = courtGlory[enemy] ?? 50;
   for (const w of s.conflicts)
     if (w.enemy === enemy) {
       score += 3 * (w.defeats - w.wins) + 2 * (w.lost.length - w.gained.length);
@@ -136,7 +141,9 @@ export function loseOfficer(
 export function validCaptives(s: Game) {
   const waiting = new Set<number>(),
     turned = new Set<number>();
-  const departures = new Map<number, number>();
+  const departures = new Map(
+    s.officers.map((o, i) => [i, o.honors.departures]),
+  );
   const exchanged = new Map<string, number>();
   const returned = new Map<string, number>();
   const officer = (id: number) =>
@@ -172,7 +179,12 @@ export function validCaptives(s: Game) {
         if (p.offerDay > s.day || w.enemy === s.side) return false;
         departures.set(p.id, (departures.get(p.id) ?? 0) + 1);
         if (!p.returned) {
-          if (s.officers[p.id].hired || turned.has(p.id)) return false;
+          if (
+            s.officers[p.id].hired ||
+            s.officers[p.id].honors.employer >= 0 ||
+            turned.has(p.id)
+          )
+            return false;
           turned.add(p.id);
         }
       }

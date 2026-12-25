@@ -196,6 +196,7 @@ test("第14版旧档保留旧有招募和俘册，给进行中的战场补上可
   assert.equal(start(s, 4, 1, 3500, 3), "");
   const raw = JSON.parse(JSON.stringify(s));
   raw.version = 14;
+  raw.wars.length = raw.truce.length = 11;
   raw.officers = raw.officers.slice(0, 30);
   delete raw.fronts[0].rival;
   raw.conflicts[0].generals.push({ id: 24, action: "待处置" });

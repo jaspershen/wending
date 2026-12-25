@@ -1,5 +1,5 @@
 import { prestige, defectorRealm } from "./captivity.ts";
-import { service } from "./command.ts";
+import { service, rebelBase } from "./command.ts";
 import { people, courtPeople, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { bases, color, district, depot } from "./regions.ts";
@@ -281,7 +281,7 @@ export function TerritoryMap({
       {!defense &&
         !detail &&
         all.map(({ cities, id, name }) => {
-          const [seat, ax, ay] = anchors[id];
+          const [seat, ax, ay] = anchors[id] ?? ["", 0, 0];
           const home = cities.some((i) => s.cities[i].id === seat);
           const { x, y } = home
             ? { x: ax, y: ay }
@@ -463,7 +463,15 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
   const [expanded, expand] = useState(false);
   const [current, show] = useState("");
   const [title, bio] = people[ruler];
-  const reigning = id === 7 ? "大宋皇帝" : id === 8 ? "赵氏之主" : title;
+  const founder =
+    id >= rebelBase ? s.officers.find((o) => o.id === ruler) : undefined;
+  const reigning = founder
+    ? "自立军主"
+    : id === 7
+      ? "大宋皇帝"
+      : id === 8
+        ? "赵氏之主"
+        : title;
   const status =
     id === s.side
       ? id === 0
@@ -494,10 +502,17 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
           {prestige(s, id)}
         </small>
       </div>
-      <div className="figures-heading">
-        <strong>将领与臣僚 · {names.length}</strong>
-        <small>点姓名读小传</small>
-      </div>
+      {founder && (
+        <p>
+          亲自领军 · 统率 {founder.skill} · 战功 {founder.merit}
+        </p>
+      )}
+      {names.length > 0 && (
+        <div className="figures-heading">
+          <strong>将领与臣僚 · {names.length}</strong>
+          <small>点姓名读小传</small>
+        </div>
+      )}
       {(expanded ? names : names.slice(0, 4)).map((n) => {
         const [role, text] = people[n],
           index = s.officers.findIndex((o) => o.name === n);
@@ -623,7 +638,8 @@ export function RealmProfile({
             onClick={() => locate(throne)}
           >
             <Castle size={17} /> {seatTitle(s, throne)} ·{" "}
-            {s.cities[throne].name} <small>国主驻跸</small>
+            {s.cities[throne].name}{" "}
+            <small>{id >= rebelBase ? "军府所在" : "国主驻跸"}</small>
             <ChevronRight size={16} />
           </button>
         ) : (

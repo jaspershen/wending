@@ -106,7 +106,20 @@ test("周末州府、同名州及陆海通路全图连通", () => {
   const s = fresh();
   assert.deepEqual(
     factions.map((_, i) => s.cities.filter((c) => c.owner === i).length),
-    [118, 10, 16, 21, 46, 13, 3, 0, 0, 47, 10],
+    [
+      118,
+      10,
+      16,
+      21,
+      46,
+      13,
+      3,
+      0,
+      0,
+      47,
+      10,
+      ...factions.slice(11).map(() => 0),
+    ],
   );
   assert.equal(new Set(s.cities.map((c) => c.id)).size, seats.length);
   for (const [id, names] of [

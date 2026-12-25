@@ -1,3 +1,4 @@
+import { honors } from "./loyalty.ts";
 import { firstApproach } from "./captivity.ts";
 import { begin } from "./war.ts";
 import { regions } from "./regions.ts";
@@ -115,7 +116,7 @@ function fromV2(old: Record<string, unknown>) {
   }
   const extra = model.cities.filter((c) => !originalCities.includes(c.id));
   if (old.side === 7) for (const c of extra) if (c.owner === 0) c.owner = 7;
-  const truce = [...old.truce, ...model.truce.slice(7)];
+  const truce = [...old.truce, ...model.truce.slice(7, 11)];
   if (
     (old.ambush !== -1 && !cities[Number(old.ambush)]) ||
     (record(old.battle) && !cities[Number(old.battle.target)])
@@ -132,7 +133,7 @@ function fromV2(old: Record<string, unknown>) {
 
 function fromV3(old: Record<string, unknown>) {
   if (!Array.isArray(old.cities) || !Array.isArray(old.truce)) invalid();
-  const wars = factions.map(() => false);
+  const wars = factions.slice(0, 11).map(() => false);
   let hq = old.cities.findIndex(
     (c) => c?.id === "开封" && c.owner === old.side,
   );
@@ -273,6 +274,27 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  17: (old) => {
+    if (
+      !Array.isArray(old.officers) ||
+      !Array.isArray(old.wars) ||
+      old.wars.length !== 11 ||
+      !Array.isArray(old.truce) ||
+      old.truce.length !== 11
+    )
+      invalid();
+    const base = fresh();
+    return {
+      ...old,
+      version: 18,
+      wars: [...old.wars, ...base.wars.slice(11)],
+      truce: [...old.truce, ...base.truce.slice(11)],
+      officers: old.officers.map((o) => {
+        if (!record(o) || typeof o.merit !== "number") invalid();
+        return { ...o, honors: honors(o.merit) };
+      }),
+    };
+  },
   16: (old) => {
     if (!Array.isArray(old.conflicts) || typeof old.day !== "number") invalid();
     // No retroactive rolls. Even a long-held officer gets a rescue window.

@@ -3886,3 +3886,50 @@ input[type="range"] {
   color: #943c27;
   font-size: 18px;
 }
+
+.honors {
+  background: #fffaea94;
+  border: 1px solid #cbb589;
+  padding: 8px 11px;
+  border-radius: 5px;
+}
+.honor-line,
+.honor-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.honor-line {
+  font-size: 14px;
+  color: #605134;
+}
+.honors summary {
+  cursor: pointer;
+  padding: 9px 0 3px;
+  color: #155852;
+  font-weight: 700;
+}
+.honors small {
+  display: block;
+}
+.honors .grievance {
+  color: #942d19;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.honor-action {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #c5ae827a;
+}
+.honor-action button {
+  min-width: 85px;
+  min-height: 40px;
+  padding: 5px 8px;
+}
+.honor-action button:enabled {
+  background: #18554d;
+  color: #fff5d6;
+}

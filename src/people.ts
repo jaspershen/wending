@@ -214,7 +214,7 @@ export function courtPeople(s: Game, id: number) {
     .filter((o, i) => (id === s.side ? o.hired : service(s, i) === id))
     .map((o) => o.name);
   const names = Array.from(
-    new Set([...roster, ...historical[id].split(" ")]),
+    new Set([...roster, ...(historical[id]?.split(" ") ?? [])]),
   ).filter((n) => n !== ruler);
   return { ruler, names };
 }

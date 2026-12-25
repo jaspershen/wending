@@ -3,7 +3,7 @@ import type { Conflict } from "./war.ts";
 import type { Game } from "./game.ts";
 import { district, regions } from "./regions.ts";
 
-export const sovereigns = [
+const courts = [
   "柴宗训",
   "刘钧",
   "耶律璟",
@@ -37,6 +37,18 @@ export const additions =
   "范质 萧思温 王昭远 赵崇韬 沈承礼 孙承祐 梁延嗣 孙光宪 潘崇彻 龚澄枢 张文表 李观象".split(
     " ",
   );
+const names =
+  "赵匡胤 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 韩通 李重进 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽 杨业 郭无为 耶律休哥 林仁肇 卢绛 钱俶 孟昶".split(
+    " ",
+  );
+
+// Append-only roster. Reserve a stable faction ID for each possible breakaway
+// so simultaneous rebellions and old war records never change names.
+export const roster = [...names, ...additions];
+export const rebelBase = courts.length;
+export const rebelLeaders = roster.slice(1);
+export const rebelRealm = (i: number) => rebelBase + i - 1;
+export const sovereigns = [...courts, ...rebelLeaders];
 export const detained = (s: Game, id: number) =>
   s.conflicts.some((w) =>
     w.generals.some((g) => g.id === id && g.action === "待处置"),
@@ -69,20 +81,20 @@ export function unemployed(s: Game, id: number) {
   return (
     !!o &&
     !o.hired &&
-    !sovereigns.includes(o.id) &&
+    !courts.includes(o.id) &&
     !detained(s, id) &&
     !onParole(s, id) &&
     service(s, id) < 0
   );
 }
 function ready(s: Game, enemy: number) {
-  if (enemy === s.side || !natives[enemy]) return [];
+  if (enemy === s.side) return [];
   // Keep native order stable, including on old saves. Turncoats can be
   // fielded immediately, even when their former country is still at war.
   const arrivals = s.officers
     .flatMap((_, id) => (defectorRealm(s, id) === enemy ? [id] : []))
     .sort((a, b) => s.officers[b].skill - s.officers[a].skill);
-  const home = natives[enemy]
+  const home = (natives[enemy] ?? [])
     .map((name) => s.officers.findIndex((o) => o.id === name))
     .filter(
       (i) =>
@@ -131,7 +143,12 @@ export function enemyLabel(s: Game, name: string) {
 }
 export function capture(s: Game, w: Conflict, name?: string) {
   for (const id of ready(s, w.enemy)) {
-    if (name !== undefined && s.officers[id].id !== name) continue;
+    // The founding commander stays with the breakaway army until it falls.
+    if (
+      name !== undefined &&
+      (s.officers[id].id !== name || w.enemy === rebelRealm(id))
+    )
+      continue;
     if (!w.generals.some((g) => g.id === id && g.action !== "转投"))
       w.generals.push({ id, action: "待处置" });
   }

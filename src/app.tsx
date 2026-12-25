@@ -6,7 +6,8 @@ import { pending } from "./war.ts";
 import { unemployed, enemyLabel, rivalFor } from "./command.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
-import { organize } from "./game.ts";
+import { nextRank, ladders, review, type Promotion } from "./loyalty.ts";
+import { organize, rebellionSeat, available } from "./game.ts";
 import { Administration, MusterRoll, CityTroops } from "./administration.tsx";
 import { Command, Deployment, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
@@ -236,6 +237,98 @@ function labels(
   }
   return result;
 }
+function Honors({
+  s,
+  i,
+  grant,
+}: {
+  s: Game;
+  i: number;
+  grant: (kind: Promotion | "赏赐") => void;
+}) {
+  const o = s.officers[i],
+    h = o.honors,
+    r = review(o, s.day);
+  const base = rebellionSeat(s, i);
+  const kinds = ["封官", "加爵"] as const;
+  const cap = kinds.every((k) => !nextRank(o, k).rank);
+  const field = !available(s, i) && !assigned(s, i);
+  return (
+    <div className="honors">
+      <div className="honor-line">
+        <span>
+          {ladders.封官.names[h.office]} · {ladders.加爵.names[h.title]}
+        </span>
+        <span>{cap ? "官爵已满" : "待封战功 " + r.pending}</span>
+      </div>
+      {r.first >= 0 && (
+        <small className="grievance">
+          {r.due ? "久候未封" : date(r.first) + "起"} · 每旬忠诚 −{r.penalty}
+        </small>
+      )}
+      {r.risk > 0 && (
+        <small className="grievance">
+          {base >= 0 ? "可能据" + s.cities[base].name + "自立" : "可能投敌"} ·{" "}
+          {field
+            ? "随军中，归队后再判"
+            : h.warned < 0
+              ? "下旬先预警"
+              : "下旬起有风险"}
+          （当前每旬 {r.risk}%）
+        </small>
+      )}
+      <details>
+        <summary aria-label={o.name + "封赏"}>封官 · 加爵 · 赏赐</summary>
+        <small>
+          <b>
+            {o.name} · 忠诚 {o.loyal} · 战功 {o.merit}
+          </b>
+          <br />
+          每次消耗 1 道政令。封官或加爵可结清待封战功，赏赐只能提高忠诚和军心。
+        </small>
+        {kinds.map((kind) => {
+          const next = nextRank(o, kind);
+          return (
+            <div key={kind} className="honor-action">
+              <div>
+                {next.rank
+                  ? kind + " · " + next.rank
+                  : "已至" + next.names.at(-1)}
+                {next.rank && (
+                  <small>
+                    需战功 {next.required} · 忠诚 +{next.gain}
+                  </small>
+                )}
+              </div>
+              {next.rank && (
+                <button
+                  aria-label={o.name + kind}
+                  disabled={o.merit < next.required}
+                  onClick={() => grant(kind)}
+                >
+                  {fmt(next.price)} 贯
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <div className="honor-action">
+          <div>
+            赏赐<small>忠诚 +12 · 军心 +2</small>
+          </div>
+          <button
+            aria-label={o.name + "赏赐"}
+            disabled={o.loyal >= 100}
+            onClick={() => grant("赏赐")}
+          >
+            600 贯
+          </button>
+        </div>
+      </details>
+    </div>
+  );
+}
+
 function App({ initial, notice }: { initial: Game; notice: string }) {
   const [s, set] = useState(() => organize(structuredClone(initial))),
     [city, select] = useState(0),
@@ -1122,6 +1215,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     俘虏」招降或释放。招降看原主忠诚、你的声望和战局，失败后等十日再试。降将忠诚
                     55，可任军区主副将或领军出征。释放者本战不再领兵。战后可分批收编或遣散士卒。
                   </p>
+                  <h3>论功封赏</h3>
+                  <p>
+                    大捷后主将、副将与随军将领各记一功。待封战功积至三点后，满三十日仍未晋升，每旬扣忠诚。到「将领
+                    → 麾下」封官或加爵可消除不满。升到最高官爵后不再因战功受罚。
+                  </p>
+                  <p>
+                    忠诚降至 30
+                    或更低会有军报，下一旬起可能投敌。外地军区主将驻地有至少两千城防军时，可能带六成城防军据城自立。亲军、禁军和余部撤往友军驻地。随军将领归队后才判定，被俘将领由敌方劝降。
+                  </p>
                   <h3>营救被俘将领</h3>
                   <p>
                     败退时，伤亡越重、士气越低，我方将领越容易被俘。主动撤军可避开此风险。主将被俘时由副将或随军将领接任，无人接任则余部各自归营。到「外交
@@ -1289,10 +1391,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/4
                   </p>
+                  {roster && (
+                    <small>
+                      待封战功满 3 后，逾 30 日未晋升会降低忠诚。忠诚 ≤ 30
+                      时，留意投敌或自立的军报。
+                    </small>
+                  )}
                   {officerTab === 2 && (
                     <small>
-                      改投他国的将领可能领兵来袭。若再次俘获，可到「外交 →
-                      俘虏」重新招降。
+                      投敌或自立的将领可能领兵来袭。平定自立势力或再次俘获后，可到「外交
+                      → 俘虏」重新招降。
                     </small>
                   )}
                   {officerTab === 1 && (
@@ -1305,7 +1413,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     (o, i) =>
                       listed(officerTab, i) && (
                         <div className="row" key={i}>
-                          <div className="officer-entry">
+                          <div
+                            className="officer-entry"
+                            style={
+                              roster && !captor(s, i)
+                                ? { width: "100%" }
+                                : undefined
+                            }
+                          >
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
                             <small>
                               {captor(s, i) && <b>{posting(s, i)} · </b>}
@@ -1343,6 +1458,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               </summary>
                               <p>{people[o.name][1]}</p>
                             </details>
+                            {roster && i > 0 && !captor(s, i) && (
+                              <Honors
+                                s={s}
+                                i={i}
+                                grant={(kind) =>
+                                  update(
+                                    (g) => council(g, kind, i),
+                                    o.name + kind + "成功",
+                                  )
+                                }
+                              />
+                            )}
                           </div>
                           {officerTab === 2 ? (
                             s.cities.some(
@@ -1359,18 +1486,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               去营救
                             </button>
                           ) : (
-                            i !== 0 && (
+                            !roster && (
                               <button
-                                disabled={o.loyal >= 100}
                                 onClick={() =>
                                   update(
-                                    (g) =>
-                                      council(g, roster ? "赏赐" : "招揽", i),
-                                    roster ? "忠诚提升" : "招揽成功",
+                                    (g) => council(g, "招揽", i),
+                                    "招揽成功",
                                   )
                                 }
                               >
-                                {roster ? "赏赐 600" : "招揽 1500"}
+                                招揽 1500
                               </button>
                             )
                           )}
@@ -1426,7 +1551,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.18　{cache}</p>
+                  <p>陈桥风云　V0.19　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
