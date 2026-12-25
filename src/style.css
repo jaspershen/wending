@@ -3186,3 +3186,171 @@ input[type="range"] {
     padding-inline: 0;
   }
 }
+/* 军区与行营 */
+.military-tabs {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1.25fr 1fr 1fr;
+  gap: 5px;
+}
+.command .military-tabs button {
+  min-width: 0;
+  padding: 5px 0;
+  font-size: clamp(12px, 3.4vw, 16px);
+}
+.district-caption,
+.staff-picker,
+.staff-list,
+.sector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.district-caption strong {
+  color: #793b20;
+}
+.sector,
+.staff-picker {
+  border: 1px solid #ab8856;
+  background: #fff8e6;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.staff-picker {
+  padding: 12px;
+  gap: 10px;
+}
+.staff-picker summary,
+.sector summary {
+  cursor: pointer;
+  color: #184d46;
+  font-weight: bold;
+  padding: 8px 0;
+}
+.staff-picker input {
+  min-width: 0;
+  width: 0;
+  flex: 1;
+  border: 1px solid #ab8856;
+  background: #fffaf0;
+  border-radius: 4px;
+  padding: 8px;
+  font-size: 16px;
+}
+.staff-line {
+  display: grid;
+  grid-template-columns: 1fr 23% 23%;
+  align-items: center;
+  padding-top: 7px;
+  gap: 6px;
+}
+.staff-line button,
+.sector-controls button {
+  border: 1px solid #ab8856;
+  border-radius: 4px;
+  font-size: 14px;
+  padding: 6px 8px;
+  min-height: 37px;
+}
+.staff-line span small {
+  display: inline;
+  font-size: 12px;
+}
+.staff-list {
+  font-size: 14px;
+  color: #604528;
+  gap: 4px;
+  line-height: 1.45;
+}
+.sector-heading,
+.sector-place,
+.sector-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sector-heading {
+  color: #fff4d6;
+  background: linear-gradient(110deg, #153c37, #27665e);
+  padding: 10px 12px;
+}
+.sector-heading strong {
+  color: #ffde96;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.sector-heading span {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sector-place,
+.sector-controls {
+  padding-inline: 12px;
+}
+.sector-place button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: bold;
+  color: #8c3b1d;
+  white-space: nowrap;
+}
+.sector-place small {
+  text-align: right;
+}
+.sector-controls {
+  align-items: start;
+  padding-bottom: 8px;
+}
+.sector-controls button {
+  flex-shrink: 0;
+}
+.sector-controls details small,
+.field-party details small {
+  display: block;
+  line-height: 1.7;
+}
+.field-party .sector-heading {
+  margin: -12px -12px 0;
+  border-radius: 4px 4px 0 0;
+}
+.field-party .field-action select,
+.staff-picker select {
+  min-width: 0;
+  width: 0;
+  flex: 1;
+}
+.area-hint {
+  grid-column: 1/-1;
+  color: #775329;
+  text-align: left;
+}
+.march-pin.camp-pin {
+  background: #17564a;
+  color: #fff0be;
+}
+.camp-line button small {
+  display: block;
+  font-size: 11px;
+}
+.front-name {
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+@media (max-width: 360px) {
+  .military-tabs {
+    gap: 3px;
+  }
+  .sector-heading {
+    padding: 9px;
+  }
+  .field-party .sector-heading {
+    margin: -9px -9px 0;
+  }
+  .sector-heading strong {
+    font-size: 15px;
+  }
+  .sector-heading span {
+    font-size: 12px;
+  }
+}

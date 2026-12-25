@@ -1,3 +1,4 @@
+import { district, depot } from "./regions.ts";
 import { CityTroops } from "./administration.tsx";
 import { useState } from "react";
 import {
@@ -258,10 +259,11 @@ export function CitySearch({
       <div className="realm-columns realm-head">
         <span>州府</span>
         <span>{ids ? "城防" : "势力"}</span>
-        <span>总兵力</span>
+        <span>防区兵力</span>
         <span>人口</span>
       </div>
       {found.map((i) => {
+        const base = s.cities[i].owner === s.side ? depot(s, i) : i;
         const c = s.cities[i],
           alias = seats[i][4].split("/").filter(Boolean);
         return (
@@ -282,10 +284,15 @@ export function CitySearch({
             <span style={{ color: inks[c.owner] }}>
               {ids ? c.wall : factions[c.owner]}
             </span>
-            <span>{fmt(sum(cityTroops(s, i)))}</span>
+            <span>{fmt(sum(cityTroops(s, base)))}</span>
             <span>{fmt(c.pop)}</span>
             <ChevronRight size={15} />
-            <CityTroops s={s} id={i} />
+            {c.owner === s.side && (
+              <small className="area-hint">
+                {district(i).name} · {s.cities[base].name}大营共辖
+              </small>
+            )}
+            <CityTroops s={s} id={base} />
           </button>
         );
       })}

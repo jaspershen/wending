@@ -76,7 +76,7 @@ export function MusterRoll({ s }: { s: Game }) {
         </tbody>
       </table>
       <small>
-        出动含行军、作战及休整，已计入总兵力。外驻亲军和禁军保留原军种。日饷按每万人计。
+        出动含野战军团、行军及休整，已计入总兵力。外驻亲军和禁军保留原军种。日饷按每万人计。
       </small>
       {s.arrears > 0 && (
         <strong className="caution">
@@ -272,7 +272,7 @@ export function Administration({ s, city, startLocal, focus, update }: Props) {
                   "流民多者优先",
                   "民心低者优先",
                   "民心高者优先",
-                  tier === 2 ? "城防军队少者优先" : "人口多者优先",
+                  tier === 2 ? "军区城防兵少者优先" : "人口多者优先",
                   "",
                   "城防低者优先",
                 ][kind]

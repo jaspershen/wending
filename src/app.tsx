@@ -1,3 +1,5 @@
+import { district, depot } from "./regions.ts";
+import { organize } from "./game.ts";
 import { Administration, MusterRoll, CityTroops } from "./administration.tsx";
 import { Command, Deployment, Diplomacy, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
@@ -38,6 +40,7 @@ import {
 } from "lucide-react";
 import {
   goal,
+  near,
   fresh,
   advance,
   army,
@@ -232,7 +235,7 @@ function labels(
   return result;
 }
 function App({ initial, notice }: { initial: Game; notice: string }) {
-  const [s, set] = useState(initial),
+  const [s, set] = useState(() => organize(structuredClone(initial))),
     [city, select] = useState(0),
     [view, open] = useState(""),
     [toast, tell] = useState(notice);
@@ -354,22 +357,36 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   }
   function jump(v: string) {
     if (v === "军务")
-      return military(s.fronts.length || s.moves.length ? 0 : 1);
+      return military(
+        s.fronts.length || s.legions.length || s.moves.length ? 0 : 4,
+      );
     if (v === "内政" && !own && our.length) focus(s.cities.indexOf(our[0]));
     open(v);
   }
-  function deploy(id: number) {
+  const [rally, setRally] = useState(false);
+  function deploy(id: number, stage = false) {
     const no = reason(s, id);
-    if (no) {
+    if (
+      no &&
+      !stage &&
+      !s.legions.some(
+        (a) =>
+          a.banner.enemy === s.cities[id].owner &&
+          a.ready <= s.day &&
+          near(s, id) &&
+          !s.fronts.some((b) => b.target === id),
+      )
+    ) {
       say(no);
       return;
     }
+    setRally(stage);
     focus(id);
     tell("");
     open("出征");
   }
   function load(g: Game) {
-    set(g);
+    set(organize(g));
     run(g.battle?.mode === 2 ? 20 : 0);
     open("");
     focus(0);
@@ -648,6 +665,20 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <Crown size={15} />
                 </button>
               )}
+              {Array.from(new Set(s.legions.map((a) => a.city))).map((i) => (
+                <button
+                  key={"a" + i}
+                  className="march-pin camp-pin"
+                  aria-label={s.cities[i].name + "野战军团"}
+                  style={{
+                    left: locations[i].x + "%",
+                    top: locations[i].y + "%",
+                  }}
+                  onClick={() => military(0)}
+                >
+                  <Flag size={15} />
+                </button>
+              ))}
               {s.fronts.map((f) => (
                 <button
                   className="march-pin"
@@ -728,7 +759,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           {motto(s)}
           <ChevronRight size={15} />
         </button>
-        {(s.unread > 0 || s.fronts.length > 0 || s.moves.length > 0) && (
+        {(s.unread > 0 ||
+          s.fronts.length + s.legions.length > 0 ||
+          s.moves.length > 0) && (
           <button
             className={"courier " + (s.unread ? "urgent" : "")}
             onClick={() => military(s.unread ? 2 : 0)}
@@ -737,7 +770,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <b>
               {s.unread
                 ? "军报 " + s.unread
-                : s.fronts.length + s.moves.length + " 路在外"}
+                : s.fronts.length +
+                  s.legions.length +
+                  s.moves.length +
+                  " 路在外"}
             </b>
             <span>
               {s.unread
@@ -828,9 +864,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   [UsersRound, "人口", c.pop],
                   [
                     Shield,
-                    "总兵力",
-                    cityDefense(s, city) +
-                      (own && city === capital(s) ? army(s) : 0),
+                    own ? district(city).name : "守军",
+                    own
+                      ? cityDefense(s, depot(s, city)) +
+                        (depot(s, city) === capital(s) ? army(s) : 0)
+                      : cityDefense(s, city),
                   ],
                   [Castle, "城防", c.wall],
                   [UserRound, "流民", c.refugees],
@@ -843,7 +881,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </div>
               ))}
             </div>
-            <CityTroops s={s} id={city} />
+            <CityTroops s={s} id={own ? depot(s, city) : city} />
             <Meter label="民心" n={c.love} />
             <div className="actions">
               {own ? (
@@ -852,7 +890,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <Landmark />
                     治理
                   </button>
-                  <button onClick={() => military(3)}>调防</button>
+                  <button onClick={() => military(4)}>军区</button>
                   <button className="teal" onClick={() => military(1)}>
                     <Swords />
                     出征
@@ -1006,17 +1044,19 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
-                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，指定主将和副将，点「添加兵源」多选亲军、禁军和各城城防军队，为每营填写人数。各营合计至少一千人，行程不同时，可选「会齐再战」等全军集结，或「先到先战」让先锋抵达即战，后军分批加入。单场战斗每两刻后军行进一日。战斗提前结束，未到的各营会折返。选「分路出征」可以同时指挥多个战场。再选另一城发兵，推进时间即可同时作战。
+                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。在「军务
+                    →
+                    组军」选择敌国与目标，选择直接出击或先赴边城集结。任命一名主将、最多三名副将及随军将领。点「添加兵源」多选各军区的三军，为每营填写人数。各营合计至少一千人，行程不同时，可选「会齐再战」等全军集结，或「先到先战」让先锋抵达即战，后军分批加入。单场战斗每两刻后军行进一日。战斗提前结束，未到的各营会折返。选「分路出征」可以同时指挥多个战场。再选另一城发兵，推进时间即可同时作战。
                   </p>
                   <p>
                     点顶部「兵力」或「军务 →
-                    调防」查看全国兵力。皇家亲军和中央禁军可分驻各城。调防页「归营令」可让两军返回京师，让城防军队返回原驻地。默认仅召回已驻扎部队，勾选同时撤回前线将中止所有进攻。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从京师补至多
+                    调防」查看全国兵力。各军区共用大营，点州城查看所属军区兵力。军团胜后留驻前线，在「军团」中选择下一目标继续作战。议和或灭国后各部按原军区归建。调防页「归营令」可让两军返回京师，让城防军队返回原驻地。默认仅召回已驻扎部队，勾选同时撤回前线将中止所有进攻。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从京师补至多
                     800
                     人，在途、在战和外驻禁军都占编制。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
                   </p>
                   <p>
                     军报抵达会暂停推进。进「军务 →
-                    战局」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由当地驻军或京师合兵即时迎战。议和召回该国战场上的军队，陈桥易帜会召回全军。
+                    军团」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由所属军区或京师合兵即时迎战。议和召回该国战场上的军队，陈桥易帜会召回全军。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
@@ -1024,7 +1064,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     天推演。
                   </p>
                   <p>
-                    ② 在「军务」选择辽州，带 6,000 至 8,000
+                    ② 在「军务 → 组军」选择辽州，带 6,000 至 8,000
                     人出征。在「山水」图可沿虚线查看行军路线。攻下前沿城市才能继续推进。
                   </p>
                   <p>
@@ -1138,7 +1178,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 />
               )}
               {scene === "出征" && (
-                <Deployment s={s} city={city} update={update} />
+                <Deployment s={s} city={city} update={update} rally={rally} />
               )}
               {scene === "将领" && (
                 <>
@@ -1163,6 +1203,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           <div>
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
                             <small>
+                              {s.legions
+                                .filter((a) => leaders(a).includes(i))
+                                .map((a) => a.banner.name + " · ")}
                               {s.fronts
                                 .filter((f) => leaders(f).includes(i))
                                 .map(
@@ -1232,7 +1275,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.10　{cache}</p>
+                  <p>陈桥风云　V0.11　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1326,8 +1369,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         (factions[s.raidOwner] || "敌") +
                         "军 " +
                         fmt(Math.min(9200, 3400 + s.day * 8)) +
-                        " 人来袭！本城守军 " +
-                        fmt(cityDefense(s, s.ambush)) +
+                        " 人来袭！" +
+                        district(s.ambush).name +
+                        "可调 " +
+                        fmt(cityDefense(s, depot(s, s.ambush))) +
                         "，京师合兵 " +
                         fmt(army(s)) +
                         " 人，府库余 " +
@@ -1336,7 +1381,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : events[s.event][0]}
                   </p>
                   {s.event === "陈桥驿变" &&
-                    (s.fronts.length > 0 || s.moves.length > 0) && (
+                    (s.fronts.length + s.legions.length > 0 ||
+                      s.moves.length > 0) && (
                       <p>建宋或自立会先召回各路兵马，再按归附比例整编。</p>
                     )}
                   {events[s.event].slice(1).map((v, i) => (
@@ -1346,7 +1392,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       disabled={
                         (s.event === "边关急报" &&
                           (((i === 0 || i === 3) && defender(s) < 0) ||
-                            (i === 3 && cityDefense(s, s.ambush) < 1000) ||
+                            (i === 3 &&
+                              cityDefense(s, depot(s, s.ambush)) < 1000) ||
                             (i === 0 && army(s) < 1000) ||
                             (i === 1 && s.money < 1800))) ||
                         (s.event === "河朔流民" && !i && s.grain < 2000) ||

@@ -269,6 +269,13 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  10: (old) => ({
+    ...old,
+    version: 11,
+    legions: [],
+    nextLegion: 1,
+    regional: false,
+  }),
 };
 
 // Stable IDs allow the display order to change without changing battle targets.
@@ -377,10 +384,32 @@ export function migrate(input: unknown): Game {
       return { ...w, origin: cities.index(w.origin), unit: units([w.unit])[0] };
     });
   }
+  function banner(row: unknown) {
+    if (!record(row)) invalid();
+    return { ...row, deputies: ids(row.deputies) };
+  }
+  if (!Array.isArray(data.legions)) invalid();
+  const legions = data.legions.map((a) => {
+    if (!record(a)) invalid();
+    return {
+      ...a,
+      city: cities.index(a.city),
+      units: units(a.units),
+      routes: routes(a.routes),
+      banner: banner(a.banner),
+      leader: officers.index(a.leader),
+      deputy: a.deputy === -1 ? -1 : officers.index(a.deputy),
+      support: ids(a.support),
+    };
+  });
   function rebind(battle: unknown) {
     if (!record(battle)) invalid();
     return {
       ...battle,
+      ...("banner" in battle ? { banner: banner(battle.banner) } : {}),
+      ...("defenseBase" in battle
+        ? { defenseBase: cities.index(battle.defenseBase) }
+        : {}),
       ...("units" in battle
         ? {
             units: units(battle.units),
@@ -414,6 +443,7 @@ export function migrate(input: unknown): Game {
   });
   const result = {
     ...data,
+    legions,
     moves,
     fronts,
     hq: cities.index(data.hq),
