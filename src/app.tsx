@@ -1,3 +1,4 @@
+import { difficulties } from "./opposition.ts";
 import { Growth } from "./growth.tsx";
 import { Treasury } from "./treasury.tsx";
 import { deployments, type Deployment as MapForce } from "./deployments.ts";
@@ -1399,14 +1400,22 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     军报抵达会暂停推进。进「军务 →
                     军团」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可从「自选援军」多营选兵，任命主副将与随军将领，或派就绪军团整团驰援。先到先战，行程每差一日，晚两刻参战。撤军保留建制，转援并入友军须确认解散。要换战场并保留番号，请选「整军改派」。
                   </p>
+                  <h3>战争难度 · {difficulties[s.difficulty].name}</h3>
+                  <p>
+                    在「菜单」切换难度。标准、困难下，邻城可分别抽调四成、五成守军，每城至少留八百人。每战最多增援六千、一万人。交锋时才调兵，已被我军进攻的城池无法出援。可先攻邻城，牵制敌军。
+                  </p>
+                  <p>
+                    敌将统率影响反击。京师、行都守军反击额外增强四分之一。城门未破时，标准、困难分别只能展开六千五百、五千人的攻势。来袭兵力分别为休闲的两倍、三倍。休闲沿用原版规则。
+                  </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
                     ① 在「内政」整训三军、安置流民。每旬补满{" "}
                     {ORDERS_PER_TEN_DAYS} 道政令，每月按 30 天推演。
                   </p>
                   <p>
-                    ② 在「军务 → 组军」选择辽州，带 6,000 至 8,000
-                    人出征。在「疆域」图放大后可查看所选州的相邻路线。攻下前沿城市才能继续推进。
+                    ② 在「军务 → 组军」选择辽州，先查看敌方援军。标准难度可先带
+                    12,000
+                    禁军出征。在「疆域」图放大后可查看所选州的相邻路线。攻下前沿城市才能继续推进。
                   </p>
                   <p>
                     ③ 亲指时先选一翼，再下令，点击 ▶
@@ -1678,7 +1687,33 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.24.1　{cache}</p>
+                  <p>陈桥风云　V0.25　{cache}</p>
+                  <section className="challenge">
+                    <div className="row">
+                      <b>战争难度</b>
+                      <small>随存档保存</small>
+                    </div>
+                    <div className="tabs" role="group" aria-label="战争难度">
+                      {difficulties.map((rule, i) => (
+                        <button
+                          key={i}
+                          className={s.difficulty === i ? "teal" : ""}
+                          aria-pressed={s.difficulty === i}
+                          onClick={() =>
+                            update((g) => {
+                              g.difficulty = i;
+                            })
+                          }
+                        >
+                          {rule.name}
+                        </button>
+                      ))}
+                    </div>
+                    <small>{difficulties[s.difficulty].description}</small>
+                    <small>
+                      下次出征或遇袭时生效，已出发的部队沿用原难度。
+                    </small>
+                  </section>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1750,7 +1785,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           "重新开始会替换自动存档。保留手动存档，确定重开？",
                         )
                       )
-                        load(newCampaign());
+                        load(newCampaign(s.difficulty));
                     }}
                   >
                     重新开始
@@ -1771,7 +1806,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         "烽火骤起，" +
                         (factions[s.raidOwner] || "敌") +
                         "军 " +
-                        fmt(raidStrength(s.day)) +
+                        fmt(raidStrength(s.day, s.difficulty)) +
                         " 人来袭！领兵者为" +
                         enemyLabel(s, rivalFor(s, s.raidOwner, s.ambush)) +
                         "。" +
@@ -1854,7 +1889,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <button onClick={download}>导出存档</button>
                     <button
                       className="teal"
-                      onClick={() => load(newCampaign())}
+                      onClick={() => load(newCampaign(s.difficulty))}
                     >
                       再起风云
                     </button>
@@ -1902,7 +1937,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         　余部 {fmt(sum(b.ours))}
                       </div>
                       <div className="row">
-                        敌军初始 {fmt(b.foes)}　耗粮 {fmt(b.spent)} 石
+                        敌军参战 {fmt(b.foes)}　耗粮 {fmt(b.spent)} 石
                       </div>
                       <p>
                         军心 {s.trust}　声望 {s.glory}　猜忌 {s.fear}
@@ -1924,7 +1959,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </div>
                   ) : (
                     <>
-                      <small>敌将 · {enemyLabel(s, b.rival)}</small>
+                      <small>
+                        敌将 · {enemyLabel(s, b.rival)} ·{" "}
+                        {difficulties[b.difficulty ?? 0].name}
+                      </small>
                       <small>{formation(battleCounts(s, b))}</small>
                       {isFront(b) && b.support.length > 0 && (
                         <small>

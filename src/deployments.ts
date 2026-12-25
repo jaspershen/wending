@@ -182,7 +182,7 @@ export function deployments(s: Game) {
         name: factions[raid.owner] + "来军",
         commander: rivalFor(s, raid.owner, raid.target),
         status: "预计来袭",
-        count: raidStrength(s.nextRaid),
+        count: raidStrength(s.nextRaid, s.difficulty),
         route: {
           origin: raid.origin,
           departed: s.nextRaid - 10,

@@ -1,3 +1,4 @@
+import { difficulties, enemyRelief } from "./opposition.ts";
 import {
   ORDERS_PER_TEN_DAYS,
   commandCandidates,
@@ -1734,6 +1735,38 @@ function Orders({ s, b, update }: Props & { b: Front }) {
   );
 }
 
+function ScoutReport({ s, city }: { s: Game; city: number }) {
+  const { total, sources } = enemyRelief(s, city);
+  const c = s.cities[city];
+  const seat = courtSeat(s, c.owner) === city;
+  if (!s.difficulty) return <small>休闲 · 敌城独守</small>;
+  return (
+    <div className="scout-report">
+      <div className="row">
+        <b>{difficulties[s.difficulty].name} · 敌情</b>
+        <strong>预计迎战 {fmt(c.guards + total)} 人</strong>
+      </div>
+      <small>
+        {total
+          ? "守军 " + fmt(c.guards) + " 人，邻城可援 " + fmt(total) + " 人。"
+          : "预计无邻城援军。"}
+        {seat ? "此地为国主驻地，守军反击增强 25%。" : ""}
+      </small>
+      {total > 0 && (
+        <details>
+          <summary>查看援军来源 · {sources.length} 城</summary>
+          {sources.map((r) => (
+            <div key={r.city} className="row">
+              <span>{s.cities[r.city].name}</span>
+              <b>{fmt(r.count)} 人</b>
+            </div>
+          ))}
+          <small>交锋前围攻邻城，可阻止该城出援。实际兵力以交锋时为准。</small>
+        </details>
+      )}
+    </div>
+  );
+}
 export function Deployment({
   s,
   update,
@@ -1810,6 +1843,7 @@ export function Deployment({
       {!staging && (
         <small>预计守将 · {enemyLabel(s, rivalFor(s, c.owner, city))}</small>
       )}
+      {!staging && <ScoutReport s={s} city={city} />}
       {!staging && city === courtSeat(s, c.owner) && (
         <div className="front-card court-news">
           <strong>
@@ -1818,8 +1852,8 @@ export function Deployment({
           <small>
             {exits(s, city).length
               ? "破城时参战余部至少 " +
-                fmt(c.guards) +
-                " 人方可截获国主。也可先夺取周边州府，切断退路。"
+                fmt(c.guards + enemyRelief(s, city).total) +
+                " 人方可截获国主（按预计守军计算）。也可先夺取周边州府，切断退路。"
               : "退路已断，攻克此城即可俘获国主。"}
             俘君后敌国可能举国投降。
           </small>
@@ -2210,6 +2244,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
           ))}
         </select>
       </div>
+      <ScoutReport s={s} city={target} />
       <div className="field-action">
         指挥
         <select

@@ -219,6 +219,7 @@ test("旧档部分抵达仍按原计划会齐，旧版单场战斗继续，拒�
     }),
     {
       ...old,
+      difficulty: 1,
       conflicts: [begin(1, old.day, 10, true)],
     },
   );

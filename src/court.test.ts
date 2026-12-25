@@ -53,7 +53,7 @@ function taiyuan(count: number) {
   return s;
 }
 test("连克辽州、太原，北汉尚余八州即因国主被俘而投降，受降后可单独安置故主", () => {
-  const s = taiyuan(10000),
+  const s = taiyuan(14000),
     w = s.conflicts[0];
   assert.equal(w.envoy, "投降");
   assert.ok(w.notice);
@@ -81,11 +81,11 @@ test("连克辽州、太原，北汉尚余八州即因国主被俘而投降，�
   assert.equal(w.ruling, "准予归隐");
   verify(s);
 });
-test("国主突围迁沁州，追击行都后仍可俘君和迫降", () => {
-  const s = taiyuan(6500),
+test("国主突围迁宪州，追击行都后仍可俘君和迫降", () => {
+  const s = taiyuan(11000),
     w = s.conflicts[0],
     refuge = courtSeat(s, 1);
-  assert.equal(s.cities[refuge].name, "沁州");
+  assert.equal(s.cities[refuge].name, "宪州");
   assert.equal(seatTitle(s, refuge), "行都");
   assert.ok(!capturedRuler(w));
   assert.ok(!leverage(s, w).surrender);
@@ -104,7 +104,7 @@ test("京师一役即可请降，无须攻到半数。议和送还国主，下�
   const s = newCampaign();
   s.cities[4].owner = 0;
   check(s);
-  assert.equal(start(s, 3, 1, 15000, 3), "");
+  assert.equal(start(s, 3, 1, 23000, 3), "");
   march(s);
   const w = s.conflicts[0];
   assert.equal(w.wins, 1);
@@ -188,7 +188,7 @@ test("V13 旧战史和俘虏不补造擒君记录，损坏的去向和重复处�
     })),
   );
   verify(g);
-  const s = taiyuan(10000);
+  const s = taiyuan(14000);
   s.conflicts[0].ruling = "安置京师";
   assert.throws(() => migrate(s));
   s.conflicts[0].ruling = "";

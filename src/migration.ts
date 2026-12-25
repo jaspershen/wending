@@ -276,6 +276,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  24: (old) => ({ ...old, version: 25, difficulty: 1 }),
   23: (old) => {
     // Preserve orders spent this period. These limits belong to the two save formats.
     const remaining = old.points;

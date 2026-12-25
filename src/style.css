@@ -4500,3 +4500,35 @@ input[type="range"] {
 .relief-orders .mobilize .plan {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.challenge,
+.scout-report {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #b59861;
+  border-radius: 5px;
+  background: #fff7df;
+  color: #44301d;
+}
+.challenge .tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.challenge .tabs button {
+  min-width: 0;
+  min-height: 42px;
+}
+.challenge b,
+.scout-report strong {
+  color: #863019;
+}
+.scout-report summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #175c53;
+}
+.scout-report details .row {
+  font-size: 14px;
+  margin: 4px 0;
+}

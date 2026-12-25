@@ -1,0 +1,80 @@
+import type { Game, Battle } from "./game.ts";
+import { courtSeat, exits } from "./war.ts";
+
+export const difficulties = [
+  {
+    name: "休闲",
+    share: 0,
+    limit: 0,
+    raid: 1,
+    pressure: 1,
+    breach: 1,
+    frontage: Infinity,
+    description: "沿用原版规则，各城独守，来袭兵力较少。",
+  },
+  {
+    name: "标准",
+    share: 0.4,
+    limit: 6000,
+    raid: 2,
+    pressure: 1.9,
+    breach: 0.66,
+    frontage: 6500,
+    description: "邻城分兵来援，名将善守，强攻坚城时大军难以展开。",
+  },
+  {
+    name: "困难",
+    share: 0.5,
+    limit: 10000,
+    raid: 3,
+    pressure: 2.35,
+    breach: 0.48,
+    frontage: 5000,
+    description:
+      "邻城驰援更多，守军反击更强，城门前能同时进攻的兵力更少。建议分兵牵制。",
+  },
+] as const;
+export const normalDifficulty = 1;
+export function validDifficulty(level: number) {
+  return Number.isInteger(level) && level >= 0 && level < difficulties.length;
+}
+// Only unengaged neighbors can lend soldiers. Re-evaluate at first contact,
+// so a second front can intercept the rescue before the assault begins.
+export function enemyRelief(s: Game, target: number, level = s.difficulty) {
+  const rule = difficulties[level];
+  const sources: { city: number; count: number }[] = [];
+  const owner = s.cities[target].owner;
+  let total = 0;
+  if (rule.limit && owner !== s.side) {
+    for (const city of exits(s, target)) {
+      if (
+        s.fronts.some((f) => f.target === city) ||
+        (s.battle?.target === city && !s.battle.outcome)
+      )
+        continue;
+      const guards = s.cities[city].guards;
+      const count = Math.min(
+        Math.floor(guards * rule.share),
+        guards - 800,
+        rule.limit - total,
+      );
+      if (count <= 0) continue;
+      sources.push({ city, count });
+      total += count;
+      if (total === rule.limit) break;
+    }
+  }
+  return { total, sources };
+}
+export function opposition(s: Game, b: Battle, skill: number) {
+  const level = b.difficulty ?? 0;
+  const rules = difficulties[level];
+  const seat =
+    !b.defense && b.target === courtSeat(s, s.cities[b.target].owner);
+  const command = 1 + (skill - 80) / (level ? 80 : 320);
+  return {
+    pressure: command * rules.pressure * (level && seat ? 1.25 : 1),
+    breach: rules.breach,
+    frontage: rules.frontage,
+  };
+}

@@ -1,4 +1,11 @@
 import {
+  difficulties,
+  validDifficulty,
+  normalDifficulty,
+  enemyRelief,
+  opposition,
+} from "./opposition.ts";
+import {
   build,
   progress,
   projects,
@@ -166,6 +173,7 @@ export function date(d: number) {
 export const orders = ["迎击", "突击", "固守", "迂回", "齐射", "破门"];
 export const modes = ["亲自指挥", "观战干预", "全权委任"];
 export type Battle = {
+  difficulty?: number;
   rival: string;
   target: number;
   leader: number;
@@ -254,11 +262,12 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
     eliteUsed: [0, 0],
@@ -429,8 +438,9 @@ export function organize(s: Game) {
 }
 // The old scenario is also used to reconstruct pre-district saves. Only a
 // genuinely new campaign receives the larger establishment and revenue scale.
-export function newCampaign() {
+export function newCampaign(difficulty = normalDifficulty) {
   const s = fresh();
+  s.difficulty = difficulty;
   // Scenario ratings. Migrated campaigns keep their existing loyalties.
   const loyalties: Record<string, number> = {
     杨业: 92,
@@ -1965,7 +1975,8 @@ function approachCaptives(s: Game, random: () => number) {
 }
 // Reconnaissance and the actual raid use the same frontier priorities.
 // Re-evaluate at contact so a truce or a change in ownership takes effect.
-export const raidStrength = (day: number) => Math.min(9200, 3400 + day * 8);
+export const raidStrength = (day: number, level: number) =>
+  Math.min(9200, 3400 + day * 8) * difficulties[level].raid;
 export function raidRoute(s: Game, day: number) {
   const border = roads
     .flatMap(([a, b]) => [
@@ -2473,7 +2484,7 @@ export function choose(s: Game, i: number) {
     } else {
       if (s.wars[s.raidOwner])
         territory(theater(s, s.raidOwner), s.ambush, false);
-      loseCity(s, s.ambush, raidStrength(s.day));
+      loseCity(s, s.ambush, raidStrength(s.day, s.difficulty));
       s.fear += 12;
       log(s, "放弃" + c.name + "，朝野震动。");
     }
@@ -2647,6 +2658,7 @@ function makeBattle(
   const c = s.cities[id];
   const wall = Math.ceil(c.wall * 16);
   return {
+    ...(s.difficulty ? { difficulty: s.difficulty } : {}),
     rival: rivalFor(s, defense ? (attacker(s, id) ?? -1) : c.owner, id),
     target: id,
     deputy,
@@ -2812,7 +2824,7 @@ export function relieve(
       count,
       mode,
       true,
-      raidStrength(s.day),
+      raidStrength(s.day, s.difficulty),
     ),
     stance: 0,
     departed: s.day,
@@ -2951,7 +2963,7 @@ export function start(
   if (defense && (mode === 3 || s.cities[id].owner !== s.side))
     return "无法驰援";
   const c = s.cities[id],
-    foes = defense ? raidStrength(s.day) : Math.max(1, c.guards);
+    foes = defense ? raidStrength(s.day, s.difficulty) : Math.max(1, c.guards);
   if (!defense) {
     if (!legion && reason(s, id)) return "无法发兵";
     if (!s.wars[c.owner]) declareWar(s, c.owner);
@@ -3042,7 +3054,9 @@ export function start(
   return "";
 }
 function note(b: Battle, msg: string) {
-  b.notes.unshift("第" + b.duration + "刻 · " + msg);
+  b.notes.unshift(
+    (b.duration ? "第" + b.duration + "刻" : "接战") + " · " + msg,
+  );
   b.notes.length = Math.min(12, b.notes.length);
 }
 export function finish(
@@ -3236,6 +3250,26 @@ export function tick(s: Game, b: Battle = s.battle!) {
   if (!b || b.outcome) return;
   const o = s.officers[b.leader],
     c = s.cities[b.target];
+  if (!b.duration && !b.defense && b.difficulty) {
+    const { total, sources } = enemyRelief(s, b.target, b.difficulty);
+    if (total) {
+      for (const r of sources) s.cities[r.city].guards -= r.count;
+      c.guards += total;
+      b.foes += total;
+      b.enemy = split(Math.floor(b.foes * 0.55));
+      const msg =
+        c.name +
+        "获" +
+        sources.map((r) => s.cities[r.city].name).join("、") +
+        "驰援 " +
+        fmt(total) +
+        " 人，守军共 " +
+        fmt(b.foes) +
+        " 人。";
+      note(b, msg);
+      report(s, msg);
+    }
+  }
   b.tick++;
   b.duration++;
   const ration = Math.ceil(sum(b.ours) / 185);
@@ -3251,8 +3285,18 @@ export function tick(s: Game, b: Battle = s.battle!) {
   const enemySkill =
     s.officers.find((other) => other.id === b.rival)?.skill ?? 60;
   const closed = b.phase && b.wall > 0;
+  const enemy = opposition(s, b, enemySkill);
+  // Only the first ranks reach an intact gate. Extra troops can replace losses.
+  const frontage = closed
+    ? Math.min(1, enemy.frontage / Math.max(1, sum(b.ours)))
+    : 1;
   const a = [...b.ours],
     e = [...b.enemy];
+  // In tougher fights, divisions which have broken through wheel onto
+  // the remaining flanks instead of continuing to attack an empty line.
+  const flanking = b.difficulty
+    ? sum(e.filter((_, i) => !a[i])) / Math.max(1, a.filter(Boolean).length)
+    : 0;
   for (let i = 0; i < 3; i++) {
     let j = e[i] ? i : e.indexOf(Math.max(...e));
     const ai = closed
@@ -3314,14 +3358,18 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const wave = 1 + Math.sin(b.tick * 12.3 + i * 5.6) * 0.16;
     let hit = a[i] * 0.052 * strength * attack * wave;
     if (closed) {
-      b.wall = Math.max(0, b.wall - Math.ceil(hit * (k === 5 ? 1.12 : 0.13)));
+      hit *= frontage;
+      b.wall = Math.max(
+        0,
+        b.wall - Math.ceil(hit * enemy.breach * (k === 5 ? 1.12 : 0.13)),
+      );
       hit *= k === 4 ? 0.42 : 0.12;
     }
     b.enemy[j] = Math.max(0, b.enemy[j] - Math.ceil(hit));
-    const pressure = e[i] + sum(e) * 0.045;
+    const pressure = e[i] + flanking + sum(e) * 0.045;
     const hurt =
       (pressure *
-        (1 + (enemySkill - 80) / 320) *
+        enemy.pressure *
         0.058 *
         (0.68 + b.will / 210) *
         risk *
@@ -4474,6 +4522,7 @@ export function valid(obj: unknown): obj is Game {
       );
     }) ||
     s.version !== SAVE_VERSION ||
+    !validDifficulty(s.difficulty) ||
     (s.taxDay !== -1 &&
       (s.taxDay <= 0 || s.taxDay > s.day || s.taxDay % 30 !== 0)) ||
     s.taxTotal < 0 ||
@@ -4649,7 +4698,12 @@ export function valid(obj: unknown): obj is Game {
     return done || !("ours" in a) || a.defense || s.wars[k.enemy];
   }
   function validBattle(b: Battle) {
-    if (!matches(bt, b) || !s.cities[b.target] || targets.has(b.target))
+    if (
+      !matches(bt, b) ||
+      (b.difficulty !== undefined && !validDifficulty(b.difficulty)) ||
+      !s.cities[b.target] ||
+      targets.has(b.target)
+    )
       return false;
     targets.add(b.target);
     if (b.rival) {

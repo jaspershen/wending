@@ -26,7 +26,7 @@ import {
 import { decode } from "./migration.ts";
 const staff = { deputies: [2, 3], generals: [4] };
 const rows = [
-  { source: 2, count: 3000 },
+  { source: 2, count: 4000 },
   { source: CENTRAL, count: 5000 },
   { source: PERSONAL, count: 2000 },
 ];
@@ -76,7 +76,7 @@ test("多营驰援，亲领前军，后军按路程差参战，途中可读档",
   assert.equal(relieve(s, 0, staff, 0, rows), "");
   assert.equal(s.event, "");
   assert.equal(totalArmy(s), 280000);
-  assert.deepEqual(battleCounts(s, s.battle!), [0, 0, 3000]);
+  assert.deepEqual(battleCounts(s, s.battle!), [0, 0, 4000]);
   for (const id of [0, 2, 3, 4]) assert.ok(!available(s, id));
   for (let i = 0; i < 3; i++) tick(s);
   const copy = save(s),
@@ -86,7 +86,7 @@ test("多营驰援，亲领前军，后军按路程差参战，途中可读档",
   tick(copy);
   assert.equal(b.pending.length, 0);
   assert.deepEqual(battleCounts(copy, b).slice(0, 2), [2000, 5000]);
-  assert.equal(b.start, 10000);
+  assert.equal(b.start, 11000);
   const n = totalArmy(copy);
   finish(copy, "大捷");
   assert.equal(totalArmy(copy), n);
