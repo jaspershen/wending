@@ -1,3 +1,15 @@
+import {
+  commandCandidates,
+  districtDefense,
+  readyForRelief,
+  relieve,
+  reorganize,
+  supplement,
+  reduceLegion,
+  canReduce,
+  imperialCommand,
+  type CommandStaff,
+} from "./game.ts";
 import { enemyLabel, rivalFor } from "./command.ts";
 import { courtSeat, seatTitle, exits } from "./war.ts";
 import { bases, depot, district } from "./regions.ts";
@@ -114,6 +126,15 @@ function options(s: Game, ids: number[]) {
 }
 export function Position({ s, update, city }: { city: number } & Props) {
   const [dest, move] = useState(s.cities[city].owner === s.side ? city : s.hq);
+  if (imperialCommand(s))
+    return (
+      <section className="station">
+        <b>
+          {rulerTitle(s)} · {imperialCommand(s)}
+        </b>
+        <small>随军期间无法另行移驻。可在整编军团中改任其他主将。</small>
+      </section>
+    );
   return (
     <section className="station">
       <div>
@@ -689,10 +710,434 @@ function Logistics({ s, update, city }: Props & { city: number }) {
     </>
   );
 }
+type FieldUnit = Legion | Front;
+const rulerTitle = (s: Game) => (s.side === 7 ? "御驾亲征" : "亲自领军");
+function useStaff(s: Game, a?: FieldUnit, defense = false) {
+  const choices = commandCandidates(s, a, defense);
+  const initial = a?.leader ?? (defense ? districtDefense(s).leader : -1);
+  const [selected, pick] = useState(
+    choices.includes(initial)
+      ? initial
+      : (choices.find((i) => i !== 0) ?? choices[0] ?? -1),
+  );
+  const leader = choices.includes(selected) ? selected : -1;
+  const [draft, set] = useState<CommandStaff>(() => ({
+    deputies: a?.banner?.deputies ?? [],
+    generals: a?.support.filter((i) => !a.banner?.deputies.includes(i)) ?? [],
+  }));
+  const staff: CommandStaff = {
+    deputies: draft.deputies.filter(
+      (i) => i !== leader && choices.includes(i) && i > 0,
+    ),
+    generals: draft.generals.filter(
+      (i) => i !== leader && choices.includes(i) && i > 0,
+    ),
+  };
+  return { leader, choices, staff, pick, set };
+}
+function StaffControls({
+  s,
+  value,
+  label,
+}: {
+  s: Game;
+  value: ReturnType<typeof useStaff>;
+  label: string;
+}) {
+  const { leader, staff, choices, pick, set } = value;
+  function role(id: number, key: keyof CommandStaff) {
+    const after = {
+      deputies: staff.deputies.filter((i) => i !== id),
+      generals: staff.generals.filter((i) => i !== id),
+    };
+    if (!staff[key].includes(id)) after[key].push(id);
+    set(after);
+  }
+  function change(id: number) {
+    pick(id);
+    set({
+      deputies: staff.deputies.filter((i) => i !== id),
+      generals: staff.generals.filter((i) => i !== id),
+    });
+  }
+  const list = (ids: number[]) =>
+    ids.map((i) => s.officers[i].name).join("、") || "未任命";
+  return (
+    <section className="staff-picker">
+      <div className="field-action">
+        主将
+        <select
+          aria-label={label + "主将"}
+          value={leader}
+          onChange={(e) => change(+e.target.value)}
+        >
+          {leader < 0 && <option value={-1}>请选择主将</option>}
+          {options(s, choices)}
+        </select>
+      </div>
+      {choices.includes(0) ? (
+        <button
+          className={"wide " + (leader === 0 ? "teal" : "")}
+          aria-pressed={leader === 0}
+          onClick={() => change(0)}
+        >
+          {rulerTitle(s)} · 赵匡胤
+        </button>
+      ) : (
+        <small>
+          赵匡胤
+          {imperialCommand(s)
+            ? "已随" + imperialCommand(s) + "出动"
+            : "暂不可调"}
+          ，不能同时领两军。
+        </small>
+      )}
+      <details className="officer-orders">
+        <summary>
+          任命副将 {staff.deputies.length}/3 · 随军将领 {staff.generals.length}{" "}
+          人
+        </summary>
+        <small>可按任命顺序接掌兵权。再点已选职务即可卸任。</small>
+        {choices
+          .filter((i) => i !== leader && i !== 0)
+          .map((i) => (
+            <div className="staff-line" key={i}>
+              <span>
+                {s.officers[i].name} <small>统 {s.officers[i].skill}</small>
+              </span>
+              {(["deputies", "generals"] as const).map((key) => {
+                const active = staff[key].includes(i),
+                  name = key === "deputies" ? "副将" : "随军";
+                return (
+                  <button
+                    key={key}
+                    className={active ? "teal" : ""}
+                    aria-label={label + s.officers[i].name + name}
+                    aria-pressed={active}
+                    disabled={
+                      !active &&
+                      key === "deputies" &&
+                      staff.deputies.length >= 3
+                    }
+                    onClick={() => role(i, key)}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+      </details>
+      <small>
+        副将　{list(staff.deputies)}
+        <br />
+        随军　{list(staff.generals)}
+      </small>
+    </section>
+  );
+}
+function ReliefDraft({ s, a, update }: Props & { a?: Legion }) {
+  const v = useStaff(s, a, true);
+  const [mode, choose] = useState(0);
+  const apply = (rows: Contingent[]) =>
+    update(
+      (g) => relieve(g, v.leader, v.staff, mode, rows, a?.banner.id),
+      "",
+      true,
+    );
+  return (
+    <>
+      {a ? (
+        <div className="ledger">
+          <div>
+            {s.cities[a.city].name} · {a.banner.name}
+            <b>{fmt(sum(fieldCounts(a)))} 人</b>
+          </div>
+          <small>
+            {formation(fieldCounts(a))}
+            。整团赴援，改任随军团保留，战后保留番号及余部。
+          </small>
+        </div>
+      ) : (
+        <small>
+          可调空闲将领和本军区主副将。最近的部队先迎战，其余每远一日，晚两刻参战。战后余部按原营归建。
+        </small>
+      )}
+      <StaffControls s={s} value={v} label="救援" />
+      <div className="tabs plan">
+        {modes.map((m, i) => (
+          <button
+            key={i}
+            className={mode === i ? "teal" : ""}
+            aria-pressed={mode === i}
+            onClick={() => choose(i)}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
+      {v.leader < 0 && (
+        <strong className="caution">
+          没有可用主将，请改选军团或其他守城方案。
+        </strong>
+      )}
+      {a ? (
+        <button
+          className="wide red"
+          disabled={v.leader < 0}
+          onClick={() => apply([])}
+        >
+          整团驰援{s.cities[s.ambush].name}
+        </button>
+      ) : (
+        <Muster
+          s={s}
+          target={s.ambush}
+          variant="relief"
+          mode={mode}
+          disabled={v.leader < 0}
+          submit={apply}
+        />
+      )}
+    </>
+  );
+}
+export function ReliefOrders({ s, update }: Props) {
+  const [open, toggle] = useState(false);
+  const [key, choose] = useState(-1);
+  const a = s.legions.find((g) => g.banner.id === key);
+  return (
+    <div className="relief-orders">
+      <button
+        className="wide teal"
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
+      >
+        {open ? "收起救援安排" : "自选援军 · 点将调兵"}
+      </button>
+      {open && (
+        <div className="mobilize">
+          <div className="field-action">
+            调兵
+            <select
+              aria-label="救援部队"
+              value={key}
+              onChange={(e) => choose(+e.target.value)}
+            >
+              <option value={-1}>从各营选兵</option>
+              {s.legions.map((g) => (
+                <option
+                  key={g.banner.id}
+                  value={g.banner.id}
+                  disabled={!readyForRelief(s, g)}
+                >
+                  {g.banner.name} · {fmt(sum(fieldCounts(g)))} 人
+                  {readyForRelief(s, g) ? "" : " · 未就绪"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ReliefDraft s={s} a={a} key={key} update={update} />
+        </div>
+      )}
+    </div>
+  );
+}
+function RosterEditor({ s, a, update }: Props & { a: FieldUnit }) {
+  const k = a.banner!,
+    v = useStaff(s, a);
+  const changed =
+    a.leader !== v.leader ||
+    v.staff.deputies.join() !== k.deputies.join() ||
+    v.staff.generals.join() !==
+      a.support.filter((i) => !k.deputies.includes(i)).join();
+  return (
+    <>
+      <StaffControls s={s} label={k.name + "整编"} value={v} />
+      <small>
+        {v.leader === 0
+          ? "亲征期间由你担任主将，不能同时坐镇后方或领另一军。"
+          : "未列入新阵容的原将领会卸任待命。"}
+        番号、战绩和士气保留。
+      </small>
+      <button
+        className="wide teal"
+        disabled={v.leader < 0 || !changed}
+        onClick={() =>
+          update(
+            (g) => reorganize(g, k.id, v.leader, v.staff),
+            "将领任命已更新",
+          )
+        }
+      >
+        确认任命
+      </button>
+    </>
+  );
+}
+function ReleaseRows({ s, a, update }: Props & { a: FieldUnit }) {
+  const units = "target" in a ? remnants(a) : a.units;
+  const [draft, set] = useState(() => units.map(() => "0"));
+  const amounts = draft.map(Number);
+  const total = sum(amounts),
+    left = sum(units.map((u) => u.count)) - total;
+  const bad = units.some(
+    (u, i) =>
+      !Number.isSafeInteger(amounts[i]) ||
+      amounts[i] < 0 ||
+      amounts[i] > u.count,
+  );
+  return (
+    <>
+      <small>
+        按营填写调出人数，余部留在军团。调出的兵马按行程返回原营，不改变军种。
+      </small>
+      {units.map((u, i) => (
+        <div key={i} className="detach-row">
+          <span>
+            {campLabel(s, u)} · {fmt(u.count)} 人
+          </span>
+          <div className="field-action">
+            调出
+            <input
+              type="number"
+              inputMode="numeric"
+              aria-label={a.banner!.name + "调出" + (i + 1)}
+              min={0}
+              max={u.count}
+              value={draft[i]}
+              onChange={(e) =>
+                set(draft.map((n, j) => (i === j ? e.target.value : n)))
+              }
+            />
+            <button
+              onClick={() =>
+                set(
+                  draft.map((n, j) =>
+                    i === j ? String(Math.floor(u.count / 2)) : n,
+                  ),
+                )
+              }
+            >
+              半数
+            </button>
+            <button
+              onClick={() =>
+                set(draft.map((n, j) => (i === j ? String(u.count) : n)))
+              }
+            >
+              全部
+            </button>
+          </div>
+        </div>
+      ))}
+      {bad ? (
+        <strong className="caution">请核对各营人数</strong>
+      ) : (
+        <small>
+          调出 {fmt(total)} 人，留军 {fmt(left)} 人。
+          {"target" in a
+            ? "前线需留至少 1,000 人。"
+            : "至少留 1 人，解散需另行确认。"}
+        </small>
+      )}
+      <button
+        className="wide red"
+        disabled={bad || !total || left < ("target" in a ? 1000 : 1)}
+        onClick={() => {
+          if (
+            confirm(
+              "从" +
+                a.banner!.name +
+                "调出 " +
+                fmt(total) +
+                " 人分路归营？将保留军团建制。",
+            )
+          )
+            update(
+              (g) => reduceLegion(g, a.banner!.id, amounts),
+              "调出部队已启程",
+            );
+        }}
+      >
+        下令调出
+      </button>
+    </>
+  );
+}
+function EditLegion({ s, a, update }: Props & { a: FieldUnit }) {
+  const [open, show] = useState(false),
+    [tab, select] = useState(0);
+  const front = "target" in a;
+  const k = a.banner!;
+  return (
+    <section className="edit-legion">
+      <button
+        className="wide teal"
+        aria-expanded={open}
+        onClick={() => show(!open)}
+      >
+        {open ? "收起整编" : "整编军团 · 将领与兵力"}
+      </button>
+      {open && (
+        <>
+          <div className="tabs">
+            {["任免将领", "调入兵力", "调出兵力"].map((name, i) => (
+              <button
+                key={i}
+                className={tab === i ? "teal" : ""}
+                onClick={() => select(i)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {tab === 0 && (
+            <RosterEditor
+              s={s}
+              a={a}
+              update={update}
+              key={[k.id, a.leader, a.support, k.deputies].join("/")}
+            />
+          )}
+          {tab === 1 &&
+            (!front && a.ready > s.day ? (
+              <small>集结或休整结束后可调入新兵。</small>
+            ) : (
+              <Muster
+                key={k.id + "-" + s.moves.length}
+                s={s}
+                target={front ? a.target : a.city}
+                variant={front ? "front" : "station"}
+                submit={(rows) =>
+                  update((g) => supplement(g, k.id, rows), "调入军令已发")
+                }
+              />
+            ))}
+          {tab === 2 &&
+            (!canReduce(s, a) ? (
+              <small>请待各部会齐并结束休整再调出兵力。</small>
+            ) : !a.units.length ? (
+              <small>暂无兵力可调。</small>
+            ) : (
+              <ReleaseRows
+                key={k.id + "-" + s.moves.length}
+                s={s}
+                a={a}
+                update={update}
+              />
+            ))}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Muster({
   s,
   target,
   aid,
+  variant,
   rally,
   mode,
   submit,
@@ -701,21 +1146,39 @@ function Muster({
   s: Game;
   target: number;
   aid?: Front;
+  variant?: "relief" | "station" | "front";
   rally?: number;
   mode?: number;
   submit: (rows: Contingent[], timing: Timing) => void;
   disabled?: boolean;
 }) {
+  const relief = variant === "relief",
+    supply = variant === "station" || variant === "front";
+  const expense =
+    aid || variant === "front"
+      ? 300
+      : variant || rally !== undefined
+        ? 0
+        : 1200;
   const ids = muster(s, target, 1);
+  if (relief) {
+    const local = depot(s, target);
+    ids.sort(
+      (a, b) =>
+        travel(station(s, a), target) - travel(station(s, b), target) ||
+        Number(b === local) - Number(a === local),
+    );
+  }
   const [open, show] = useState(false),
     [query, search] = useState("");
-  const first = ids.find((i) => strength(s, i) >= (aid ? 1 : 1000)) ?? ids[0];
+  const first =
+    ids.find((i) => strength(s, i) >= (aid || supply ? 1 : 1000)) ?? ids[0];
   function draft(source: number) {
     const max = strength(s, source);
     return {
       source,
       value: String(
-        aid
+        aid || supply
           ? Math.min(max, 1000)
           : Math.min(
               max,
@@ -726,7 +1189,13 @@ function Muster({
   }
   const [selected, pick] = useState(() => (ids.length ? [draft(first)] : []));
   const name = s.cities[target].name;
-  const label = aid ? "增援" + name : "出征";
+  const label = relief
+    ? "救援"
+    : supply
+      ? "调入"
+      : aid
+        ? "增援" + name
+        : "出征";
   const rows = selected.map(({ source, value }) => ({
     source,
     count: Number(value),
@@ -735,13 +1204,16 @@ function Muster({
     s,
     target,
     rows,
-    aid ? 1 : 1000,
+    aid || supply ? 1 : 1000,
   );
   const [timing, setTiming] = useState<Timing>("会齐再战");
   const latest = Math.max(s.day, ...routes.map((r) => r.arrival));
   const earliest = Math.min(latest, ...routes.map((r) => r.arrival));
-  const chooseTiming = rally === undefined && !aid && earliest < latest;
-  const early = chooseTiming && timing === "先到先战";
+  const chooseTiming =
+    !variant && rally === undefined && !aid && earliest < latest;
+  const early = relief
+    ? earliest < latest
+    : chooseTiming && timing === "先到先战";
   const batches = new Map<number, number>();
   routes.forEach(({ arrival }, i) =>
     batches.set(arrival, (batches.get(arrival) ?? 0) + rows[i].count),
@@ -843,7 +1315,9 @@ function Muster({
               ) : (
                 <>
                   <b>{title}</b>
-                  <span>{days} 日抵达</span>
+                  <span>
+                    {relief ? "路程 " + days + " 日" : days + " 日抵达"}
+                  </span>
                 </>
               )}
               <button
@@ -912,8 +1386,11 @@ function Muster({
                 ? "留守 " +
                   fmt(max - n) +
                   " 人 · " +
-                  date(s.day + days).split("年")[1] +
-                  "抵达"
+                  (relief
+                    ? s.day + days === earliest
+                      ? "首批迎敌"
+                      : "开战 " + 2 * (s.day + days - earliest) + " 刻后加入"
+                    : date(s.day + days).split("年")[1] + "抵达")
                 : "请输入 1 至 " + fmt(max) + " 之间的整数"}
             </small>
           </section>
@@ -944,8 +1421,10 @@ function Muster({
         <div className="muster-total">
           <b>
             {early ? "先锋" : "合计"} {fmt(early ? opening : total)} 人 ·{" "}
-            {date(early ? earliest : latest).split("年")[1]}
-            {early ? "开战" : rows.length > 1 ? "会齐" : "抵达"}
+            {relief
+              ? "首批迎敌"
+              : date(early ? earliest : latest).split("年")[1] +
+                (early ? "开战" : rows.length > 1 ? "会齐" : "抵达")}
           </b>
           {early &&
             later.map(([d, n]) => (
@@ -962,7 +1441,7 @@ function Muster({
             {early ? "全军 " + fmt(total) + " 人 · " : ""}
             {formation(counts)}
           </span>
-          {rally === undefined && !early && rows.length > 1 && (
+          {!variant && rally === undefined && !early && rows.length > 1 && (
             <span>
               {earliest === latest
                 ? "各营同日抵达" + name + "。"
@@ -977,7 +1456,17 @@ function Muster({
           {early && (
             <span className="timing-risk">先锋若败，未到的后军将折返。</span>
           )}
-          {rally !== undefined ? (
+          {relief ? (
+            <span>
+              守城免出击粮，交战每刻最多耗粮 {Math.ceil(total / 185)} 石。
+            </span>
+          ) : supply ? (
+            <span>
+              {variant === "front"
+                ? "会齐后加入战场，战事提前结束则折返。"
+                : "各营按行程赴驻地会师，保留原有兵种。"}
+            </span>
+          ) : rally !== undefined ? (
             <span>
               各部在{name}会齐待命，
               {s.wars[rally]
@@ -999,21 +1488,23 @@ function Muster({
           )}
         </div>
       )}
-      {aid && s.grain < 300 && <small>增援需粮 300 石</small>}
+      {expense === 300 && s.grain < 300 && <small>增援需粮 300 石</small>}
       <button
         className={aid ? "wide teal" : "wide red"}
-        disabled={
-          disabled ||
-          !!error ||
-          s.grain < (aid ? 300 : rally !== undefined ? 0 : 1200)
-        }
+        disabled={disabled || !!error || s.grain < expense}
         onClick={() => submit(rows, early ? "先到先战" : "会齐再战")}
       >
-        {aid
-          ? "增援 · 300 石"
-          : rally !== undefined
-            ? "组建军团 · 赴" + name + "集结"
-            : "组军出击 · 耗粮 1,200 石"}
+        {relief
+          ? "驰援" + name + " · " + fmt(total) + " 人"
+          : supply
+            ? variant === "front"
+              ? "前线补兵 · 300 石"
+              : "下令调入"
+            : aid
+              ? "增援 · 300 石"
+              : rally !== undefined
+                ? "组建军团 · 赴" + name + "集结"
+                : "组军出击 · 耗粮 1,200 石"}
       </button>
     </section>
   );
@@ -1095,12 +1586,12 @@ function NewRoute({
 }
 
 function Orders({ s, b, update }: Props & { b: Front }) {
-  const idle = generals(s, -1),
-    c = s.cities[b.target];
+  const c = s.cities[b.target];
   const [tab, show] = useState(0),
     [chosen, appoint] = useState(-1),
     [dest, move] = useState(capital(s)),
     [other, switchTo] = useState(-1);
+  const idle = generals(s, -1, tab === 3);
   const leader = idle.includes(chosen) ? chosen : (idle[0] ?? -1);
   const fronts = s.fronts.filter((f) => f !== b);
   const next = fronts.some((f) => f.target === other)
@@ -1281,7 +1772,7 @@ export function Deployment({
       disabled={s.grain < 1200}
       onClick={() =>
         update(
-          (g) => sortie(g, a.banner.id, city),
+          (g) => sortie(g, a.banner.id, city, a.leader === 0 ? 0 : 3),
           a.banner.name + "已出发",
           true,
         )
@@ -1302,13 +1793,6 @@ export function Deployment({
         <p>没有空闲将领可组建新军团。</p>
       </>
     );
-  function changeMode(i: number) {
-    if (i === 3 && leader === 0) {
-      appoint(free[0]);
-      assign({ ...roles, [free[0]]: "" });
-    }
-    order(i);
-  }
   return (
     <section className="mobilize">
       <div className="row">
@@ -1379,10 +1863,10 @@ export function Deployment({
             {[3, 0, 1, 2].map((i) => (
               <button
                 key={i}
-                disabled={i === 3 && !free.length}
+                disabled={i === 3 && (!free.length || leader === 0)}
                 aria-pressed={mode === i}
                 className={mode === i ? "teal" : ""}
-                onClick={() => changeMode(i)}
+                onClick={() => order(i)}
               >
                 {i === 3 ? "分路出征" : modes[i]}
               </button>
@@ -1394,7 +1878,10 @@ export function Deployment({
                 "抵达后亲自下令。",
                 "抵达后观战，可接管任一部。",
                 "抵达后自动推演至本场结束。",
-                "坐镇" + s.cities[s.hq].name + "，各路同时推进，随时调整军令。",
+                (imperialCommand(s)
+                  ? "正随" + imperialCommand(s) + "亲征"
+                  : "坐镇" + s.cities[s.hq].name) +
+                  "，各路同时推进，随时调整军令。",
               ][mode]
             }
           </small>
@@ -1418,12 +1905,25 @@ export function Deployment({
             onChange={(e) => {
               const v = +e.target.value;
               appoint(v);
+              if (v === 0) order(0);
               assign({ ...roles, [v]: "" });
             }}
           >
-            {options(s, generals(s, -1, mode !== 3))}
+            {options(s, generals(s, -1, true))}
           </select>
         </div>
+        {available(s, 0) && (
+          <button
+            className={"wide " + (leader === 0 ? "teal" : "")}
+            aria-pressed={leader === 0}
+            onClick={() => {
+              appoint(0);
+              order(0);
+            }}
+          >
+            {rulerTitle(s)} · 赵匡胤
+          </button>
+        )}
         <details>
           <summary>
             任命副将 {staff.deputies.length}/3 · 随军将领{" "}
@@ -1470,9 +1970,7 @@ export function Deployment({
         )}
       </div>
       {staffIssue && <small className="caution">{staffIssue}</small>}
-      <small>
-        胜后驻前线，可沿用原班人马继续进攻。议和或灭国后各部返回原军区。
-      </small>
+      <small>胜后留驻前线。议和或灭国后请旨，未经确认不会解散。</small>
       <Muster
         s={s}
         target={staging ? site : city}
@@ -1621,7 +2119,14 @@ function StaffList({ s, a }: { s: Game; a: Legion | Front }) {
     ids.map((i) => s.officers[i].name).join("、");
   return (
     <div className="staff-list">
-      <span>主将　{a.leader < 0 ? "空缺，待任命" : names([a.leader])}</span>
+      <span>
+        主将　
+        {a.leader === 0
+          ? rulerTitle(s) + " · 赵匡胤"
+          : a.leader < 0
+            ? "空缺，待任命"
+            : names([a.leader])}
+      </span>
       {!!deputies.length && <span>副将　{names(deputies)}</span>}
       {!!extras.length && <span>随军　{names(extras)}</span>}
     </div>
@@ -1711,7 +2216,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
           onChange={(e) => setMode(+e.target.value)}
         >
           {[3, 0, 1, 2].map((m) => (
-            <option key={m} value={m}>
+            <option key={m} value={m} disabled={m === 3 && a.leader === 0}>
               {m === 3 ? "分路出征" : modes[m]}
             </option>
           ))}
@@ -1951,13 +2456,14 @@ export function FieldCard({
           。
         </small>
       )}
+      <EditLegion s={s} a={a} update={update} />
       <StationOrders s={s} a={a} update={update} />
       {count < 1000 ? (
         <small>兵力不足一千人，补兵后可再战。</small>
       ) : (
         a.leader >= 0 &&
         (!waiting || (a.routes.length > 0 && !a.retreat)) && (
-          <Assignment s={s} a={a} update={update} />
+          <Assignment key={a.leader} s={s} a={a} update={update} />
         )
       )}
       <Disband a={a} update={update} />
@@ -2078,12 +2584,13 @@ function FrontCard({
         <details className="supply-order">
           <summary>整军改派 · 保留番号</summary>
           {sum(b.ours) + pendingCount(b) >= 1000 ? (
-            <Assignment s={s} a={b} update={update} />
+            <Assignment key={b.leader} s={s} a={b} update={update} />
           ) : (
             <small>兵力不足千人，请先撤军补兵。</small>
           )}
         </details>
       )}
+      {b.banner && <EditLegion s={s} a={b} update={update} />}
       <Orders s={s} b={b} update={update} />
       {b.banner && <Disband a={b} update={update} />}
     </section>
@@ -2130,7 +2637,9 @@ export function Command({
       <div className="high-command">
         <div>
           <strong>
-            {s.side === 7 ? "御营" : "大营"} · {s.cities[s.hq].name}
+            {imperialCommand(s)
+              ? rulerTitle(s) + " · " + imperialCommand(s)
+              : (s.side === 7 ? "御营" : "大营") + " · " + s.cities[s.hq].name}
           </strong>
           <span>全国 {fmt(totalArmy(s))}</span>
         </div>

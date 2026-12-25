@@ -4429,3 +4429,74 @@ input[type="range"] {
     display: none;
   }
 }
+.relief-orders,
+.edit-legion,
+.detach-row,
+.relief-orders .staff-picker,
+.edit-legion .staff-picker,
+.officer-orders[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+}
+.relief-orders .mobilize,
+.edit-legion {
+  padding: 10px;
+  background: #fff9e880;
+  border: 1px solid #ae8c58;
+  border-radius: 4px;
+}
+.edit-legion {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.relief-orders summary,
+.edit-legion summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #8d3620;
+  padding: 6px 0;
+}
+.relief-orders .staff-picker,
+.edit-legion .staff-picker {
+  padding: 9px;
+  background: #fff7df;
+  border-radius: 4px;
+  border: 1px solid #bea06d;
+}
+.edit-legion .tabs button,
+.relief-orders .plan button {
+  font-size: 14px;
+  padding: 7px 3px;
+}
+.edit-legion .wide,
+.relief-orders .wide {
+  font-size: 15px;
+  min-height: 42px;
+}
+.relief-orders .camp-list button,
+.edit-legion .camp-list button {
+  white-space: normal;
+}
+.detach-row {
+  padding: 7px;
+  border-block-start: 1px solid #b3996b88;
+  font-size: 14px;
+}
+@media (max-width: 370px) {
+  .edit-legion .tabs button,
+  .relief-orders .plan button,
+  .relief-orders .staff-line button,
+  .edit-legion .staff-line button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .relief-orders .mobilize {
+    padding: 6px;
+  }
+}
+.relief-orders .mobilize .plan {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

@@ -17,9 +17,15 @@ import { unemployed, enemyLabel, rivalFor } from "./command.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
 import { nextRank, ladders, review, type Promotion } from "./loyalty.ts";
-import { organize, rebellionSeat, available } from "./game.ts";
+import { organize, rebellionSeat, available, imperialCommand } from "./game.ts";
 import { Administration, CityTroops } from "./administration.tsx";
-import { FieldCard, Command, Deployment, Position } from "./campaign.tsx";
+import {
+  ReliefOrders,
+  FieldCard,
+  Command,
+  Deployment,
+  Position,
+} from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -852,19 +858,21 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   selected={panel && !defense ? city : -1}
                 />
               )}
-              {!layout && (s.hq !== 0 || s.fronts.length > 0) && (
-                <button
-                  className="hq-pin"
-                  aria-label={"坐镇" + s.cities[s.hq].name}
-                  style={{
-                    left: locations[s.hq].x + "%",
-                    top: locations[s.hq].y + "%",
-                  }}
-                  onClick={() => open("朝堂")}
-                >
-                  <Crown size={15} />
-                </button>
-              )}
+              {!layout &&
+                !imperialCommand(s) &&
+                (s.hq !== 0 || s.fronts.length > 0) && (
+                  <button
+                    className="hq-pin"
+                    aria-label={"坐镇" + s.cities[s.hq].name}
+                    style={{
+                      left: locations[s.hq].x + "%",
+                      top: locations[s.hq].y + "%",
+                    }}
+                    onClick={() => open("朝堂")}
+                  >
+                    <Crown size={15} />
+                  </button>
+                )}
               {!layout &&
                 Array.from(new Set(s.legions.map((a) => a.city))).map((i) => (
                   <button
@@ -971,7 +979,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <span>
               {s.unread
                 ? s.reports[0].split("　").slice(1).join("　")
-                : s.cities[s.hq].name + "坐镇 · 京师留守 " + fmt(army(s))}
+                : imperialCommand(s)
+                  ? "亲征 · " + imperialCommand(s)
+                  : s.cities[s.hq].name + "坐镇 · 京师留守 " + fmt(army(s))}
             </span>
             <ChevronRight size={15} />
           </button>
@@ -1362,6 +1372,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     敌国会在俘将被扣押十日后劝降，遭拒后每二十日再试。敌君声望越高、将领忠诚和我方声望越低、被扣押越久，越容易投敌。停战未获释仍有风险。投敌后会领兵对抗我军，须重新俘获才能招降。
                   </p>
+                  <h3>整编与亲征</h3>
+                  <p>
+                    从「军务 →
+                    军团」展开「整编军团」，可换主将、任免副将和随军将领，分营调入或调出兵力。建宋后选择「御驾亲征」，赵匡胤亲任主将。亲征期间不能另行坐镇或领第二军，改任其他主将后可回朝。
+                  </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
                     在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。在「军务
@@ -1376,7 +1391,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     军报抵达会暂停推进。进「军务 →
-                    军团」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由所属军区或京师合兵即时迎战。撤军保留建制，转援并入友军须确认解散。要换战场并保留番号，请选「整军改派」。
+                    军团」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可从「自选援军」多营选兵，任命主副将与随军将领，或派就绪军团整团驰援。先到先战，行程每差一日，晚两刻参战。撤军保留建制，转援并入友军须确认解散。要换战场并保留番号，请选「整军改派」。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
@@ -1656,7 +1671,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.23　{cache}</p>
+                  <p>陈桥风云　V0.24　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1763,6 +1778,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         " 贯。"
                       : events[s.event][0]}
                   </p>
+                  {s.event === "边关急报" && (
+                    <ReliefOrders s={s} update={update} />
+                  )}
                   {s.event === "陈桥驿变" &&
                     (s.fronts.length + s.legions.length > 0 ||
                       s.moves.length > 0) && (
@@ -1844,7 +1862,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       {b.defense ? "驰援" : b.phase ? "攻城" : "野战"}
                     </h2>
                     <span>
-                      {s.officers[b.leader].name}
+                      {b.leader === 0 && s.side === 7
+                        ? "御驾亲征"
+                        : s.officers[b.leader].name}
                       {b.deputy >= 0 ? " · " + s.officers[b.deputy].name : ""}
                       {" · "}
                       {b.duration} 刻
@@ -1899,6 +1919,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <>
                       <small>敌将 · {enemyLabel(s, b.rival)}</small>
                       <small>{formation(battleCounts(s, b))}</small>
+                      {isFront(b) && b.support.length > 0 && (
+                        <small>
+                          参战将领 ·{" "}
+                          {b.support.map((i) => s.officers[i].name).join("、")}
+                        </small>
+                      )}
                       {isFront(b) && b.pending.length > 0 && (
                         <small className="wave-clock">
                           后军在途 {fmt(pendingCount(b))} 人 · 下一批{" "}
@@ -2047,7 +2073,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         <button
                           onClick={() => {
                             run(0);
-                            if (isFront(b)) {
+                            if (isFront(b) && !b.defense) {
                               update(delegate);
                               feature(b.target);
                               chooseTab(0);
@@ -2062,7 +2088,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               update((g) => finish(g, "撤军"));
                           }}
                         >
-                          {isFront(b) ? "调度" : "撤军"}
+                          {isFront(b) && !b.defense ? "调度" : "撤军"}
                         </button>
                       </div>
                       <small>
