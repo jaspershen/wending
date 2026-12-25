@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   army,
+  advance,
   choose,
   council,
   factions,
@@ -42,7 +43,7 @@ test("开局九方统计，驻军与亲军、禁军分列，原档不变", () =>
     zhou.population,
     s.cities.filter((c) => !c.owner).reduce((n, c) => n + c.pop, 0),
   );
-  assert.equal(zhou.mobile, 9000);
+  assert.equal(zhou.mobile, 32200);
   assert.ok(all.every((r) => r.mine || r.mobile === null));
   assert.equal(
     all.reduce((n, r) => n + r.cities.length, 0),
@@ -63,6 +64,7 @@ test("议和、失地、收复和消亡实时变更势力信息", () => {
   assert.equal(realms(s).find((r) => r.id === 2)?.relation, "停战 60 日");
   const before = realms(s)[0].guards;
   start(s, 4, 0, 8000, 2);
+  advance(s, 10);
   for (let i = 0; i < 110 && !s.battle!.outcome; i++) tick(s);
   assert.equal(s.battle!.outcome, "大捷");
   const after = realms(s);
@@ -71,6 +73,7 @@ test("议和、失地、收复和消亡实时变更势力信息", () => {
   for (const c of s.cities) if (c.owner === 1 && c.id !== "太原") c.owner = 0;
   s.battle = null;
   start(s, 3, 0, army(s), 2);
+  advance(s, 10);
   finish(s, "大捷");
   assert.equal(
     realms(s).find((r) => r.id === 1),

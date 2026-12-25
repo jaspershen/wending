@@ -429,9 +429,9 @@ export function RealmProfile({
       </div>
       {mobile !== null && (
         <div className="mobile-army">
-          <b>另有可调兵力 {fmt(mobile)}</b>
+          <b>全国兵力 {fmt(guards + mobile + fieldArmy(s))}</b>
           <small>
-            亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}　在外{" "}
+            禁军 {fmt(mobile)}（含亲军 {fmt(s.personal)}）　在外{" "}
             {fmt(fieldArmy(s))}
           </small>
         </div>

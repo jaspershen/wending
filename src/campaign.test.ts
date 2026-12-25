@@ -8,7 +8,9 @@ import {
   fieldArmy,
   army,
   available,
-  baseFor,
+  travel,
+  redirect,
+  reinforce,
   declareWar,
   relocate,
   command,
@@ -37,7 +39,7 @@ const deploy = () => {
 };
 test("分兵锁定主副将和人数，军权与粮耗仍按总兵力计算", () => {
   const s = deploy();
-  assert.equal(army(s), 2000);
+  assert.equal(army(s), 25200);
   assert.equal(fieldArmy(s), 7000);
   assert.equal(power(s), power(fresh()));
   assert.equal(food(s), food(fresh()));
@@ -50,7 +52,7 @@ test("分兵锁定主副将和人数，军权与粮耗仍按总兵力计算", ()
   assert.ok(start(s, 5, 0, 1200, 3));
   assert.ok(start(s, 5, 5, 1200, 3, false, 5));
   assert.ok(start(s, 5, 5, 1200, 3, false, 4));
-  assert.ok(start(s, 5, 5, 2300, 3));
+  assert.ok(start(s, 5, 5, 25300, 3));
   assert.ok(start(s, 5, 5, 1200.5, 3));
   assert.ok(start(s, 4, 5, 1000, 3));
   assert.deepEqual(s, copy);
@@ -59,21 +61,21 @@ test("分兵锁定主副将和人数，军权与粮耗仍按总兵力计算", ()
 test("两线按同一日历推进，军报停表，增援换将与撤回精确结算", () => {
   const s = deploy();
   advance(s, 30);
-  assert.equal(s.day, 2);
+  assert.equal(s.day, 3);
   assert.equal(s.unread, 1);
   assert.match(s.reports[0], /辽州/);
   advance(s, 30);
-  assert.equal(s.day, 3);
+  assert.equal(s.day, 7);
   assert.match(s.reports[0], /润州/);
   assert.ok(s.fronts[0].duration > 0);
   assert.equal(s.fronts[1].duration, 0);
   const spare = army(s),
     total = totalArmy(s),
     other = structuredClone(s.fronts[1]);
-  assert.equal(command(s, 4, "增援", 500), "");
+  assert.equal(reinforce(s, 4, 6, -1, 500), "");
   assert.equal(army(s), spare - 500);
   assert.equal(totalArmy(s), total);
-  assert.ok(command(s, 4, "增援", spare));
+  assert.ok(reinforce(s, 4, 7, -1, spare));
   assert.ok(command(s, 4, "换将", 3));
   assert.equal(command(s, 4, "换将", 5), "");
   assert.ok(available(s, 1));
@@ -85,10 +87,15 @@ test("两线按同一日历推进，军报停表，增援换将与撤回精确�
   assert.deepEqual(s, saved);
   assert.ok(s.fronts.every((f) => f.duration > 0));
   const survivors = totalArmy(s);
-  assert.equal(command(s, 4, "撤军"), "");
-  assert.ok(command(s, 4, "撤军"));
-  assert.equal(command(s, tang, "撤军"), "");
-  assert.equal(army(s), survivors);
+  assert.equal(redirect(s, 4, -1, false), "");
+  assert.ok(redirect(s, 4, -1, false));
+  assert.equal(redirect(s, tang, -1, false), "");
+  assert.equal(totalArmy(s), survivors);
+  for (let i = 0; i < 16; i++) {
+    if (s.event) choose(s, 0);
+    advance(s, 1);
+  }
+  assert.equal(totalArmy(s), survivors);
   assert.ok(s.wars[1] && s.wars[3]);
   assert.equal(fieldArmy(s), 0);
   assert.ok(valid(s));
@@ -102,7 +109,7 @@ test("多国与同国多城并行，议和只撤相应敌境，停战到期可�
   assert.equal(council(s, "和谈", 1), "");
   assert.equal(s.fronts.length, 1);
   assert.equal(s.fronts[0].target, tang);
-  assert.equal(totalArmy(s), 9000);
+  assert.equal(totalArmy(s), 270600);
   assert.ok(!s.wars[1] && s.wars[3]);
   assert.ok(declareWar(s, 1));
   assert.equal(reason(s, 4), "停战期内");
@@ -121,18 +128,19 @@ test("主动宣战后优先遭交战国进攻，出征兵不能重复派去解�
   g.nextRaid = 1;
   advance(g, 1);
   choose(g, 0);
-  assert.equal(g.battle?.start, 2000);
+  assert.equal(g.battle?.start, 25200);
   assert.ok(valid(g));
 });
-test("驻地缩短行军，失守自动迁驻，攻势途中可同时进行亲指战", () => {
+test("驻地不改变军营位置，失守自动迁驻，攻势途中可同时进行亲指战", () => {
   const s = fresh();
   assert.ok(relocate(s, 4));
   assert.equal(relocate(s, 2), "");
-  assert.equal(baseFor(s, 4), 2);
+
   assert.equal(start(s, 4, 1, 4000, 3), "");
-  assert.equal(s.fronts[0].arrival, 1);
+  assert.equal(s.fronts[0].arrival, travel(0, 4));
   assert.equal(start(s, tang, 0, 5000, 2, false, 3), "");
   assert.deepEqual(decode(JSON.stringify(s)), s);
+  for (let d = 0; d < 7; d++) advance(s, 1);
   while (!s.battle!.outcome) tick(s);
   closeBattle(s);
   assert.equal(s.fronts.length, 1);
@@ -180,7 +188,7 @@ test("多线战斗结算只记一次，副将获得战功，归营人数与伤�
   assert.equal(s.cities[4].owner, s.side);
   assert.equal(s.officers[2].merit, 1);
   assert.equal(s.fronts.length, 0);
-  assert.equal(army(s), 1500 + sum(b.ours));
+  assert.equal(army(s), 24700 + sum(b.ours));
   const copy = structuredClone(s);
   finish(s, "大捷", b);
   assert.deepEqual(s, copy);
@@ -204,10 +212,10 @@ test("重排后驻地、出发城、目标、主副将保持一致，拒绝重�
   for (const bad of [
     { leader: 2 },
     { deputy: 3 },
-    { leader: 0 },
+    { leader: 3 },
     { origin: 4 },
     { stance: -1 },
-    { personal: 6000 },
+    { units: [{ source: -1, count: 3500, personal: 6000 }] },
     { ours: [2000, 2000, 2000] },
   ]) {
     assert.throws(
@@ -221,7 +229,7 @@ test("重排后驻地、出发城、目标、主副将保持一致，拒绝重�
 });
 test("前线耗尽预备兵或钱粮时，急报不得透支或替玩家弃城", () => {
   const s = deploy();
-  start(s, 5, 5, 2000, 3);
+  start(s, 5, 5, army(s), 3);
   s.ambush = 2;
   s.event = "边关急报";
   s.money = 700;

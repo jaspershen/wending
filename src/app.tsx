@@ -53,6 +53,13 @@ import {
   choose,
   events,
   fieldArmy,
+  defender,
+  delegate,
+  isFront,
+  rations,
+  leaders,
+  localArmy,
+  capital,
   totalArmy,
   canContinue,
   continueCampaign,
@@ -282,6 +289,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       say(msg);
       return;
     }
+    if ((!s.battle || s.battle.outcome) && g.battle && !g.battle.outcome) {
+      pick(1);
+      run([0, 1, 20][g.battle.mode]);
+    }
     set(g);
     if (ok) say(ok);
     if (close || g.event || g.ending || g.battle) open("");
@@ -335,7 +346,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     requestAnimationFrame(() => center(i));
   }
   function jump(v: string) {
-    if (v === "军务") return military(s.fronts.length ? 0 : 1);
+    if (v === "军务")
+      return military(s.fronts.length || s.moves.length ? 0 : 1);
     if (v === "内政" && !own && our.length) focus(s.cities.indexOf(our[0]));
     open(v);
   }
@@ -514,7 +526,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
         </button>
         <div className="resources">
           {metrics.map(([Icon, name, n]) => (
-            <button key={name} className={name} onClick={() => open("府库")}>
+            <button
+              key={name}
+              className={name}
+              onClick={() => (name === "兵力" ? military(3) : open("府库"))}
+            >
               <Icon />
               <span>
                 <small>{name}</small>
@@ -705,17 +721,21 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           {motto(s)}
           <ChevronRight size={15} />
         </button>
-        {(s.unread > 0 || s.fronts.length > 0) && (
+        {(s.unread > 0 || s.fronts.length > 0 || s.moves.length > 0) && (
           <button
             className={"courier " + (s.unread ? "urgent" : "")}
             onClick={() => military(s.unread ? 2 : 0)}
           >
             {s.unread ? <ScrollText size={16} /> : <Swords size={16} />}
-            <b>{s.unread ? "军报 " + s.unread : s.fronts.length + " 路在外"}</b>
+            <b>
+              {s.unread
+                ? "军报 " + s.unread
+                : s.fronts.length + s.moves.length + " 路在外"}
+            </b>
             <span>
               {s.unread
                 ? s.reports[0].split("　").slice(1).join("　")
-                : s.cities[s.hq].name + "坐镇 · 可调 " + fmt(army(s))}
+                : s.cities[s.hq].name + "坐镇 · 禁军 " + fmt(army(s))}
             </span>
             <ChevronRight size={15} />
           </button>
@@ -799,7 +819,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {(
                 [
                   [UsersRound, "人口", c.pop],
-                  [Shield, "驻军", c.guards],
+                  [
+                    Shield,
+                    own && city === capital(s) ? "含禁军" : "驻军",
+                    c.guards + (own && city === capital(s) ? army(s) : 0),
+                  ],
                   [Castle, "城防", c.wall],
                   [UserRound, "流民", c.refugees],
                 ] as const
@@ -819,6 +843,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <Landmark />
                     治理
                   </button>
+                  <button onClick={() => military(3)}>调防</button>
                   <button className="teal" onClick={() => military(1)}>
                     <Swords />
                     出征
@@ -963,10 +988,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
-                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，指派主将、可选副将和人数，选「分路出征」。再选另一城发兵，推进时间即可同时作战。
+                    在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。先在「军务」点兵，选择兵源、主将、副将和人数，选「分路出征」。再选另一城发兵，推进时间即可同时作战。
                   </p>
                   <p>
-                    军报抵达会暂停推进。点地图上的军报查看消息，进入「战局」调整方略、换将、增援或撤军。议和仅撤回攻打该国的部队，陈桥易帜会召回全军。想立即进入一场战斗，可选「亲自指挥」「观战干预」或「全权委任」。
+                    点顶部「兵力」或「军务 →
+                    调防」查看全国兵力。中央禁军含亲军，常驻开封，另有各州驻军。调防可在各营间调兵。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
+                  </p>
+                  <p>
+                    军报抵达会暂停推进。进「军务 →
+                    战局」派另一名将领带兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由当地驻军或禁军即时迎战。议和召回该国战场上的军队，陈桥易帜会召回全军。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
@@ -1037,8 +1067,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </b>
                   </div>
                   <p>
-                    人口和民心影响赋税，人口决定产粮。超过八城后，部分钱粮留在地方。每日消耗{" "}
-                    {Math.ceil(totalArmy(s) / 26)} 石军粮。
+                    人口和民心影响赋税，人口决定产粮。地方驻军由当地供养。留营禁军及在外兵马每日消耗{" "}
+                    {rations(s)} 石军粮。
                     {food(s) < 0
                       ? "当前存粮约够 " +
                         Math.floor(s.grain / -food(s)) +
@@ -1046,8 +1076,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       : ""}
                   </p>
                   <div className="row">
-                    留守禁军 {fmt(s.regular)}　亲军 {fmt(s.personal)}　在外{" "}
-                    {fmt(fieldArmy(s))}
+                    {s.cities[capital(s)]?.name}禁军 {fmt(army(s))}　驻军{" "}
+                    {fmt(localArmy(s))}　在外 {fmt(fieldArmy(s))}
                   </div>
                   <p>
                     政令 {s.points}/4 · {10 - (s.day % 10)} 日后补满
@@ -1103,16 +1133,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 />
               )}
               {scene === "出征" && (
-                <Deployment
-                  s={s}
-                  city={city}
-                  update={update}
-                  begin={(mode) => {
-                    pick(1);
-                    tell("");
-                    run([0, 1, 20, 0][mode]);
-                  }}
-                />
+                <Deployment s={s} city={city} update={update} />
               )}
               {scene === "将领" && (
                 <>
@@ -1138,10 +1159,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
                             <small>
                               {s.fronts
-                                .filter((f) => f.leader === i || f.deputy === i)
+                                .filter((f) => leaders(f).includes(i))
                                 .map(
                                   (f) => s.cities[f.target].name + "出征中 · ",
                                 )}
+                              {s.moves
+                                .filter((m) => m.officers.includes(i))
+                                .map((m) => m.kind + "中 · ")}
                               {roster
                                 ? "忠诚 " + o.loyal + "　战功 " + o.merit
                                 : "需声望 " + (o.skill - 28)}
@@ -1177,7 +1201,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </div>
                   <Position s={s} city={city} update={update} />
                   <div className="row">
-                    亲军 {fmt(s.personal)}　禁军 {fmt(s.regular)}　在外{" "}
+                    禁军 {fmt(army(s))}（含亲军 {fmt(s.personal)}）　在外{" "}
                     {fmt(fieldArmy(s))}
                   </div>
                   <Meter label="声望" n={s.glory} />
@@ -1203,7 +1227,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.4　{cache}</p>
+                  <p>陈桥风云　V0.5　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1297,23 +1321,28 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         (factions[s.raidOwner] || "敌") +
                         "军 " +
                         fmt(Math.min(9200, 3400 + s.day * 8)) +
-                        " 人来袭！我军可调 " +
+                        " 人来袭！本城驻军 " +
+                        fmt(s.cities[s.ambush].guards) +
+                        "，待命禁军 " +
                         fmt(army(s)) +
                         " 人，府库余 " +
                         fmt(s.money) +
                         " 贯。"
                       : events[s.event][0]}
                   </p>
-                  {s.event === "陈桥驿变" && s.fronts.length > 0 && (
-                    <p>建宋或自立会先召回各路兵马，再按归附比例整编。</p>
-                  )}
+                  {s.event === "陈桥驿变" &&
+                    (s.fronts.length > 0 || s.moves.length > 0) && (
+                      <p>建宋或自立会先召回各路兵马，再按归附比例整编。</p>
+                    )}
                   {events[s.event].slice(1).map((v, i) => (
                     <button
                       className="choice"
                       key={i}
                       disabled={
                         (s.event === "边关急报" &&
-                          ((i === 0 && army(s) < 1000) ||
+                          (((i === 0 || i === 3) && defender(s) < 0) ||
+                            (i === 3 && s.cities[s.ambush].guards < 1000) ||
+                            (i === 0 && army(s) < 1000) ||
                             (i === 1 && s.money < 1800))) ||
                         (s.event === "河朔流民" && !i && s.grain < 2000) ||
                         (s.event === "诸将夜宴" && !i && s.money < 1500) ||
@@ -1562,6 +1591,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         <button
                           onClick={() => {
                             run(0);
+                            if (isFront(b)) {
+                              update(delegate);
+                              feature(b.target);
+                              chooseTab(0);
+                              open("军务");
+                              return;
+                            }
                             if (
                               confirm(
                                 "撤兵将放弃本次作战，守城时会失去该城。确定？",
@@ -1570,7 +1606,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               update((g) => finish(g, "撤军"));
                           }}
                         >
-                          撤军
+                          {isFront(b) ? "调度" : "撤军"}
                         </button>
                       </div>
                       <small>

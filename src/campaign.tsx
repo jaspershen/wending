@@ -4,7 +4,20 @@ import {
   army,
   fieldArmy,
   available,
-  baseFor,
+  CENTRAL,
+  capital,
+  station,
+  strength,
+  campName,
+  localArmy,
+  totalArmy,
+  transfer,
+  reinforce,
+  redirect,
+  moveLabel,
+  position,
+  date,
+  isAid,
   command,
   council,
   declareWar,
@@ -92,33 +105,423 @@ export function Position({ s, update, city }: { city: number } & Props) {
           移驻 · 1 政令
         </button>
       </div>
-      <small>从邻城督战，每日士气 +2。离驻地越近，出兵越快。</small>
+      <small>从邻城督战，每日士气 +2。禁军与各地驻军仍留在原营。</small>
     </section>
   );
 }
-export function Deployment({
+function camps(s: Game) {
+  return [
+    CENTRAL,
+    ...s.cities.flatMap((c, i) => (c.owner === s.side ? [i] : [])),
+  ];
+}
+function muster(s: Game, city: number, min: number) {
+  return camps(s)
+    .filter((i) => strength(s, i) >= min)
+    .sort((a, b) =>
+      a === CENTRAL
+        ? -1
+        : b === CENTRAL
+          ? 1
+          : travel(a, city) - travel(b, city) ||
+            strength(s, b) - strength(s, a),
+    );
+}
+function CampOptions({
   s,
-  update,
+  ids,
   city,
-  begin,
-}: { city: number; begin: (mode: number) => void } & Props) {
+}: {
+  s: Game;
+  ids: number[];
+  city?: number;
+}) {
+  return (
+    <>
+      {ids.map((i) => (
+        <option key={i} value={i}>
+          {campName(s, i)} · {fmt(strength(s, i))}
+          {city !== undefined ? " · " + travel(station(s, i), city) + "日" : ""}
+        </option>
+      ))}
+    </>
+  );
+}
+function Route({
+  s,
+  from,
+  to,
+  rest = false,
+}: {
+  s: Game;
+  from: number;
+  to: number;
+  rest?: boolean;
+}) {
+  const days = travel(from, to);
+  return (
+    <div className="itinerary">
+      <div>
+        <strong>{s.cities[from].name}</strong>
+        <span>{days} 日</span>
+        <strong>{s.cities[to].name}</strong>
+      </div>
+      <small>
+        {date(s.day + days)}抵达
+        {rest ? " · 休整至" + date(s.day + days + 3) : ""}
+      </small>
+    </div>
+  );
+}
+function Columns({ s, rows }: { s: Game; rows: Game["moves"] }) {
+  return (
+    <>
+      {rows.map((m, i) => (
+        <div className="column-line" key={i}>
+          <b>
+            {m.kind} ·{" "}
+            {m.arrival > s.day
+              ? "余 " + (m.arrival - s.day) + " 日"
+              : "等候主力"}
+          </b>
+          <span>{moveLabel(s, m)}</span>
+          {m.arrival > s.day && (
+            <small>
+              {date(m.arrival)}
+              {m.kind === "休整" ? "恢复调遣" : "抵达"}
+            </small>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+function Logistics({ s, update, city }: Props & { city: number }) {
+  const ids = camps(s);
+  const local = s.cities[city].owner === s.side ? city : CENTRAL;
+  const [src, change] = useState(local > 0 ? local : CENTRAL);
+  const [dest, move] = useState(local > 0 ? CENTRAL : 1);
+  const [amount, set] = useState("1000");
+  const [filter, search] = useState("");
+  const to =
+    dest !== src && ids.includes(dest) ? dest : ids.find((i) => i !== src)!;
+  const n = Number(amount),
+    max = strength(s, src),
+    ok = Number.isSafeInteger(n) && n >= 1 && n <= max;
+  const choices = ids
+    .filter((i) => campName(s, i).includes(filter.trim()))
+    .sort((a, b) => strength(s, b) - strength(s, a));
+  return (
+    <>
+      <section className="station logistics">
+        <b>
+          常驻{s.cities[capital(s)].name} · 中央禁军 {fmt(army(s))}
+        </b>
+        <small>含亲军 {fmt(s.personal)} 人。地方驻军可调入禁军。</small>
+        <div>
+          调出
+          <select
+            aria-label="调出军营"
+            value={src}
+            onChange={(e) => {
+              change(+e.target.value);
+              if (+e.target.value === to) move(src);
+            }}
+          >
+            <CampOptions s={s} ids={ids} />
+          </select>
+        </div>
+        <div>
+          调入
+          <select
+            aria-label="调入军营"
+            value={to}
+            onChange={(e) => move(+e.target.value)}
+          >
+            <CampOptions s={s} ids={ids.filter((i) => i !== src)} />
+          </select>
+        </div>
+        <div>
+          人数
+          <input
+            aria-label="调防人数"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max={max}
+            value={amount}
+            onChange={(e) => set(e.target.value)}
+          />
+          <button onClick={() => set(String(Math.floor(max / 2)))}>半数</button>
+          <button onClick={() => set(String(max))}>全部</button>
+        </div>
+        <Route s={s} from={station(s, src)} to={station(s, to)} />
+        <small>
+          {ok
+            ? "原营留守 " + fmt(max - n) + " 人 · 到达后编入" + campName(s, to)
+            : "请输入 1 至 " + fmt(max) + " 人"}
+          {src === CENTRAL && ok && n > s.regular ? "，调出的亲军改列驻军" : ""}
+        </small>
+        <button
+          className="wide teal"
+          disabled={!ok}
+          onClick={() =>
+            update(
+              (g) => transfer(g, src, to, n),
+              "调防令已发，推进日期查看到达军报",
+            )
+          }
+        >
+          下令调防
+        </button>
+      </section>
+      {s.moves.length > 0 && (
+        <>
+          <h4>调动与休整 · {s.moves.length} 路</h4>
+          <Columns s={s} rows={s.moves} />
+        </>
+      )}
+      <input
+        type="search"
+        className="camp-search"
+        aria-label="搜索驻军"
+        placeholder="查找军营，如洛阳、卫州"
+        value={filter}
+        onChange={(e) => search(e.target.value)}
+      />
+      {choices.map((i) => (
+        <div className="field-action camp-row" key={i}>
+          <span>
+            {campName(s, i)}　<b>{fmt(strength(s, i))}</b>
+          </span>
+          <button
+            onClick={(e) => {
+              if (i === to) move(src);
+              change(i);
+              e.currentTarget.closest(".content")?.scrollTo(0, 0);
+            }}
+          >
+            调出
+          </button>
+          <button
+            onClick={(e) => {
+              if (i === src) change(to);
+              move(i);
+              e.currentTarget.closest(".content")?.scrollTo(0, 0);
+            }}
+          >
+            调入
+          </button>
+        </div>
+      ))}
+      {!choices.length && <p>未找到己方军营。</p>}
+    </>
+  );
+}
+function Orders({ s, b, update }: Props & { b: Front }) {
+  const idle = generals(s, -1),
+    c = s.cities[b.target],
+    ids = muster(s, b.target, 1);
+  const [tab, show] = useState(0),
+    [chosen, appoint] = useState(-1),
+    [source, pick] = useState(CENTRAL),
+    [men, setMen] = useState("1000"),
+    [dest, move] = useState(CENTRAL),
+    [other, switchTo] = useState(-1);
+  const leader = idle.includes(chosen) ? chosen : (idle[0] ?? -1);
+  const from = ids.includes(source) ? source : ids[0];
+  const n = Number(men),
+    max = strength(s, from);
+  const fronts = s.fronts.filter((f) => f !== b);
+  const next = fronts.some((f) => f.target === other)
+    ? other
+    : fronts[0]?.target;
+  const to = tab === 2 ? next : dest;
+  return (
+    <details>
+      <summary>增援、换将、撤军或转援</summary>
+      <div className="tabs">
+        {["派援军", "撤军", "转援", "换将"].map((t, i) => (
+          <button
+            key={i}
+            className={tab === i ? "teal" : ""}
+            onClick={() => show(i)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {(tab === 0 || tab === 3) && (
+        <>
+          <div className="field-action">
+            {tab === 0 ? "援将" : "接替"}
+            <select
+              aria-label={
+                tab === 0 ? "增援" + c.name + "将领" : "接替" + c.name + "主将"
+              }
+              value={leader}
+              onChange={(e) => appoint(+e.target.value)}
+            >
+              {!idle.length && <option value={-1}>暂无空闲将领</option>}
+              {options(s, idle)}
+            </select>
+          </div>
+          {tab === 3 ? (
+            <button
+              className="wide"
+              disabled={leader < 0}
+              onClick={() =>
+                update(
+                  (g) => command(g, b.target, "换将", leader),
+                  "已更换主将",
+                )
+              }
+            >
+              交接兵权
+            </button>
+          ) : !ids.length ? (
+            <small>暂无可调兵力</small>
+          ) : (
+            <>
+              <div className="field-action">
+                军营
+                <select
+                  aria-label={"增援" + c.name + "兵源"}
+                  value={from}
+                  onChange={(e) => pick(+e.target.value)}
+                >
+                  <CampOptions s={s} ids={ids} city={b.target} />
+                </select>
+              </div>
+              <div className="field-action">
+                人数
+                <input
+                  aria-label={"增援" + c.name + "人数"}
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max={max}
+                  value={men}
+                  onChange={(e) => setMen(e.target.value)}
+                />{" "}
+                / {fmt(max)}
+              </div>
+              <Route s={s} from={station(s, from)} to={b.target} />
+              <small>
+                {s.grain < 300
+                  ? "粮草不足。"
+                  : n > max
+                    ? "超过本营兵额。"
+                    : b.arrival > s.day + travel(station(s, from), b.target)
+                      ? "援军先到，将等候主力会师。"
+                      : "战事提前结束，援军将折返。"}
+              </small>
+              <button
+                className="wide teal"
+                disabled={
+                  leader < 0 ||
+                  !Number.isSafeInteger(n) ||
+                  n < 1 ||
+                  n > max ||
+                  s.grain < 300
+                }
+                onClick={() =>
+                  update(
+                    (g) => reinforce(g, b.target, leader, from, n),
+                    "援军已出发",
+                  )
+                }
+              >
+                增援 · 300 石
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {(tab === 1 || tab === 2) &&
+        (tab === 2 && !fronts.length ? (
+          <small>暂无其他战场，先另派一路出征。</small>
+        ) : (
+          <>
+            <div className="field-action">
+              {tab === 1 ? "撤往" : "支援"}
+              <select
+                aria-label={tab === 1 ? "撤退目的地" : "转援战场"}
+                value={to}
+                onChange={(e) => (tab === 1 ? move : switchTo)(+e.target.value)}
+              >
+                {tab === 1 ? (
+                  <CampOptions s={s} ids={camps(s)} />
+                ) : (
+                  fronts.map((f) => (
+                    <option key={f.target} value={f.target}>
+                      {s.cities[f.target].name} · {s.officers[f.leader].name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            <Route
+              s={s}
+              from={position(s, b)}
+              to={station(s, to)}
+              rest={tab === 1}
+            />
+            <small>
+              全军 {fmt(sum(b.ours))} 人脱离{c.name}战场，
+              {tab === 1
+                ? "抵达后休整三日，编入目的地军营。"
+                : "随原将领赶往新战场，抵达后会师。"}
+            </small>
+            <button
+              className="wide red"
+              onClick={() => {
+                if (
+                  confirm(
+                    "放弃" +
+                      c.name +
+                      "战场，率余部前往" +
+                      s.cities[station(s, to)].name +
+                      "？",
+                  )
+                )
+                  update(
+                    (g) => redirect(g, b.target, to, tab === 2),
+                    "军令已发，可在调防查看进度",
+                  );
+              }}
+            >
+              {tab === 1 ? "撤往后方" : "转援友军"}
+            </button>
+          </>
+        ))}
+    </details>
+  );
+}
+
+export function Deployment({ s, update, city }: { city: number } & Props) {
   const c = s.cities[city],
     free = generals(s, -1),
-    origin = baseFor(s, city),
-    max = army(s);
+    ids = muster(s, city, 1000);
+  const [source, pick] = useState(ids[0]);
+  const max = strength(s, source);
   const [mode, order] = useState(free.length ? 3 : 0);
-  const [leader, appoint] = useState(free[0] ?? 0);
+  const [leader, appoint] = useState(free[0] ?? (available(s, 0) ? 0 : -1));
   const [deputy, assist] = useState(-1);
   const [count, send] = useState(
     String(
       free.length
-        ? Math.min(max, Math.max(1000, Math.floor(max / 200) * 100))
+        ? Math.min(
+            max,
+            Math.max(1000, Math.min(8000, Math.floor(max / 200) * 100)),
+          )
         : Math.min(max, 8000),
     ),
   );
   const n = Number(count),
     ok = Number.isSafeInteger(n) && n >= 1000 && n <= max;
   const officer = s.officers[leader];
+  if (!officer) return <p>所有将领都在执行军令，请等候回营。</p>;
   function changeMode(i: number) {
     if (i === 3 && leader === 0) {
       appoint(free[0]);
@@ -149,21 +552,31 @@ export function Deployment({
           </button>
         ))}
       </div>
-      <p>
-        {mode === 3
-          ? "坐镇" +
-            s.cities[s.hq].name +
-            "，派将从" +
-            s.cities[origin].name +
-            "出发，预计 " +
-            travel(s, origin) +
-            " 日抵达。可继续派兵。"
-          : [
-              "立即入场，亲自下令。",
-              "立即观战，可接管任一部。",
-              "立即推演至本场结束。",
-            ][mode]}
-      </p>
+      <small>
+        {
+          [
+            "抵达后亲自下令。",
+            "抵达后观战，可接管任一部。",
+            "抵达后自动推演至本场结束。",
+            "坐镇" + s.cities[s.hq].name + "，各路同时推进，随时调整军令。",
+          ][mode]
+        }
+      </small>
+      <div className="field-action">
+        兵源
+        <select
+          aria-label="出征兵源"
+          value={source}
+          onChange={(e) => {
+            const i = +e.target.value;
+            pick(i);
+            send(String(Math.min(strength(s, i), Number(count) || 1000)));
+          }}
+        >
+          <CampOptions s={s} ids={ids} city={city} />
+        </select>
+      </div>
+      <Route s={s} from={station(s, source)} to={city} />
       <div className="row">
         <label htmlFor="leader">主将</label>
         <select
@@ -257,10 +670,9 @@ export function Deployment({
         disabled={!ok}
         className="wide red"
         onClick={() => {
-          begin(mode);
           update(
-            (g) => start(g, city, leader, n, mode, false, deputy),
-            mode === 3 ? officer.name + "已领兵，推进时间接收军报" : "",
+            (g) => start(g, city, leader, n, mode, false, deputy, source),
+            officer.name + "已领兵，推进时间接收军报",
             true,
           );
         }}
@@ -276,12 +688,7 @@ function FrontCard({
   update,
   locate,
 }: Pick<Navigate, "s" | "update" | "locate"> & { b: Front }) {
-  const [men, setMen] = useState("500"),
-    [replacement, replace] = useState(-1);
-  const idle = generals(s, -1),
-    c = s.cities[b.target],
-    n = Number(men);
-  const change = idle.includes(replacement) ? replacement : (idle[0] ?? -1);
+  const c = s.cities[b.target];
   return (
     <section className="front-card">
       <div className="front-title">
@@ -293,8 +700,22 @@ function FrontCard({
       </div>
       <div className="front-name">
         {names(s, b)}
-        <small>出发地 · {s.cities[b.origin].name}</small>
+        <small>
+          {s.cities[b.origin].name}出发
+          {b.arrival > s.day
+            ? " · " + date(b.arrival).split("年")[1] + "抵达"
+            : ""}
+        </small>
       </div>
+      {!!b.support.length && (
+        <small>
+          援将 · {b.support.map((i) => s.officers[i].name).join("、")}
+        </small>
+      )}
+      <Columns
+        s={s}
+        rows={s.moves.filter((m) => isAid(m) && m.target === b.target)}
+      />
       <div className="combatants">
         <span>
           我军 <b>{fmt(sum(b.ours))}</b>
@@ -310,87 +731,40 @@ function FrontCard({
       <div className="field-bar">
         <i style={{ width: (sum(b.ours) * 100) / b.start + "%" }} />
       </div>
-      <div className="tabs">
-        {stances.map((name, i) => (
-          <button
-            key={i}
-            className={b.stance === i ? "teal" : ""}
-            aria-pressed={b.stance === i}
-            onClick={() =>
-              update(
-                (g) => command(g, b.target, "方略", i),
-                c.name + " · 已令" + name,
-              )
-            }
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <small>
-        {
-          [
-            "主将自行选择战术。",
-            "强攻城门，伤亡风险较高。",
-            "降低伤亡，仍会交战。",
-          ][b.stance]
-        }{" "}
-        已耗粮 {fmt(b.spent)} 石{b.phase ? " · 城门 " + fmt(b.wall) : ""}
-      </small>
-      <details>
-        <summary>增援、换将或撤军</summary>
-        <div className="field-action">
-          <input
-            aria-label={"增援" + c.name + "人数"}
-            type="number"
-            inputMode="numeric"
-            min="1"
-            max={army(s)}
-            value={men}
-            onChange={(e) => setMen(e.target.value)}
-          />
-          <button
-            disabled={
-              !Number.isSafeInteger(n) || n < 1 || n > army(s) || s.grain < 300
-            }
-            onClick={() =>
-              update(
-                (g) => command(g, b.target, "增援", n),
-                c.name + "援军已到",
-              )
-            }
-          >
-            增援 · 300 石
-          </button>
-        </div>
-        <div className="field-action">
-          <select
-            aria-label={"接替" + c.name + "主将"}
-            value={change}
-            onChange={(e) => replace(+e.target.value)}
-          >
-            {!idle.length && <option value={-1}>暂无空闲将领</option>}
-            {options(s, idle)}
-          </select>
-          <button
-            disabled={change === -1}
-            onClick={() =>
-              update((g) => command(g, b.target, "换将", change), "已更换主将")
-            }
-          >
-            换将
-          </button>
-        </div>
-        <button
-          className="wide"
-          onClick={() => {
-            if (confirm("从" + c.name + "撤军？余部归营，已耗军粮不返还。"))
-              update((g) => command(g, b.target, "撤军"), "已撤军");
-          }}
-        >
-          撤军
-        </button>
-      </details>
+      {b.direct ? (
+        <small>抵达后 · {modes[b.mode]}</small>
+      ) : (
+        <>
+          <div className="tabs">
+            {stances.map((name, i) => (
+              <button
+                key={i}
+                className={b.stance === i ? "teal" : ""}
+                aria-pressed={b.stance === i}
+                onClick={() =>
+                  update(
+                    (g) => command(g, b.target, "方略", i),
+                    c.name + " · 已令" + name,
+                  )
+                }
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <small>
+            {
+              [
+                "主将自行选择战术。",
+                "强攻城门，伤亡风险较高。",
+                "降低伤亡，仍会交战。",
+              ][b.stance]
+            }{" "}
+            已耗粮 {fmt(b.spent)} 石{b.phase ? " · 城门 " + fmt(b.wall) : ""}
+          </small>
+        </>
+      )}
+      <Orders s={s} b={b} update={update} />
     </section>
   );
 }
@@ -425,18 +799,23 @@ export function Command({
           <strong>
             {s.side === 7 ? "御营" : "大营"} · {s.cities[s.hq].name}
           </strong>
-          <span>
-            训练 {s.drill}　军心 {s.trust}
-          </span>
+          <span>全国 {fmt(totalArmy(s))}</span>
         </div>
         <div>
           <span>
-            可调 <b>{fmt(army(s))}</b>
+            禁军 <b>{fmt(army(s))}</b>
           </span>
           <span>
             在外 <b>{fmt(fieldArmy(s))}</b>
           </span>
-          <span>粮 {fmt(s.grain)}</span>
+          <span>
+            驻军 <b>{fmt(localArmy(s))}</b>
+          </span>
+        </div>
+        <div>
+          <small>
+            训练 {s.drill} · 军心 {s.trust} · 粮 {fmt(s.grain)}
+          </small>
         </div>
         <div>
           {opponents.length
@@ -449,6 +828,7 @@ export function Command({
           "战局 " + s.fronts.length,
           "点兵",
           "军报" + (s.unread ? " " + s.unread : ""),
+          "调防",
         ].map((t, i) => (
           <button
             className={tab === i ? "teal" : ""}
@@ -465,6 +845,7 @@ export function Command({
           </button>
         ))}
       </div>
+      {tab === 3 && <Logistics s={s} update={update} city={city} />}
       {tab === 0 && (
         <>
           {[...s.fronts]
@@ -485,6 +866,7 @@ export function Command({
             <Swords size={16} />
             {s.fronts.length ? "另派一路" : "点兵出征"}
           </button>
+          <Columns s={s} rows={s.moves.filter((m) => !isAid(m))} />
           <Position s={s} city={city} update={update} />
         </>
       )}

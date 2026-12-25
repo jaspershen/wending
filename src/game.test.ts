@@ -48,6 +48,7 @@ test("外交限制与失去连接", () => {
 test("委任与相同指令的亲指逐刻一致，刷新可恢复，结算只计一次", () => {
   let s = fresh();
   start(s, 4, 0, 8000, 2);
+  advance(s, 10);
   const m = structuredClone(s);
   m.battle!.mode = 0;
   let field = false;
@@ -65,7 +66,7 @@ test("委任与相同指令的亲指逐刻一致，刷新可恢复，结算只�
   assert.ok(field);
   assert.equal(s.battle!.outcome, "大捷");
   assert.equal(s.cities[4].owner, 0);
-  assert.equal(army(s), 1000 + sum(s.battle!.ours));
+  assert.equal(army(s), 24200 + sum(s.battle!.ours));
   finish(s, "大捷");
   assert.equal(s.wins, 1);
   closeBattle(s);
@@ -74,6 +75,7 @@ test("委任与相同指令的亲指逐刻一致，刷新可恢复，结算只�
 test("以少击多败退、猜忌和失城结局", () => {
   let s = fresh();
   start(s, 5, 0, 1300, 2);
+  advance(s, 10);
   for (let i = 0; i < 111; i++) tick(s);
   assert.equal(s.battle!.outcome, "败退");
   assert.equal(s.cities[5].owner, 2);
@@ -127,6 +129,11 @@ test("开局至陈桥三条道路，三线均可扩张获胜", () => {
         .sort((a, b) => g.cities[a].guards - g.cities[b].guards)[0];
       assert.ok(city !== undefined);
       start(g, city, 0, army(g), 2);
+      while (!g.battle && !g.ending) {
+        if (g.event) choose(g, 1);
+        advance(g, 30);
+      }
+      if (g.ending) break;
       for (let n = 0; n < 111 && !g.battle!.outcome; n++) tick(g);
       closeBattle(g);
       assert.ok(valid(g));
@@ -154,6 +161,12 @@ test("新州府均可治理，可经实际通路逐一攻取并完整读档", ()
     assert.notEqual(i, -1);
     s.fear = 0;
     assert.equal(start(s, i, 0, 8000, 0), "");
+    s.day = s.fronts[0].arrival - 1;
+    s.nextRaid = s.day + 100;
+    s.story = 3;
+    s.path = "模拟";
+    s.extended = true;
+    advance(s, 1);
     assert.equal(s.battle?.target, i);
     finish(s, "大捷");
     assert.equal(s.cities[i].owner, 0);

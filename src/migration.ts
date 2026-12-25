@@ -154,11 +154,29 @@ function fromV3(old: Record<string, unknown>) {
   };
 }
 
+function fromV4(old: Record<string, unknown>) {
+  if (!Array.isArray(old.fronts)) invalid();
+  const fronts = old.fronts.map((f) => {
+    if (!record(f)) invalid();
+    // The V4 origin was a supply point. All troops had already been debited
+    // from the imperial reserve, including any reinforcements.
+    const { personal, ...battle } = f;
+    return {
+      ...battle,
+      departed: Math.min(Number(old.day), Number(f.arrival)),
+      direct: false,
+      units: [{ source: -1, count: f.start, personal }],
+      support: [],
+    };
+  });
+  return { ...old, version: 5, fronts, moves: [] };
+}
+
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
   (data: Record<string, unknown>) => Record<string, unknown>
-> = { 1: fromV1, 2: fromV2, 3: fromV3 };
+> = { 1: fromV1, 2: fromV2, 3: fromV3, 4: fromV4 };
 
 // Stable IDs allow the display order to change without changing battle targets.
 export function alignRoster<T extends { id: string; name: string }>(
@@ -224,23 +242,53 @@ export function migrate(input: unknown): Game {
     model.cities.map((c) => c.id),
   );
   const officers = alignRoster(data.officers, model.officers, originalOfficers);
+  const camp = (i: unknown) => (i === -1 ? -1 : cities.index(i));
+  function units(rows: unknown) {
+    if (!Array.isArray(rows)) invalid();
+    return rows.map((u) => {
+      if (!record(u)) invalid();
+      return { ...u, source: camp(u.source) };
+    });
+  }
+  function ids(rows: unknown) {
+    if (!Array.isArray(rows)) invalid();
+    return rows.map(officers.index);
+  }
   function rebind(battle: unknown) {
     if (!record(battle)) invalid();
     return {
       ...battle,
+      ...("units" in battle
+        ? {
+            units: units(battle.units),
+            origin: cities.index(battle.origin),
+            support: ids(battle.support),
+          }
+        : {}),
       target: cities.index(battle.target),
       leader: officers.index(battle.leader),
       deputy: battle.deputy === -1 ? -1 : officers.index(battle.deputy),
     };
   }
   const battle = data.battle === null ? null : rebind(data.battle);
-  if (!Array.isArray(data.fronts)) invalid();
+  if (!Array.isArray(data.fronts) || !Array.isArray(data.moves)) invalid();
+  const moves = data.moves.map((m) => {
+    if (!record(m)) invalid();
+    return {
+      ...m,
+      origin: cities.index(m.origin),
+      target: camp(m.target),
+      units: units(m.units),
+      officers: ids(m.officers),
+    };
+  });
   const fronts = data.fronts.map((f) => {
     if (!record(f)) invalid();
     return { ...rebind(f), origin: cities.index(f.origin) };
   });
   const result = {
     ...data,
+    moves,
     fronts,
     hq: cities.index(data.hq),
     cities: cities.rows,
