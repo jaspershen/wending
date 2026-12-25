@@ -9,6 +9,12 @@ import {
   sortie,
   objectives,
   standDown,
+  retain,
+  retask,
+  legionRoutes,
+  appointLeader,
+  replenishLegion,
+  postLegion,
   fieldCounts,
   type Legion,
 } from "./game.ts";
@@ -1169,7 +1175,7 @@ function Orders({ s, b, update }: Props & { b: Front }) {
           <>
             {b.banner && (
               <small className="caution">
-                撤军会解除本军团编制，转援会并入目标军团。若要各部回原军区，请选下方「撤回原军区」。
+                撤军保留军团。转援将解散本军团并入友军，须单独确认。要保留番号进攻其他州城，请用「整军改派」。
               </small>
             )}
             <div className="field-action">
@@ -1202,7 +1208,10 @@ function Orders({ s, b, update }: Props & { b: Front }) {
               onClick={() => {
                 if (
                   confirm(
-                    "放弃" +
+                    (tab === 2 && b.banner
+                      ? "确认解散「" + b.banner.name + "」并入友军？"
+                      : "") +
+                      "放弃" +
                       c.name +
                       "战场，率余部前往" +
                       s.cities[station(s, to)].name +
@@ -1210,8 +1219,17 @@ function Orders({ s, b, update }: Props & { b: Front }) {
                   )
                 )
                   update(
-                    (g) => redirect(g, b.target, to, tab === 2),
-                    "军令已发，可在调防查看进度",
+                    (g) =>
+                      redirect(
+                        g,
+                        b.target,
+                        to,
+                        tab === 2,
+                        tab === 2 && !!b.banner,
+                      ),
+                    b.banner && tab === 1
+                      ? "已下令整军撤退"
+                      : "军令已发，可在调防查看进度",
                   );
               }}
             >
@@ -1251,7 +1269,8 @@ export function Deployment({
       ? []
       : s.legions.filter(
           (a) =>
-            a.banner.enemy === c.owner &&
+            s.wars[c.owner] &&
+            a.leader >= 0 &&
             a.ready <= s.day &&
             sum(fieldCounts(a)) >= 1000,
         );
@@ -1602,7 +1621,7 @@ function StaffList({ s, a }: { s: Game; a: Legion | Front }) {
     ids.map((i) => s.officers[i].name).join("、");
   return (
     <div className="staff-list">
-      <span>主将　{names([a.leader])}</span>
+      <span>主将　{a.leader < 0 ? "空缺，待任命" : names([a.leader])}</span>
       {!!deputies.length && <span>副将　{names(deputies)}</span>}
       {!!extras.length && <span>随军　{names(extras)}</span>}
     </div>
@@ -1620,27 +1639,237 @@ function Disband({
     <button
       className="wide"
       onClick={() => {
-        if (confirm("撤回" + b.name + "，余部按出发军区分路归建。确定下令？"))
+        if (
+          confirm(
+            "确认解散「" +
+              b.name +
+              "」？番号将撤销，余部按原军区分路归建。取消可保留军团。",
+          )
+        )
           update((g) => standDown(g, b.id), "已下令归建");
       }}
     >
-      撤回原军区
+      解散军团 · 归建
     </button>
   );
 }
-function FieldCard({
+function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
+  const k = a.banner!;
+  const [enemy, setEnemy] = useState(k.enemy),
+    [dest, choose] = useState(-1),
+    [mode, setMode] = useState(a.leader === 0 ? 0 : 3);
+  const enemies = s.wars.flatMap((war, i) =>
+    war && objectives(s, i).length ? [i] : [],
+  );
+  const war = enemies.includes(enemy) ? enemy : enemies[0];
+  if (war === undefined)
+    return <small>暂无可进攻的交战国州城。可保留军团，宣战后再改派。</small>;
+  const eta = (i: number) =>
+    Math.max(...legionRoutes(s, a, i).map((r) => r.arrival)) - s.day;
+  const ids = objectives(s, war).sort((i, j) => eta(i) - eta(j) || i - j);
+  const target = ids.includes(dest) ? dest : ids[0];
+  const redirecting = "target" in a || war !== k.enemy || a.routes.length > 0;
+  const label = redirecting ? "改派进攻" : k.battles ? "继续进攻" : "出击";
+  return (
+    <>
+      <div className="field-action">
+        战线
+        <select
+          aria-label={k.name + "改派战线"}
+          value={war}
+          onChange={(e) => {
+            setEnemy(+e.target.value);
+            choose(-1);
+          }}
+        >
+          {enemies.map((id) => (
+            <option key={id} value={id}>
+              {factions[id]} · {objectives(s, id).length} 处可攻
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field-action">
+        目标
+        <select
+          aria-label={k.name + "下一目标"}
+          value={target}
+          onChange={(e) => choose(+e.target.value)}
+        >
+          {ids.map((i) => (
+            <option key={i} value={i}>
+              {s.cities[i].name} · 守军 {fmt(s.cities[i].guards)} · {eta(i)} 日
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field-action">
+        指挥
+        <select
+          aria-label={k.name + "指挥方式"}
+          value={mode}
+          onChange={(e) => setMode(+e.target.value)}
+        >
+          {[3, 0, 1, 2].map((m) => (
+            <option key={m} value={m}>
+              {m === 3 ? "分路出征" : modes[m]}
+            </option>
+          ))}
+        </select>
+      </div>
+      {redirecting && (
+        <small>
+          保留原军团，按各部当前位置改道，预计{date(s.day + eta(target))}
+          会齐进攻。
+        </small>
+      )}
+      <button
+        className="wide red"
+        disabled={s.grain < 1200}
+        onClick={() => {
+          if (
+            redirecting &&
+            !confirm(
+              k.name +
+                ("target" in a
+                  ? "将撤出" + s.cities[a.target].name + "战场，未到援军折返。"
+                  : "将") +
+                "保留建制，改派进攻" +
+                factions[war] +
+                "的" +
+                s.cities[target].name +
+                "，耗粮 1,200 石。确认下令？",
+            )
+          )
+            return;
+          update((g) => retask(g, k.id, target, mode), k.name + "已出发");
+        }}
+      >
+        {label}
+        {s.cities[target].name} · 耗粮 1,200 石
+      </button>
+    </>
+  );
+}
+function StationOrders({ s, a, update }: Props & { a: Legion }) {
+  const k = a.banner;
+  const idle = generals(s, -1, true);
+  const [leader, select] = useState(-1),
+    [city, pick] = useState(-1),
+    [camp, choose] = useState(JOINT),
+    [amount, setAmount] = useState("1000");
+  const candidates = s.cities
+    .flatMap((c, i) => (i !== a.city && c.owner === s.side ? [i] : []))
+    .sort((i, j) => travel(a.city, i) - travel(a.city, j));
+  const dest = candidates.includes(city) ? city : candidates[0];
+  const sources = muster(s, a.city, 1);
+  const source = sources.includes(camp) ? camp : sources[0];
+  const commander = idle.includes(leader) ? leader : idle[0];
+  return (
+    <>
+      {a.leader < 0 &&
+        (idle.length ? (
+          <>
+            <div className="field-action">
+              接任
+              <select
+                aria-label={k.name + "接任主将"}
+                value={commander}
+                onChange={(e) => select(+e.target.value)}
+              >
+                {options(s, idle)}
+              </select>
+            </div>
+            <button
+              className="wide teal"
+              onClick={() =>
+                update((g) => appointLeader(g, k.id, commander), "已任命主将")
+              }
+            >
+              任命主将
+            </button>
+          </>
+        ) : (
+          <small>暂无空闲将领。请先保留建制，腾出将领后再任命。</small>
+        ))}
+      {a.ready <= s.day && (
+        <>
+          {sources.length > 0 && (
+            <details className="supply-order">
+              <summary>从大营补兵</summary>
+              <div className="field-action">
+                调出
+                <select
+                  aria-label={k.name + "补兵军营"}
+                  value={source}
+                  onChange={(e) => choose(+e.target.value)}
+                >
+                  <CampOptions s={s} ids={sources} city={a.city} />
+                </select>
+              </div>
+              <div className="field-action">
+                人数
+                <input
+                  aria-label={k.name + "补兵人数"}
+                  type="number"
+                  inputMode="numeric"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </div>
+              <button
+                className="wide teal"
+                onClick={() =>
+                  update(
+                    (g) => replenishLegion(g, k.id, source, Number(amount)),
+                    "补兵军令已发",
+                  )
+                }
+              >
+                调兵补入军团
+              </button>
+            </details>
+          )}
+          {dest !== undefined && a.units.length > 0 && a.leader >= 0 && (
+            <details className="supply-order">
+              <summary>整军移驻己方州城</summary>
+              <div className="field-action">
+                移驻
+                <select
+                  aria-label={k.name + "移驻地"}
+                  value={dest}
+                  onChange={(e) => pick(+e.target.value)}
+                >
+                  {candidates.map((i) => (
+                    <option key={i} value={i}>
+                      {s.cities[i].name} · {travel(a.city, i)} 日
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                className="wide teal"
+                onClick={() =>
+                  update((g) => postLegion(g, k.id, dest), "移驻军令已发")
+                }
+              >
+                移驻{s.cities[dest].name}
+              </button>
+            </details>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+export function FieldCard({
   s,
   a,
   update,
   locate,
 }: Pick<Navigate, "s" | "update" | "locate"> & { a: Legion }) {
   const k = a.banner;
-  const [dest, pick] = useState(-1),
-    [mode, setMode] = useState(a.leader === 0 ? 0 : 3);
-  const ids = objectives(s, k.enemy).sort(
-    (i, j) => travel(a.city, i) - travel(a.city, j) || i - j,
-  );
-  const target = ids.includes(dest) ? dest : ids[0];
   const waiting = a.ready > s.day,
     count = sum(fieldCounts(a));
   return (
@@ -1648,17 +1877,39 @@ function FieldCard({
       <div className="sector-heading">
         <strong>{k.name}</strong>
         <span>
-          {factions[k.enemy]} · {k.battles} 战 {k.victories} 胜
+          {s.wars[k.enemy]
+            ? factions[k.enemy] + "战线"
+            : "原属" + factions[k.enemy] + "战线"}{" "}
+          · {k.battles} 战 {k.victories} 胜
         </span>
       </div>
+      {a.review && (
+        <div className="order-request">
+          <strong>{a.review}</strong>
+          <small>
+            番号、战绩与余兵已保留。未经确认不会解散。可先保留，日后从「军务 →
+            军团」另下军令。
+          </small>
+          <button
+            className="wide teal"
+            onClick={() => update((g) => retain(g, k.id), "已保留" + k.name)}
+          >
+            保留建制
+          </button>
+        </div>
+      )}
       <div className="front-title">
-        <button onClick={() => locate(a.city)}>
-          <MapPin size={15} />
-          {s.cities[a.city].name}
-        </button>
+        {a.review ? (
+          <strong>{s.cities[a.city].name}</strong>
+        ) : (
+          <button onClick={() => locate(a.city)}>
+            <MapPin size={15} />
+            {s.cities[a.city].name}
+          </button>
+        )}
         <b>
           {waiting
-            ? (a.routes.length ? "集结中" : "休整中") +
+            ? (a.retreat ? "撤军中" : a.routes.length ? "集结中" : "休整中") +
               " · 余 " +
               (a.ready - s.day) +
               " 日"
@@ -1674,7 +1925,7 @@ function FieldCard({
           士气 <b>{a.morale}</b>
         </span>
       </div>
-      <small>{formation(fieldCounts(a))}</small>
+      {count > 0 && <small>{formation(fieldCounts(a))}</small>}
       <details>
         <summary>原属军区与兵力</summary>
         {a.units.map((u, i) => (
@@ -1689,54 +1940,25 @@ function FieldCard({
           </small>
         ))}
       </details>
-      {waiting ? (
-        <small>预计{date(a.ready)}可出击，推进日期等待军报。</small>
-      ) : count < 1000 ? (
-        <small>余部不足千人，请先归建整编。</small>
-      ) : target === undefined ? (
-        <small>暂无可进攻的相邻敌城，其他军团已接战的城池不能重复下令。</small>
+      {waiting && (
+        <small>
+          预计{date(a.ready)}
+          {a.retreat
+            ? "抵达后休整三日"
+            : a.routes.length
+              ? "集结完毕"
+              : "结束休整"}
+          。
+        </small>
+      )}
+      <StationOrders s={s} a={a} update={update} />
+      {count < 1000 ? (
+        <small>兵力不足一千人，补兵后可再战。</small>
       ) : (
-        <>
-          <div className="field-action">
-            目标
-            <select
-              aria-label={k.name + "下一目标"}
-              value={target}
-              onChange={(e) => pick(+e.target.value)}
-            >
-              {ids.map((i) => (
-                <option value={i} key={i}>
-                  {s.cities[i].name} · 守军 {fmt(s.cities[i].guards)} ·{" "}
-                  {travel(a.city, i)} 日
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field-action">
-            指挥
-            <select
-              aria-label={k.name + "指挥方式"}
-              value={mode}
-              onChange={(e) => setMode(+e.target.value)}
-            >
-              {[3, 0, 1, 2].map((m) => (
-                <option value={m} key={m}>
-                  {m === 3 ? "分路出征" : modes[m]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            className="wide red"
-            disabled={s.grain < 1200}
-            onClick={() =>
-              update((g) => sortie(g, k.id, target, mode), k.name + "已出发")
-            }
-          >
-            {k.battles ? "继续进攻" : "出击"}
-            {s.cities[target].name} · 耗粮 1,200 石
-          </button>
-        </>
+        a.leader >= 0 &&
+        (!waiting || (a.routes.length > 0 && !a.retreat)) && (
+          <Assignment s={s} a={a} update={update} />
+        )
       )}
       <Disband a={a} update={update} />
     </section>
@@ -1851,6 +2073,16 @@ function FrontCard({
             已耗粮 {fmt(b.spent)} 石{b.phase ? " · 城门 " + fmt(b.wall) : ""}
           </small>
         </>
+      )}
+      {b.banner && (
+        <details className="supply-order">
+          <summary>整军改派 · 保留番号</summary>
+          {sum(b.ours) + pendingCount(b) >= 1000 ? (
+            <Assignment s={s} a={b} update={update} />
+          ) : (
+            <small>兵力不足千人，请先撤军补兵。</small>
+          )}
+        </details>
       )}
       <Orders s={s} b={b} update={update} />
       {b.banner && <Disband a={b} update={update} />}
@@ -2048,7 +2280,8 @@ export function Command({
                 !!reason(s, i) &&
                 !s.legions.some(
                   (a) =>
-                    a.banner.enemy === s.cities[i].owner &&
+                    s.wars[s.cities[i].owner] &&
+                    a.leader >= 0 &&
                     a.ready <= s.day &&
                     sum(fieldCounts(a)) >= 1000,
                 )

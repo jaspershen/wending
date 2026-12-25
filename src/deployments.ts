@@ -139,7 +139,7 @@ export function deployments(s: Game) {
         name: a.banner.name,
         commander: names(leaders(a)),
         target: a.city,
-        status: "集结",
+        status: a.retreat ? "撤军" : "集结",
         ready: a.ready,
       },
       a.units,

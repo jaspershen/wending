@@ -66,6 +66,7 @@ test("连克辽州、太原，北汉尚余八州即因国主被俘而投降，�
   const troops = totalArmy(s),
     prisoners = w.prisoners,
     remaining = courtPressure(s, w).reserves;
+  if (s.event) assert.equal(choose(s, 0), "");
   declareWar(s, 3);
   assert.equal(settleWar(s, 1, null), "");
   assert.ok(s.wars[3]);
@@ -81,7 +82,7 @@ test("连克辽州、太原，北汉尚余八州即因国主被俘而投降，�
   verify(s);
 });
 test("国主突围迁沁州，追击行都后仍可俘君和迫降", () => {
-  const s = taiyuan(9000),
+  const s = taiyuan(6500),
     w = s.conflicts[0],
     refuge = courtSeat(s, 1);
   assert.equal(s.cities[refuge].name, "沁州");

@@ -107,7 +107,8 @@ test("对方来使、拒绝、再议与限期停战，不动其他国家的军�
   assert.equal(w.result, "议和");
   assert.equal(s.money, before.money + 500);
   assert.deepEqual(w.gained, [4, id]);
-  assert.equal(s.legions.length, 0);
+  assert.equal(s.legions.length, 1);
+  assert.ok(s.legions[0].review);
   assert.deepEqual(s.fronts, before.fronts);
   assert.ok(s.wars[3]);
   assert.deepEqual(s.moves[0], before.moves[0]);
@@ -196,7 +197,8 @@ test("不受降，最后一州攻破即灭国，自动存档中战报与待处�
   assert.equal(w.result, "攻灭");
   assert.equal(w.generals.length, 2);
   assert.equal(s.wars[1], false);
-  assert.equal(s.legions.length, 0);
+  assert.equal(s.legions.length, 1);
+  assert.ok(s.legions[0].review);
   assert.ok(w.notice);
   assert.ok(!s.cities.some((c) => c.owner === 1));
   check(s);

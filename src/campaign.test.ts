@@ -31,9 +31,9 @@ import {
 import { decode, migrate, SaveError } from "./migration.ts";
 import { realms } from "./realms.ts";
 const tang = fresh().cities.findIndex((c) => c.id === "润州");
-const deploy = () => {
+const deploy = (first = 3500) => {
   const s = fresh();
-  assert.equal(start(s, 4, 1, 3500, 3, false, 2), "");
+  assert.equal(start(s, 4, 1, first, 3, false, 2), "");
   assert.equal(start(s, tang, 3, 3500, 3, false, 4), "");
   return s;
 };
@@ -59,7 +59,8 @@ test("分兵锁定主副将和人数，军权与粮耗仍按总兵力计算", ()
   assert.ok(valid(s));
 });
 test("两线按同一日历推进，军报停表，增援换将与撤回精确结算", () => {
-  const s = deploy();
+  // Smaller vanguard keeps both fronts open at the higher troop ratings.
+  const s = deploy(1800);
   advance(s, 30);
   assert.equal(s.day, 3);
   assert.equal(s.unread, 1);
@@ -140,6 +141,7 @@ test("驻地不改变军营位置，失守自动迁驻，攻势途中可同时�
   assert.ok(relocate(s, 4));
   assert.equal(relocate(s, 2), "");
 
+  s.cities[4].guards = 8500;
   assert.equal(start(s, 4, 1, 4000, 3), "");
   assert.equal(s.fronts[0].arrival, travel(0, 4));
   assert.equal(start(s, tang, 0, 5000, 2, false, 3), "");

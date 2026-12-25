@@ -121,15 +121,17 @@ test("组军锁定将领和兵力，拒绝重复任命、重名、超额派兵�
   assert.ok(staffError(s, 6, { name: "北征军", deputies: [], generals: [] }));
   assert.ok(sortie(s, 1, 4));
   assert.equal(council(s, "和谈", 1), "");
-  assert.equal(s.legions.length, 0);
+  assert.equal(s.legions.length, 1);
+  assert.ok(!available(s, 1));
   verify(s);
+  assert.equal(standDown(s, 1), "");
   days(s, 5);
   assert.equal(s.moves.length, 0);
   assert.ok(available(s, 1));
   assert.ok(assemble(s, 1, 2, 1, northern, rows));
   assert.equal(totalArmy(s), 270600);
 });
-test("同国双军团分进，攻克辽州后原班进攻太原，战损与待命存档连续，议和分路归建", () => {
+test("同国双军团分进，攻克辽州后原班进攻太原，战损与待命存档连续，议和后奉旨分路归建", () => {
   const s = campaign();
   assert.equal(assemble(s, 1, 2, 1, northern, rows), "");
   assert.equal(start(s, 126, 6, 9000, 3, false, 7, CENTRAL), "");
@@ -156,8 +158,9 @@ test("同国双军团分进，攻克辽州后原班进攻太原，战损与待�
   assert.equal(second.start, 13000);
   assert.equal(council(s, "和谈", 1), "");
   assert.equal(s.fronts.length, 0);
-  assert.equal(s.legions.length, 0);
+  assert.equal(s.legions.length, 2);
   verify(s);
+  for (const a of [...s.legions]) assert.equal(standDown(s, a.banner.id), "");
   days(s, 12);
   assert.equal(s.moves.length, 0);
   assert.equal(totalArmy(s), 269600);
@@ -166,7 +169,7 @@ test("同国双军团分进，攻克辽州后原班进攻太原，战损与待�
   assert.equal(s.cities[2].guards, 7200 + survivors[2]);
   for (const i of [1, 2, 3, 4, 5, 6, 7]) assert.ok(available(s, i));
 });
-test("议和只撤本国战线，前线增援保留兵源，灭国后自动归建", () => {
+test("议和只撤本国战线，前线增援保留兵源，灭国后保留原军团", () => {
   const s = campaign(),
     tang = objectives(s, 3)[0];
   assert.equal(start(s, 4, 1, 10000, 3, false, -1, CENTRAL), "");
@@ -183,7 +186,8 @@ test("议和只撤本国战线，前线增援保留兵源，灭国后自动归�
   finish(s, "大捷", b);
   verify(s);
   assert.ok(!s.wars[1]);
-  assert.equal(s.legions.length, 0);
+  assert.equal(s.legions.length, 2);
+  assert.ok(s.legions.every((a) => a.review));
   days(s, 14);
   assert.equal(s.moves.length, 0);
   assert.equal(totalArmy(s), 270600);

@@ -4144,3 +4144,31 @@ input[type="range"] {
     right: 8px;
   }
 }
+.order-request {
+  background: #fff6d6;
+  border: 1px solid #b18a48;
+  border-left: 4px solid #963d29;
+  padding: 10px 12px;
+  border-radius: 4px;
+}
+.order-request strong {
+  color: #8e351c;
+}
+.order-request small,
+.order-request button {
+  display: block;
+  margin-top: 7px;
+}
+.supply-order summary {
+  cursor: pointer;
+  color: #16554e;
+  font-weight: bold;
+  padding: 8px 0;
+}
+.supply-order > * + * {
+  margin-top: 8px;
+}
+.supply-order input {
+  width: 100%;
+  min-width: 0;
+}

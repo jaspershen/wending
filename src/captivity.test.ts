@@ -192,7 +192,7 @@ for (const [id, roll] of [
     closeBattle(s);
     verify(s);
   });
-test("独将被擒余部归营，未被擒则保留军团，主动撤军和赵匡胤不判被俘", () => {
+test("独将被擒余部保留待任命，未被擒则保留军团，主动撤军和赵匡胤不判被俘", () => {
   for (const [id, decision, result] of [
     [1, yes, "败退"],
     [1, no, "败退"],
@@ -206,7 +206,8 @@ test("独将被擒余部归营，未被擒则保留军团，主动撤军和赵�
     finish(s, result, s.battle!, decision);
     const taken = id === 1 && result === "败退" && decision === yes;
     assert.equal(!!captor(s, id), taken);
-    assert.equal(s.legions.length, taken ? 0 : 1);
+    assert.equal(s.legions.length, 1);
+    assert.equal(s.legions[0].leader, taken ? -1 : id);
     assert.equal(totalArmy(s), 273500);
     verify(s);
   }

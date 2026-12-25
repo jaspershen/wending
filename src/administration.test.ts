@@ -39,8 +39,8 @@ test("三军分账，京师合兵不多算，军饷按实际编制逐日结算",
   assert.deepEqual(
     rolls(s).map((t) => [t.total, t.power, t.pay]),
     [
-      [2200, 150, 12],
-      [30000, 120, 6],
+      [2200, 500, 12],
+      [30000, 300, 6],
       [238400, 100, 2],
     ],
   );
@@ -83,7 +83,7 @@ test("会师后依余部战力加权，伤亡按军种结算，归营不重复�
   advance(s, 3);
   const b = s.fronts[0];
   assert.deepEqual(battleCounts(s, b), [1000, 2000, 1000]);
-  assert.equal(combatRating(battleCounts(s, b)), 122.5);
+  assert.equal(combatRating(battleCounts(s, b)), 300);
   b.ours = [500, 1000, 500];
   assert.deepEqual(
     rolls(s).map((r) => r.total),
@@ -217,7 +217,7 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 18,
+    version: 19,
     wars: [...raw.wars, ...fresh().wars.slice(11)],
     truce: [...raw.truce, ...fresh().truce.slice(11)],
     officers: [

@@ -59,7 +59,7 @@ test("四营同令，单扣粮草、主副将和各营人数，先到待命，�
     [3, 3, 2, 4],
   );
   assert.deepEqual(battleCounts(s, b), [1000, 2000, 2000]);
-  assert.equal(combatRating(battleCounts(s, b)), 118);
+  assert.equal(combatRating(battleCounts(s, b)), 260);
   assert.equal(fieldArmy(s), 5000);
   assert.equal(totalArmy(s), 270600);
   assert.equal(payroll(s), payroll(fresh()));

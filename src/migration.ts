@@ -274,6 +274,17 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  18: (old) => {
+    if (!Array.isArray(old.legions)) invalid();
+    return {
+      ...old,
+      version: 19,
+      legions: old.legions.map((a) => {
+        if (!record(a) || a.leader === -1) invalid();
+        return { ...a, review: "", retreat: false };
+      }),
+    };
+  },
   17: (old) => {
     if (
       !Array.isArray(old.officers) ||
@@ -503,7 +514,7 @@ export function migrate(input: unknown): Game {
       units: units(a.units),
       routes: routes(a.routes),
       banner: banner(a.banner),
-      leader: officers.index(a.leader),
+      leader: a.leader === -1 ? -1 : officers.index(a.leader),
       deputy: a.deputy === -1 ? -1 : officers.index(a.deputy),
       support: ids(a.support),
     };

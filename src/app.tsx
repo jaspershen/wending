@@ -17,7 +17,7 @@ import { district, depot, assigned, bases } from "./regions.ts";
 import { nextRank, ladders, review, type Promotion } from "./loyalty.ts";
 import { organize, rebellionSeat, available } from "./game.ts";
 import { Administration, MusterRoll, CityTroops } from "./administration.tsx";
-import { Command, Deployment, Position } from "./campaign.tsx";
+import { FieldCard, Command, Deployment, Position } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -435,7 +435,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       : s.ending || s.event
         ? -1
         : s.conflicts.findIndex((w) => w.notice);
-  const busy = s.event || s.ending || b || audience >= 0,
+  const request = s.legions.find((a) => a.review);
+  const busy = s.event || s.ending || b || audience >= 0 || !!request,
     scene = b
       ? "战场"
       : audience >= 0
@@ -444,7 +445,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           : "使臣入朝"
         : s.ending
           ? "终章"
-          : s.event || view;
+          : s.event || (request ? "军团请旨" : view);
   const say = (x: string) => {
     tell(x);
     clearTimeout(timer.current);
@@ -572,7 +573,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       !stage &&
       !s.legions.some(
         (a) =>
-          a.banner.enemy === s.cities[id].owner &&
+          s.wars[s.cities[id].owner] &&
+          a.leader >= 0 &&
+          sum(a.units.map((u) => u.count)) >= 1000 &&
           a.ready <= s.day &&
           near(s, id) &&
           !s.fronts.some((b) => b.target === id),
@@ -1306,7 +1309,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     皇家亲军、中央禁军、城防军队战力依次为
-                    150%、120%、100%，军饷依次为每万人每日 12、6、2
+                    500%、300%、100%，军饷依次为每万人每日 12、6、2
                     贯。点钱财查看府库日计。合兵后按实际人数加权，亲军还影响军权。
                   </p>
                   <h3>划区与选兵</h3>
@@ -1337,7 +1340,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>营救被俘将领</h3>
                   <p>
-                    败退时，伤亡越重、士气越低，我方将领越容易被俘。主动撤军可避开此风险。主将被俘时由副将或随军将领接任，无人接任则余部各自归营。到「外交
+                    败退时，伤亡越重、士气越低，我方将领越容易被俘。主动撤军可避开此风险。主将被俘时由副将或随军将领接任，无人接任则保留番号，等待任命。到「外交
                     →
                     俘虏」遣使谈判、支付赎金或用同一国的俘将换回。也可在议和时要求放还全部我方将领。若敌国投降或覆灭，在押诸将自动获救。
                   </p>
@@ -1352,13 +1355,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     点顶部「兵力」或「军务 →
-                    调防」查看全国兵力。各军区共用大营，点州城查看所属军区兵力。军团胜后留驻前线，在「军团」中选择下一目标继续作战。议和或灭国后各部按原军区归建。调防页「归营令」可让两军返回京师，让城防军队返回原驻地。默认仅召回已驻扎部队，勾选同时撤回前线将中止所有进攻。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从城防军队选拔至多
+                    调防」查看全国兵力。各军区共用大营，点州城查看所属军区兵力。军团胜后留驻前线，在「军团」中选择下一目标继续作战。议和、受降或灭国后军团请旨，可保留建制、整军改派或确认解散。选择其他交战国的战线即可跨国作战，军团也能移驻己方州城或从大营补兵。调防页「归营令」可让两军返回京师，让城防军队返回原驻地。默认仅召回已驻扎部队，勾选同时撤回前线将中止所有进攻。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从城防军队选拔至多
                     800
                     人，在途、在战和外驻禁军都占编制。调令发出即扣兵，按两地距离行军，抵达后才可再调。各模式都要推进日期，亲指、观战和委任抵达后进入单场战斗。
                   </p>
                   <p>
                     军报抵达会暂停推进。进「军务 →
-                    军团」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由所属军区或京师合兵即时迎战。议和召回该国战场上的军队，陈桥易帜会召回全军。
+                    军团」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可由所属军区或京师合兵即时迎战。撤军保留建制，转援并入友军须确认解散。要换战场并保留番号，请选「整军改派」。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
@@ -1468,6 +1471,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   focus={focus}
                   update={update}
                 />
+              )}
+              {scene === "军团请旨" && request && (
+                <section className="command">
+                  <FieldCard
+                    key={request.banner.id}
+                    a={request}
+                    s={s}
+                    update={update}
+                    locate={locate}
+                  />
+                </section>
               )}
               {scene === "军务" && (
                 <Command
@@ -1662,7 +1676,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.20　{cache}</p>
+                  <p>陈桥风云　V0.21　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1772,7 +1786,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   {s.event === "陈桥驿变" &&
                     (s.fronts.length + s.legions.length > 0 ||
                       s.moves.length > 0) && (
-                      <p>建宋或自立会先召回各路兵马，再按归附比例整编。</p>
+                      <p>建宋或自立后停止原进攻，军团保留建制并请旨。</p>
                     )}
                   {events[s.event].slice(1).map((v, i) => (
                     <button

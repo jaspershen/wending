@@ -534,6 +534,17 @@ function Summary({ s, w, update, back }: Detail) {
               : "我方最后一州失守。"}
         </p>
       )}
+      {w.notice &&
+        s.legions.some((a) => a.review && a.banner.enemy === w.enemy) && (
+          <p className="order-request">
+            军令待决 ·{" "}
+            {s.legions
+              .filter((a) => a.review && a.banner.enemy === w.enemy)
+              .map((a) => a.banner.name)
+              .join("、")}
+            保留建制。收阅后可逐一决定留驻、改派或解散。
+          </p>
+        )}
       <Ledger s={s} w={w} />
       {(w.captives.length > 0 || w.prisoners > 0 || w.generals.length > 0) && (
         <Captives s={s} w={w} update={update} />

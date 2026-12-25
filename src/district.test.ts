@@ -71,7 +71,10 @@ test("新局开封三万亲军、五万禁军，十三军区合计二十万城�
   const old = organize(migrate(raw));
   assert.deepEqual(totals(old), [2200, 30000, 238400]);
   assert.equal(old.scaled, false);
-  assert.deepEqual(old.legions, raw.legions);
+  assert.deepEqual(
+    old.legions,
+    raw.legions.map((a: object) => ({ ...a, review: "", retreat: false })),
+  );
   assert.deepEqual(
     old.fronts.map(({ rival, ...f }) => f),
     raw.fronts,
