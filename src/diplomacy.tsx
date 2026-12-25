@@ -1,3 +1,11 @@
+import {
+  offers,
+  heldBy,
+  recruitChance,
+  ransom,
+  talkChance,
+  treatyCost,
+} from "./captivity.ts";
 import { useState } from "react";
 import { Crown, ScrollText, Swords, Flag, Handshake } from "lucide-react";
 import {
@@ -8,6 +16,7 @@ import {
   declareWar,
   decideRuler,
   disposeOfficer,
+  recoverOfficer,
   disposeSoldiers,
   refuse,
   settleWar,
@@ -87,6 +96,7 @@ function Banner({ s, w }: { s: Game; w: Conflict }) {
   );
 }
 function Ledger({ s, w }: { s: Game; w: Conflict }) {
+  const paid = w.captives.reduce((n, p) => n + p.paid, 0);
   return (
     <div className="front-card ledger">
       <div className="accord-pair">
@@ -105,6 +115,12 @@ function Ledger({ s, w }: { s: Game; w: Conflict }) {
           俘获将领 <b>{w.generals.length}</b>
         </span>
       </div>
+      {!!w.captives.length && (
+        <small>
+          我将被俘 {w.captives.length} 人次 · 仍在押{" "}
+          {w.captives.filter((p) => !p.method).length} 人 · 赎金 {fmt(paid)} 贯
+        </small>
+      )}
       <small>俘虏另计，伤亡按已结算战斗统计。</small>
       <p>
         <b>新得 {w.gained.length} 州</b>　{towns(s, w.gained)}
@@ -119,9 +135,103 @@ function Ledger({ s, w }: { s: Game; w: Conflict }) {
       </p>
       {w.result && (
         <p className="net">
-          战事净收支　{fmt(w.loot + w.terms.cash - w.expense)} 贯 ·{" "}
+          战事净收支　{fmt(w.loot + w.terms.cash - w.expense - paid)} 贯 ·{" "}
           {fmt(w.grain - w.spent)} 石
         </p>
+      )}
+    </div>
+  );
+}
+function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
+  const [selected, select] = useState(-1);
+  const p = w.captives[slot],
+    o = s.officers[p.id],
+    price = ransom(s, p.id),
+    options = offers(s, w.enemy);
+  const index = s.conflicts.indexOf(w);
+  const swap = options.some((g) => g.id === selected)
+    ? selected
+    : (options[0]?.id ?? -1);
+  const wait = p.retry - s.day;
+  function act(method: "谈判" | "赎回" | "换俘") {
+    if (
+      method === "赎回" &&
+      !confirm("支付 " + fmt(price) + " 贯赎回" + o.name + "？")
+    )
+      return;
+    if (
+      method === "换俘" &&
+      !confirm("送还" + s.officers[swap].name + "，换回" + o.name + "？")
+    )
+      return;
+    update((g) => recoverOfficer(g, index, slot, method, swap));
+  }
+  return (
+    <div className="front-card rescue">
+      <div className="accord-pair">
+        <strong>
+          {o.name} · 统率 {o.skill}
+        </strong>
+        <b>{p.method ? p.method + "归队" : "我方被俘"}</b>
+      </div>
+      <small>
+        {date(p.day)} · {s.cities[p.city].name}之战 · {factions[w.enemy]}
+        {p.method ? "" : "扣押中"}
+        {p.paid > 0
+          ? " · 已付 " + fmt(p.paid) + " 贯"
+          : p.swap >= 0
+            ? " · 送还" + s.officers[p.swap].name
+            : ""}
+      </small>
+      {!p.method && (
+        <>
+          <small>
+            府库 {fmt(s.money)} 贯 · 政令 {s.points} · 谈判成功率{" "}
+            {talkChance(s, w, p)}%
+          </small>
+          <div className="tabs">
+            <button
+              disabled={wait > 0 || !s.points}
+              onClick={() => act("谈判")}
+            >
+              谈判 · {wait > 0 ? wait + " 日后" : "1 政令"}
+            </button>
+            <button
+              className="teal"
+              disabled={s.money < price}
+              onClick={() => act("赎回")}
+            >
+              赎回 · {fmt(price)} 贯
+            </button>
+          </div>
+          {wait > 0 ? (
+            <small className="refusal">
+              对方拒绝放人，{date(p.retry)}可再谈，仍可赎回或换俘。
+            </small>
+          ) : (
+            <small>
+              声望、战局和在押天数影响谈判。谈判不付赎金，失败后等十日再谈。
+            </small>
+          )}
+          {swap >= 0 ? (
+            <div className="field-action">
+              <select
+                aria-label={"换回" + o.name + "的俘将"}
+                value={swap}
+                onChange={(e) => select(+e.target.value)}
+              >
+                {options.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    送还{s.officers[g.id].name} · 统 {s.officers[g.id].skill}
+                  </option>
+                ))}
+              </select>
+              <button onClick={() => act("换俘")}>换俘</button>
+            </div>
+          ) : (
+            <small>尚无{factions[w.enemy]}俘将可交换。</small>
+          )}
+        </>
       )}
     </div>
   );
@@ -139,120 +249,152 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
     setCount(String(left - n));
   }
   return (
-    <div className="front-card">
-      <strong>俘虏处置 · {pending(w) ? "待裁决" : "已办结"}</strong>
-      <small>
-        待处置 {fmt(left)} 人 · 已收编 {fmt(w.enlisted)} 人 · 已遣散{" "}
-        {fmt(w.freed)} 人
-      </small>
-      {!w.result && <small>俘将现在即可招降。士卒待停战后处置。</small>}
-      {w.result && left > 0 && (
-        <>
-          <label className="field-action">
-            人数
-            <input
-              type="number"
-              inputMode="numeric"
-              aria-label="处置人数"
-              value={count}
-              min={1}
-              max={left}
-              onChange={(e) => setCount(e.target.value)}
-            />
-            <button onClick={() => setCount(String(left))}>全部</button>
-          </label>
-          {base >= 0 && (
+    <>
+      {w.captives
+        .map((p, i) => ({ p, i }))
+        .sort((a, b) => Number(!!a.p.method) - Number(!!b.p.method))
+        .map(({ i }) => (
+          <Rescue key={i} s={s} w={w} slot={i} update={update} />
+        ))}
+      {(w.prisoners > 0 || !!w.generals.length) && (
+        <div className="front-card">
+          <strong>
+            敌方俘虏 ·{" "}
+            {w.generals.some((g) => g.action === "待处置") || left > 0
+              ? "待处置"
+              : "已办结"}
+          </strong>
+          <small>
+            降卒待处置 {fmt(left)} 人 · 已收编 {fmt(w.enlisted)} 人 · 已遣散{" "}
+            {fmt(w.freed)} 人
+          </small>
+          {!w.result && (
+            <small>俘将可招降、释放或留作换俘。士卒待停战后处置。</small>
+          )}
+          {w.result && left > 0 && (
             <>
               <label className="field-action">
-                编入
-                <select
-                  aria-label="收编军区"
-                  value={base}
-                  onChange={(e) => station(+e.target.value)}
-                >
-                  {bases(s).map((i) => (
-                    <option key={i} value={i}>
-                      {district(i, s).name} · {s.cities[i].name}
-                    </option>
-                  ))}
-                </select>
+                人数
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  aria-label="处置人数"
+                  value={count}
+                  min={1}
+                  max={left}
+                  onChange={(e) => setCount(e.target.value)}
+                />
+                <button onClick={() => setCount(String(left))}>全部</button>
               </label>
-              <small>
-                {ok
-                  ? "编入城防军队后，每日军饷增加 " +
-                    fmt(payroll(s, n) - payroll(s)) +
-                    " 贯。"
-                  : "请输入有效人数。"}
-              </small>
-            </>
-          )}
-          <div className="tabs">
-            <button disabled={!ok} onClick={() => act(false)}>
-              遣散归乡
-            </button>
-            <button
-              className="teal"
-              disabled={!ok || base < 0}
-              onClick={() => act(true)}
-            >
-              收编士卒
-            </button>
-          </div>
-        </>
-      )}
-      {w.generals.map((g) => {
-        const o = s.officers[g.id];
-        return (
-          <div className="row" key={g.id}>
-            <div>
-              <b>{o.name}</b>
-              <small>
-                {styles[o.style]} · 统率 {o.skill}
-              </small>
-            </div>
-            {g.action === "待处置" ? (
-              <div>
-                <button
-                  onClick={() => {
-                    if (
-                      confirm(
-                        "释放" +
-                          o.name +
-                          "？" +
-                          (!w.result
-                            ? "本战不再领兵，停战后可重归故国。"
-                            : s.cities.some((c) => c.owner === w.enemy)
-                              ? "他将返回故国。"
-                              : "他将归野。"),
-                      )
-                    )
-                      update((game) =>
-                        disposeOfficer(game, index, g.id, false),
-                      );
-                  }}
-                >
-                  释放
+              {base >= 0 && (
+                <>
+                  <label className="field-action">
+                    编入
+                    <select
+                      aria-label="收编军区"
+                      value={base}
+                      onChange={(e) => station(+e.target.value)}
+                    >
+                      {bases(s).map((i) => (
+                        <option key={i} value={i}>
+                          {district(i, s).name} · {s.cities[i].name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <small>
+                    {ok
+                      ? "编入城防军队后，每日军饷增加 " +
+                        fmt(payroll(s, n) - payroll(s)) +
+                        " 贯。"
+                      : "请输入有效人数。"}
+                  </small>
+                </>
+              )}
+              <div className="tabs">
+                <button disabled={!ok} onClick={() => act(false)}>
+                  遣散归乡
                 </button>
                 <button
                   className="teal"
-                  disabled={base < 0}
-                  onClick={() =>
-                    update(
-                      (game) => disposeOfficer(game, index, g.id, true),
-                      o.name + "已归降，可任职或出征",
-                    )
-                  }
+                  disabled={!ok || base < 0}
+                  onClick={() => act(true)}
                 >
-                  招降
+                  收编士卒
                 </button>
               </div>
-            ) : (
-              <b>{g.action === "收编" ? "已招降 · 初始忠诚 55" : "已释放"}</b>
-            )}
-          </div>
-        );
-      })}
-    </div>
+            </>
+          )}
+          {w.generals.map((g) => {
+            const o = s.officers[g.id],
+              wait = (g.retry ?? 0) - s.day;
+            const releaseText = !w.result
+              ? "本战不再领兵。"
+              : s.cities.some((c) => c.owner === w.enemy)
+                ? "他将返回故国。"
+                : "他将归野。";
+            return (
+              <div className="persuade" key={g.id}>
+                <div className="accord-pair">
+                  <b>
+                    {o.name} · {styles[o.style]}
+                  </b>
+                  <small>统率 {o.skill}</small>
+                </div>
+                {g.action === "待处置" ? (
+                  <>
+                    <small>
+                      原主忠诚 {o.loyal} · 我方声望 {s.glory} · 招降成功率{" "}
+                      <b>{recruitChance(s, w, g.id)}%</b>
+                    </small>
+                    {wait > 0 ? (
+                      <small className="refusal">
+                        {o.name}拒绝归降，{date(g.retry!)}可再试。
+                      </small>
+                    ) : (
+                      <small>
+                        原主忠诚越低、我方声望越高、战局越有利，越容易归降。失败后等十日再试。
+                      </small>
+                    )}
+                    <div className="tabs">
+                      <button
+                        onClick={() => {
+                          if (confirm("释放" + o.name + "？" + releaseText))
+                            update((game) =>
+                              disposeOfficer(game, index, g.id, false),
+                            );
+                        }}
+                      >
+                        释放
+                      </button>
+                      <button
+                        className="teal"
+                        disabled={base < 0 || wait > 0}
+                        onClick={() =>
+                          update((game) =>
+                            disposeOfficer(game, index, g.id, true),
+                          )
+                        }
+                      >
+                        {wait > 0 ? wait + " 日后再试" : "招降"}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <strong>
+                    {g.action === "收编"
+                      ? "已招降 · 初始忠诚 55"
+                      : g.action === "交换"
+                        ? "已换俘送还"
+                        : "已释放"}
+                  </strong>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 }
 function Throne({ s, w, update }: Props & { w: Conflict }) {
@@ -337,6 +479,7 @@ function Summary({ s, w, update, back }: Detail) {
           <p>
             停战 {t.days} 日，至{date(w.ended + t.days)}。
           </p>
+          {t.returnAll && <p>对方按约放还全部我方被俘将领。</p>}
           {!!t.take.length && <p>对方割让　{towns(s, t.take)}</p>}
           {!!t.give.length && <p>我方割让　{towns(s, t.give)}</p>}
         </div>
@@ -350,7 +493,7 @@ function Summary({ s, w, update, back }: Detail) {
         </p>
       )}
       <Ledger s={s} w={w} />
-      {(w.prisoners > 0 || w.generals.length > 0) && (
+      {(w.captives.length > 0 || w.prisoners > 0 || w.generals.length > 0) && (
         <Captives s={s} w={w} update={update} />
       )}
       <button className="wide teal" onClick={back}>
@@ -366,6 +509,7 @@ function Parley({ s, w, update, back }: Detail) {
     { ceiling, surrender, cities } = leverage(s, w);
   const [terms, edit] = useState<Terms>(() => (w.envoy ? ask : whitePeace()));
   const [direction, pay] = useState(terms.cash < 0 ? "pay" : "receive");
+  const waiting = heldBy(s, enemy);
   const why = termsError(s, w, terms),
     blocked = !w.envoy && !s.points;
   const cost = w.envoy ? "" : " · 1 政令";
@@ -374,6 +518,9 @@ function Parley({ s, w, update, back }: Detail) {
       ? [
           "与" + name + "停战 " + t.days + " 日",
           cashText(t.cash),
+          t.returnAll
+            ? "放还我将 " + waiting.map((p) => s.officers[p.id].name).join("、")
+            : "",
           t.take.length ? "对方割让 " + towns(s, t.take) : "",
           t.give.length ? "我方割让 " + towns(s, t.give) : "",
         ]
@@ -478,6 +625,24 @@ function Parley({ s, w, update, back }: Detail) {
         <small>
           我方府库 {fmt(s.money)} 贯 · 对方最多可付 {fmt(ceiling)} 贯
         </small>
+        {waiting.length > 0 && (
+          <div className="accord-land">
+            <label>
+              <input
+                type="checkbox"
+                checked={!!terms.returnAll}
+                onChange={(e) =>
+                  edit({ ...terms, returnAll: e.target.checked })
+                }
+              />
+              放还我将 {waiting.map((p) => s.officers[p.id].name).join("、")}
+            </label>
+            <small>
+              计入议价 {fmt(treatyCost(s, enemy))}{" "}
+              贯，不另扣款。未约定放还，停战后仍须另行交涉。
+            </small>
+          </div>
+        )}
         {(["take", "give"] as const).map((k) => {
           const ids = border(s, enemy, k === "take"),
             chosen = terms[k];
@@ -560,8 +725,9 @@ export function Diplomacy({
   s,
   update,
   notice = -1,
-}: Props & { notice?: number }) {
-  const [tab, select] = useState(0),
+  captives = false,
+}: Props & { notice?: number; captives?: boolean }) {
+  const [tab, select] = useState(captives ? 2 : 0),
     [index, show] = useState(-1);
   const w = s.conflicts[notice >= 0 ? notice : index];
   const history = s.conflicts
@@ -578,9 +744,7 @@ export function Diplomacy({
       <section className="relations pact">
         <Banner s={s} w={w} />
         <Captives key={index} s={s} w={w} update={update} />
-        <small>
-          降将忠诚为 55，可直接领军或出任军区主副将。释放的将领本战不再上阵。
-        </small>
+        <small>降将初始忠诚为 55。获救的将领归队后可重新任命。</small>
         <button className="wide teal" onClick={() => show(-1)}>
           返回俘虏名册
         </button>
@@ -703,7 +867,7 @@ export function Diplomacy({
             <p>
               {tab === 1
                 ? "尚无结束的战争。"
-                : "暂无待处置的战俘。战中可招降或释放俘将，战后可处置降卒。"}
+                : "暂无待处置的战俘。可在这里营救我将、招降敌将，战后还可处置降卒。"}
             </p>
           )}
           {(tab === 1 ? history : queue).map((w) => {
@@ -721,9 +885,17 @@ export function Diplomacy({
                 <Icon />
                 {factions[w.enemy]} · {caption(w)}
                 <small>
-                  {w.result ? date(w.ended) : "战中可招降"}　
+                  {w.result ? date(w.ended) : "交战中"}　
                   {pending(w)
-                    ? "待处置 " +
+                    ? (w.captives.some((p) => !p.method)
+                        ? "我方被俘 " +
+                          w.captives
+                            .filter((p) => !p.method)
+                            .map((p) => s.officers[p.id].name)
+                            .join("、") +
+                          " · "
+                        : "") +
+                      "敌方 " +
                       (w.result ? fmt(remaining(w)) + " 卒、" : "") +
                       w.generals.filter((g) => g.action === "待处置").length +
                       " 将" +

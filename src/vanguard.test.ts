@@ -178,7 +178,8 @@ test("议和与提前溃败均不让在途各营进入下一场战斗", () => {
   advance(s, 2);
   assert.equal(s.fronts.length, 0);
   assert.equal(fieldArmy(s), 4500);
-  assert.equal(start(s, 4, 1, 3000, 3), "");
+  // The first expedition’s officers may still be in enemy custody.
+  assert.equal(start(s, 4, 3, 3000, 3), "");
   advance(s, 1);
   assert.equal(s.fronts[0].start, 3000);
   roundtrip(s);

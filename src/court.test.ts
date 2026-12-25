@@ -179,7 +179,12 @@ test("V13 旧战史和俘虏不补造擒君记录，损坏的去向和重复处�
   const g = migrate(raw);
   assert.deepEqual(
     g.conflicts,
-    raw.conflicts.map((w: object) => ({ ...w, court: [], ruling: "" })),
+    raw.conflicts.map((w: object) => ({
+      ...w,
+      court: [],
+      ruling: "",
+      captives: [],
+    })),
   );
   verify(g);
   const s = taiyuan(10000);

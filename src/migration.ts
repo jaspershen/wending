@@ -272,6 +272,17 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  15: (old) => {
+    if (!Array.isArray(old.conflicts)) invalid();
+    return {
+      ...old,
+      version: 16,
+      conflicts: old.conflicts.map((w) => {
+        if (!record(w)) invalid();
+        return { ...w, captives: [] };
+      }),
+    };
+  },
   14: (old) => ({ ...old, version: 15 }),
   13: (old) => {
     if (!Array.isArray(old.conflicts)) invalid();
@@ -518,6 +529,7 @@ export function migrate(input: unknown): Game {
       !record(w) ||
       !record(w.terms) ||
       !Array.isArray(w.generals) ||
+      !Array.isArray(w.captives) ||
       !Array.isArray(w.court)
     )
       invalid();
@@ -538,6 +550,15 @@ export function migrate(input: unknown): Game {
         take: towns(w.terms.take),
         give: towns(w.terms.give),
       },
+      captives: w.captives.map((p) => {
+        if (!record(p)) invalid();
+        return {
+          ...p,
+          id: officers.index(p.id),
+          city: cities.index(p.city),
+          swap: officer(p.swap),
+        };
+      }),
       generals: w.generals.map((g) => {
         if (!record(g)) invalid();
         return { ...g, id: officers.index(g.id) };

@@ -94,7 +94,10 @@ test("同国三路不重复领兵，按实际对手俘虏副将，空缺由偏�
   assert.equal(s.conflicts[0].generals.length, 0);
   finish(s, "大捷", s.fronts[1]);
   assert.ok(detained(s, 24) && !detained(s, 23));
-  assert.equal(disposeOfficer(s, 0, 24, true), "");
+  assert.equal(
+    disposeOfficer(s, 0, 24, true, () => 0),
+    "",
+  );
   assert.equal(appoint(s, 24), "");
   assert.ok(disposeOfficer(s, 0, 24, false));
   verify(s);
@@ -106,7 +109,10 @@ test("灭国前即可招降新将，能任军区主副将、卸任再出征，�
   assert.equal(posting(s, id), "被俘待处置");
   assert.equal(posting(s, id + 1), "荆南军区主将");
   assert.ok(appoint(s, id));
-  assert.equal(disposeOfficer(s, 0, id, true), "");
+  assert.equal(
+    disposeOfficer(s, 0, id, true, () => 0),
+    "",
+  );
   assert.equal(s.officers[id].loyal, 55);
   assert.equal(service(s, id), s.side);
   assert.equal(appoint(s, 2, id), "");
@@ -136,7 +142,10 @@ test("释放后本战不再领兵，议和后重回原军，下一战可再次�
   finish(s, "大捷", s.fronts[0]);
   assert.ok(detained(s, 23));
   assert.equal(s.conflicts[0].generals[0].action, "释放");
-  assert.equal(disposeOfficer(s, 1, 23, true), "");
+  assert.equal(
+    disposeOfficer(s, 1, 23, true, () => 0),
+    "",
+  );
   verify(s);
 });
 test("敌人发动进攻时分派未出战的将领，守城大捷能俘将", () => {
@@ -170,7 +179,7 @@ test("敌将统率参与伤害结算，败退不俘敌将，敌将胜后记功",
 test("陈桥易帜时低忠诚降将离任，原战事不重复抓取，自立后周将可迎战", () => {
   const s = newCampaign();
   take(s);
-  disposeOfficer(s, 0, 23, true);
+  disposeOfficer(s, 0, 23, true, () => 0);
   appoint(s, 23);
   s.event = "陈桥驿变";
   assert.equal(choose(s, 2), "");
@@ -211,7 +220,10 @@ test("八国守将与来犯将领均可被俘招降并任命，原国君不列�
       assert.equal(s.battle!.rival, s.officers[id].id);
       finish(s, "大捷");
       s.battle = null;
-      assert.equal(disposeOfficer(s, 0, id, true), "");
+      assert.equal(
+        disposeOfficer(s, 0, id, true, () => 0),
+        "",
+      );
     }
     assert.equal(appoint(s, staff[0].id, staff[1].id), "");
     assert.deepEqual(foreignStaff(s, enemy), []);

@@ -1,4 +1,5 @@
-import { people } from "./people.ts";
+import { captor } from "./captivity.ts";
+import { people, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { Diplomacy } from "./diplomacy.tsx";
 import { pending } from "./war.ts";
@@ -1111,8 +1112,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     在「外交」向交战国遣使求和，议定赔款、割地和停战期限。对方来使可以还价或拒绝。重创敌国可接受投降，攻取最后一州则直接灭国。结束后从「外交
                     →
                     战史」复查收支与损失。敌将统率影响战斗。大捷可俘获领兵敌将，交战期间即可在「外交
-                    → 俘虏」招降或释放。降将忠诚
+                    →
+                    俘虏」招降或释放。招降看原主忠诚、你的声望和战局，失败后等十日再试。降将忠诚
                     55，可任军区主副将或领军出征。释放者本战不再领兵。战后可分批收编或遣散士卒。
+                  </p>
+                  <h3>营救被俘将领</h3>
+                  <p>
+                    败退时，伤亡越重、士气越低，我方将领越容易被俘。主动撤军可避开此风险。主将被俘时由副将或随军将领接任，无人接任则余部各自归营。到「外交
+                    →
+                    俘虏」遣使谈判、支付赎金或用同一国的俘将换回。也可在议和时要求放还全部我方将领。若敌国投降或覆灭，在押诸将自动获救。
                   </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
@@ -1289,6 +1297,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           <div className="officer-entry">
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
                             <small>
+                              {captor(s, i) && <b>{posting(s, i)} · </b>}
                               {assigned(s, i) &&
                                 assigned(s, i)!.name +
                                   (assigned(s, i)!.chief === i
@@ -1317,19 +1326,25 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               <p>{people[o.name][1]}</p>
                             </details>
                           </div>
-                          {i !== 0 && (
-                            <button
-                              disabled={o.loyal >= 100}
-                              onClick={() =>
-                                update(
-                                  (g) =>
-                                    council(g, roster ? "赏赐" : "招揽", i),
-                                  roster ? "忠诚提升" : "招揽成功",
-                                )
-                              }
-                            >
-                              {roster ? "赏赐 600" : "招揽 1500"}
+                          {captor(s, i) ? (
+                            <button onClick={() => open("营救将领")}>
+                              去营救
                             </button>
+                          ) : (
+                            i !== 0 && (
+                              <button
+                                disabled={o.loyal >= 100}
+                                onClick={() =>
+                                  update(
+                                    (g) =>
+                                      council(g, roster ? "赏赐" : "招揽", i),
+                                    roster ? "忠诚提升" : "招揽成功",
+                                  )
+                                }
+                              >
+                                {roster ? "赏赐 600" : "招揽 1500"}
+                              </button>
+                            )
                           )}
                         </div>
                       ),
@@ -1370,14 +1385,20 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </>
               )}
               {(scene === "外交" ||
+                scene === "营救将领" ||
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
-                <Diplomacy s={s} update={update} notice={audience} />
+                <Diplomacy
+                  captives={scene === "营救将领"}
+                  s={s}
+                  update={update}
+                  notice={audience}
+                />
               )}
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.16　{cache}</p>
+                  <p>陈桥风云　V0.17　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>

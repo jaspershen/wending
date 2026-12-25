@@ -1,9 +1,16 @@
+import {
+  treatyCost,
+  heldBy,
+  validCaptives,
+  type Hostage,
+} from "./captivity.ts";
 import { capture, detained } from "./command.ts";
 export { detained };
 import type { Game, Battle } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
 
 export type Terms = {
+  returnAll?: boolean;
   cash: number;
   take: number[];
   give: number[];
@@ -43,7 +50,12 @@ export type Conflict = {
   prisoners: number;
   enlisted: number;
   freed: number;
-  generals: { id: number; action: "待处置" | "收编" | "释放" }[];
+  captives: Hostage[];
+  generals: {
+    id: number;
+    retry?: number;
+    action: "待处置" | "收编" | "释放" | "交换";
+  }[];
 };
 export function begin(
   enemy: number,
@@ -79,6 +91,7 @@ export function begin(
     prisoners: 0,
     enlisted: 0,
     freed: 0,
+    captives: [],
     generals: [],
   };
 }
@@ -98,6 +111,7 @@ export function theater(s: Game, enemy: number) {
 export const remaining = (w: Conflict) => w.prisoners - w.freed - w.enlisted;
 export const pending = (w: Conflict) =>
   needsRuling(w) ||
+  w.captives.some((p) => !p.method) ||
   (!!w.result && remaining(w) > 0) ||
   w.generals.some((g) => g.action === "待处置");
 export type CourtFall = {
@@ -311,8 +325,16 @@ export function termsError(s: Game, w: Conflict, t: Terms) {
       return "只能划转双方接壤的州府，每方最多三州";
   }
   const value = (ids: number[]) => total(ids.map((i) => price(s, i)));
+  if (t.returnAll !== undefined && typeof t.returnAll !== "boolean")
+    return "请核对放还条款";
+  if (t.returnAll && !heldBy(s, w.enemy).length) return "已无待归将领";
   const gap =
-    t.cash + value(t.take) - value(t.give) + (t.days - 60) * 10 - allowance;
+    (t.returnAll ? treatyCost(s, w.enemy) : 0) +
+    t.cash +
+    value(t.take) -
+    value(t.give) +
+    (t.days - 60) * 10 -
+    allowance;
   return gap > 0
     ? "对方不接受，需再让步 " + gap.toLocaleString("en-US") + " 贯或调整割地"
     : "";
@@ -413,6 +435,7 @@ export function validRecords(s: Game) {
     const t = w.terms;
     if (
       !t ||
+      (t.returnAll !== undefined && typeof t.returnAll !== "boolean") ||
       typeof t.cash !== "number" ||
       !nat(Math.abs(t.cash)) ||
       ![60, 90, 120].includes(t.days) ||
@@ -431,7 +454,7 @@ export function validRecords(s: Game) {
         !g.id ||
         !s.officers[g.id] ||
         seen.has(g.id) ||
-        !["收编", "释放", "待处置"].includes(g.action)
+        !["收编", "释放", "待处置", "交换"].includes(g.action)
       )
         return false;
       seen.add(g.id);
@@ -439,11 +462,15 @@ export function validRecords(s: Game) {
         if (detainedIds.has(g.id) || s.officers[g.id].hired) return false;
         detainedIds.add(g.id);
       } else if (!w.result) {
-        if (g.action === "释放" && s.officers[g.id].hired) return false;
+        if (
+          (g.action === "释放" || g.action === "交换") &&
+          s.officers[g.id].hired
+        )
+          return false;
         if (g.action === "收编" && !s.officers[g.id].hired && s.side === 0)
           return false;
       }
     }
   }
-  return s.wars.every((war, i) => war === active.has(i));
+  return validCaptives(s) && s.wars.every((war, i) => war === active.has(i));
 }

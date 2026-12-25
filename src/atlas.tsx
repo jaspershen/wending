@@ -524,7 +524,8 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
                     本局 · {realm >= 0 ? factions[realm] + " · " : ""}
                     {post || "在野"}
                     　统率 {o.skill}
-                    {o.hired ? " · 忠诚 " + o.loyal : ""} · 战功 {o.merit}
+                    {o.hired || realm >= 0 ? " · 忠诚 " + o.loyal : ""} · 战功{" "}
+                    {o.merit}
                   </small>
                 )}
               </div>

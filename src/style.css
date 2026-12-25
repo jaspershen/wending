@@ -3850,3 +3850,26 @@ input[type="range"] {
 .reform-list label small {
   flex-shrink: 0;
 }
+
+.pact .rescue {
+  border-left: 4px solid #943c27;
+  background: #fff4d9;
+}
+.pact .rescue .accord-pair b {
+  color: #963d29;
+}
+.pact .persuade {
+  display: grid;
+  gap: 7px;
+  padding-top: 9px;
+  border-top: 1px solid #be9f6a80;
+}
+.pact .persuade small b {
+  color: #155852;
+  font-size: 16px;
+}
+.pact .rescue .tabs,
+.pact .persuade .tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

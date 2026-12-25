@@ -7,7 +7,8 @@ import {
   onParole,
 } from "./command.ts";
 export { sovereigns };
-import type { Game } from "./game.ts";
+import { factions, type Game } from "./game.ts";
+import { captor } from "./captivity.ts";
 import { assigned } from "./regions.ts";
 
 // Historical sketches are keyed by the same immutable names as the roster.
@@ -220,6 +221,8 @@ export function courtPeople(s: Game, id: number) {
 export function posting(s: Game, id: number) {
   const o = s.officers[id];
   if (!o) return "";
+  const jailer = captor(s, id);
+  if (jailer) return "被" + factions[jailer.enemy] + "扣押";
   if (detained(s, id)) return "被俘待处置";
   if (onParole(s, id)) return "本战已获释";
   if (!o.hired) {
