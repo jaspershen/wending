@@ -44,6 +44,7 @@ import {
   redirectPlan,
   formation,
   battleCounts,
+  defendersLeft,
   fieldArmy,
   available,
   CENTRAL,
@@ -1812,8 +1813,7 @@ function FrontCard({
           士气 <b>{b.morale}</b>
         </span>
         <span>
-          敌军{" "}
-          <b>{fmt(sum(b.enemy) + (b.phase ? 0 : Math.ceil(b.foes * 0.45)))}</b>
+          敌军 <b>{fmt(defendersLeft(b))}</b>
         </span>
       </div>
       <div className="field-bar">

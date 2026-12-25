@@ -1,0 +1,194 @@
+import {
+  addUnit,
+  battleCounts,
+  cityTroops,
+  factions,
+  isFront,
+  leaders,
+  raidRoute,
+  raidStrength,
+  stage,
+  station,
+  sum,
+  type Game,
+  type Move,
+} from "./game.ts";
+import { district } from "./regions.ts";
+import { rivalFor } from "./command.ts";
+
+export type March = { origin: number; departed: number; arrival: number };
+export type Deployment = {
+  owner: number;
+  target: number;
+  name: string;
+  commander: string;
+  status: string;
+  count: number;
+  counts?: number[];
+  route?: March;
+  ready?: number;
+  kind: "驻军" | "军团" | "调动" | "来袭";
+};
+export function progress(day: number, route: March) {
+  return Math.max(
+    0,
+    Math.min(
+      1,
+      (day - route.departed) / Math.max(1, route.arrival - route.departed),
+    ),
+  );
+}
+
+// Read the simulation's formations, never estimates based on the original levy.
+// Split a multi-camp order before assembly; once together, it travels as one.
+export function deployments(s: Game) {
+  const result: Deployment[] = [];
+  const names = (ids: number[]) =>
+    ids
+      .filter((i) => i >= 0)
+      .map((i) => s.officers[i].name)
+      .join("、");
+  const fronts = [
+    ...s.fronts,
+    ...(s.battle && isFront(s.battle) && !s.battle.outcome ? [s.battle] : []),
+  ];
+  for (const [target, c] of s.cities.entries()) {
+    const own = c.owner === s.side;
+    const f = fronts.find((b) => b.target === target);
+    const counts = cityTroops(s, target);
+    const count = sum(counts);
+    if (!count && !f) continue;
+    const z = district(target, s);
+    result.push({
+      kind: "驻军",
+      target,
+      owner: c.owner,
+      count,
+      counts: own ? counts : undefined,
+      name: own ? z.name + "大营" : factions[c.owner] + " · " + c.name + "守军",
+      commander: own ? names([z.chief, z.deputy]) : (f?.rival ?? ""),
+      status: f ? (s.day >= f.arrival ? "迎战" : "备战") : "驻防",
+    });
+  }
+  type Order = Pick<
+    Deployment,
+    "kind" | "target" | "name" | "commander" | "status" | "ready"
+  >;
+  function add(order: Order, counts: number[], route?: March) {
+    result.push({ ...order, owner: s.side, counts, count: sum(counts), route });
+  }
+  function columns(
+    order: Order,
+    units: Move["units"],
+    routes: Move["routes"],
+    departed: number,
+    waiting: string,
+  ) {
+    const groups = new Map<string, { counts: number[]; route?: March }>();
+    units.forEach((u, i) => {
+      const r = routes.length === 1 ? routes[0] : routes[i];
+      const traveling = r && r.arrival > s.day;
+      const key = traveling ? r.origin + "/" + r.arrival : "here";
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          counts: [0, 0, 0],
+          route: traveling ? { ...r, departed } : undefined,
+        };
+        groups.set(key, group);
+      }
+      addUnit(group.counts, u);
+    });
+    for (const { counts, route } of groups.values())
+      add(route ? order : { ...order, status: waiting }, counts, route);
+  }
+  for (const f of fronts) {
+    const order = {
+      kind: "军团" as const,
+      target: f.target,
+      name: f.banner?.name ?? "出征军",
+      commander: names(leaders(f)),
+      status: f.pending.length ? "先锋" : f.routes.length ? "会师" : "出征",
+    };
+    if (s.day >= f.arrival)
+      add({ ...order, status: stage(s, f) }, battleCounts(s, f));
+    else
+      columns(
+        order,
+        f.units,
+        f.routes.length ? f.routes : [{ origin: f.origin, arrival: f.arrival }],
+        f.departed,
+        "待会师",
+      );
+    if (f.pending.length)
+      columns(
+        { ...order, status: "后军" },
+        f.pending.map((w) => w.unit),
+        f.pending.map((w) => ({
+          origin: w.origin,
+          arrival: w.arrival - f.ahead,
+        })),
+        f.departed - f.ahead,
+        "待参战",
+      );
+  }
+  for (const a of s.legions) {
+    columns(
+      {
+        kind: "军团",
+        name: a.banner.name,
+        commander: names(leaders(a)),
+        target: a.city,
+        status: "集结",
+        ready: a.ready,
+      },
+      a.units,
+      a.routes,
+      a.departed,
+      a.ready <= s.day ? "待命" : a.routes.length ? "待会师" : "休整",
+    );
+  }
+  for (const m of s.moves) {
+    const resting = m.kind === "休整";
+    columns(
+      {
+        kind: "调动",
+        name: m.kind + "部队",
+        commander: names(m.officers),
+        target: station(s, m.target),
+        status: m.kind,
+        ready: resting ? m.arrival : undefined,
+      },
+      m.units,
+      resting
+        ? []
+        : m.routes.length
+          ? m.routes
+          : [{ origin: m.origin, arrival: m.arrival }],
+      m.departed,
+      resting ? "休整" : "待会师",
+    );
+  }
+  // Enemy raiders spawn at contact. Their approach is a forecast, not a
+  // second garrison or a commitment to attack through a future truce.
+  const remaining = s.nextRaid - s.day;
+  if (remaining > 0 && remaining <= 10 && !s.ending) {
+    const raid = raidRoute(s, s.nextRaid);
+    if (raid)
+      result.push({
+        kind: "来袭",
+        owner: raid.owner,
+        target: raid.target,
+        name: factions[raid.owner] + "来军",
+        commander: rivalFor(s, raid.owner, raid.target),
+        status: "预计来袭",
+        count: raidStrength(s.nextRaid),
+        route: {
+          origin: raid.origin,
+          departed: s.nextRaid - 10,
+          arrival: s.nextRaid,
+        },
+      });
+  }
+  return result;
+}

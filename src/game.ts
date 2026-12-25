@@ -913,13 +913,25 @@ export const campName = (s: Game, i: number) =>
       : s.cities[i].name + "城防军队";
 export const postedRoyal = (s: Game) =>
   s.cities.reduce((n, c) => n + c.royal, 0);
+// The city ledger is settled at the end of a battle. During a siege count
+// the surviving field army plus the reserve still behind the walls.
+export const defendersLeft = (b: Battle) =>
+  sum(b.enemy) + (b.phase || b.defense ? 0 : Math.ceil(b.foes * 0.45));
+export function guardsAt(s: Game, id: number) {
+  const fight =
+    s.fronts.find((f) => f.target === id) ??
+    (s.battle?.target === id && !s.battle.defense && !s.battle.outcome
+      ? s.battle
+      : undefined);
+  return fight ? defendersLeft(fight) : s.cities[id].guards;
+}
 export function cityTroops(s: Game, id: number) {
   const c = s.cities[id];
   const seat = id === capital(s);
   return [
     c.royal + (seat ? s.personal : 0),
     c.imperial + (seat ? s.regular : 0),
-    c.guards,
+    guardsAt(s, id),
   ];
 }
 export const posted = (s: Game) => s.cities.reduce((n, c) => n + c.imperial, 0);
@@ -950,7 +962,7 @@ export const corps = [
   { name: "中央禁军", power: 120, pay: 6, levy: 800, cost: 900 },
   { name: "城防军队", power: 100, pay: 2, levy: 1000, cost: 600 },
 ] as const;
-function addUnit(counts: number[], u: Unit) {
+export function addUnit(counts: number[], u: Unit) {
   counts[0] += u.personal;
   counts[isGuard(u.source) ? 1 : 2] += u.count - u.personal;
 }
@@ -1527,6 +1539,32 @@ function approachCaptives(s: Game, random: () => number) {
     }
   }
 }
+// Reconnaissance and the actual raid use the same frontier priorities.
+// Re-evaluate at contact so a truce or a change in ownership takes effect.
+export const raidStrength = (day: number) => Math.min(9200, 3400 + day * 8);
+export function raidRoute(s: Game, day: number) {
+  const border = roads
+    .flatMap(([a, b]) => [
+      [a, b],
+      [b, a],
+    ])
+    .filter(
+      ([a, b]) =>
+        s.cities[a].owner === s.side &&
+        s.cities[b].owner !== s.side &&
+        s.truce[s.cities[b].owner] <= day,
+    );
+  border.sort(
+    ([a, u], [b, v]) =>
+      Number(s.wars[s.cities[v].owner]) - Number(s.wars[s.cities[u].owner]) ||
+      cityDefense(s, depot(s, a)) - cityDefense(s, depot(s, b)),
+  );
+
+  const pair = border[0];
+  if (!pair) return;
+  const [target, origin] = pair;
+  return { target, origin, owner: s.cities[origin].owner };
+}
 export function advance(
   s: Game,
   days: number,
@@ -1596,26 +1634,10 @@ export function advance(
       s.event = ["河朔流民", "禁中密诏", "诸将夜宴"][s.story++];
     else if (s.day >= s.nextRaid) {
       s.nextRaid = s.day + 50;
-      const border = roads
-        .flatMap(([a, b]) => [
-          [a, b],
-          [b, a],
-        ])
-        .filter(
-          ([a, b]) =>
-            s.cities[a].owner === s.side &&
-            s.cities[b].owner !== s.side &&
-            s.truce[s.cities[b].owner] <= s.day,
-        );
-      border.sort(
-        ([a, u], [b, v]) =>
-          Number(s.wars[s.cities[v].owner]) -
-            Number(s.wars[s.cities[u].owner]) ||
-          cityDefense(s, depot(s, a)) - cityDefense(s, depot(s, b)),
-      );
-      if (border.length) {
-        s.ambush = border[0][0];
-        s.raidOwner = s.cities[border[0][1]].owner;
+      const raid = raidRoute(s, s.day);
+      if (raid) {
+        s.ambush = raid.target;
+        s.raidOwner = raid.owner;
         s.wars[s.raidOwner] = true;
         theater(s, s.raidOwner);
         s.event = "边关急报";
@@ -2004,7 +2026,7 @@ export function choose(s: Game, i: number) {
     } else {
       if (s.wars[s.raidOwner])
         territory(theater(s, s.raidOwner), s.ambush, false);
-      loseCity(s, s.ambush, Math.min(9200, 3400 + s.day * 8));
+      loseCity(s, s.ambush, raidStrength(s.day));
       s.fear += 12;
       log(s, "放弃" + c.name + "，朝野震动。");
     }
@@ -2263,7 +2285,7 @@ export function start(
   if (defense && (mode === 3 || s.cities[id].owner !== s.side))
     return "无法驰援";
   const c = s.cities[id],
-    foes = defense ? Math.min(9200, 3400 + s.day * 8) : Math.max(1, c.guards);
+    foes = defense ? raidStrength(s.day) : Math.max(1, c.guards);
   if (!defense) {
     if (!legion && reason(s, id)) return "无法发兵";
     if (!s.wars[c.owner]) declareWar(s, c.owner);

@@ -3933,3 +3933,214 @@ input[type="range"] {
   background: #18554d;
   color: #fff5d6;
 }
+/* 兵势 */
+.home {
+  --army: #10534b;
+}
+.foe {
+  --army: #952e1e;
+}
+.foreign {
+  --army: #39445b;
+}
+.march-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.map .army-tag {
+  position: absolute;
+  z-index: 2;
+  translate: -50% -50%;
+  display: grid;
+  gap: 0;
+  min-width: 66px;
+  max-width: 78px;
+  padding: 0;
+  border: 1px solid #513721;
+  box-shadow: 0 2px 4px #39281656;
+  overflow: hidden;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.1;
+  background: #fdf0cf;
+  color: #34271e;
+}
+.map .army-tag strong {
+  white-space: nowrap;
+  padding: 3px 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map .army-tag span {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  padding: 3px 4px;
+  background: var(--army);
+  color: #fffae9;
+  font: bold 12px/1.15 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.map .army-tag em {
+  font: normal 11px/1.1 system-ui;
+  max-width: 33px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #f8dfa6;
+}
+.army-tag span svg {
+  color: #f4d687;
+  flex: none;
+}
+.map .army-tag.chosen {
+  outline: 2px solid #ffd777;
+  box-shadow: 0 0 0 3px #583f24;
+}
+.map .army-tag.moving {
+  border-radius: 10px 2px;
+  border-color: var(--army);
+  background: #ffda8d;
+}
+.map .army-tag.moving strong {
+  color: var(--army);
+}
+.map .zoom .forces-key {
+  width: auto;
+  gap: 4px;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.map .zoom .forces-key[data-active="true"] {
+  color: #193b34;
+  background: #f9dda2;
+}
+.map.political .battle-key {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #30251c;
+  z-index: 2;
+  background: #fffae3ed;
+  letter-spacing: 0;
+  padding: 5px 8px;
+  border: 1px solid #a78759;
+  border-radius: 4px;
+}
+.battle-key i {
+  height: 9px;
+  width: 9px;
+  background: var(--army);
+  border-radius: 2px;
+}
+.battle-key i + i {
+  margin-left: 3px;
+}
+.army-key,
+.army-links {
+  display: flex;
+  gap: 6px;
+}
+.army-key b,
+.army-directory b {
+  color: #fff9e9;
+  background: var(--army);
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.army-directory button,
+.army-row > div {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.army-directory button {
+  padding: 10px 0;
+  border-bottom: 1px solid #a6885b77;
+}
+.army-directory button span {
+  flex: 1;
+}
+.army-directory small,
+.army-row small {
+  display: block;
+}
+.army-directory svg,
+.army-row b {
+  flex: none;
+}
+.disposition {
+  padding: 12px 14px;
+  border-radius: 6px;
+  color: #fffbeb;
+  background: #174841;
+}
+.disposition > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  font-size: 14px;
+}
+.disposition h3 {
+  color: #f6db9a;
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+.army-links button {
+  border: 1px solid #a78958;
+  border-radius: 4px;
+  min-height: 40px;
+  font-size: 14px;
+  flex: 1;
+  padding: 4px;
+}
+.army-row {
+  padding: 10px 12px;
+  margin-top: 8px;
+  background: #fffbef99;
+  border: 1px solid #b99a68;
+  border-left: 4px solid var(--army);
+  border-radius: 4px;
+}
+.army-row strong,
+.army-row b,
+.army-row button {
+  color: var(--army);
+}
+.army-row button {
+  margin: 6px 0;
+  width: 100%;
+  background: #dfcca747;
+  min-height: 36px;
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .map .zoom .lookup,
+  .map .zoom .forces-key {
+    width: 50%;
+    padding: 0;
+    border-top: 1px solid #e7c38455;
+    gap: 1px;
+    font-size: 13px;
+  }
+  .map .zoom .lookup svg,
+  .map .zoom .forces-key svg {
+    width: 14px;
+  }
+}
+@media (max-width: 1000px), (max-height: 620px) {
+  .map.political.withPanel .battle-key {
+    bottom: calc(var(--info) + 10px);
+    right: 8px;
+  }
+}

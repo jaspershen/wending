@@ -1,3 +1,11 @@
+import { deployments, type Deployment as MapForce } from "./deployments.ts";
+import {
+  ForceLayer,
+  SituationList,
+  SituationDetail,
+  at,
+  placeForces,
+} from "./situation.tsx";
 import { captor, defectorRealm } from "./captivity.ts";
 import { people, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
@@ -49,6 +57,8 @@ import {
   goal,
   near,
   newCampaign,
+  raidStrength,
+  guardsAt,
   districtDefense,
   advance,
   army,
@@ -208,9 +218,10 @@ function labels(
   h: number,
   overview: boolean,
   capitals: Set<number>,
+  obstacles: number[][] = [],
 ) {
   const result = new Set<number>();
-  const boxes: number[][] = [];
+  const boxes = [...obstacles];
   const priority = s.cities
     .map((_, i) => i)
     .sort(
@@ -464,6 +475,47 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     moved: boolean;
   } | null>(null);
   const locations = districts;
+  const [showForces, setForces] = useState(true);
+  const [chosenForce, setChosenForce] = useState(0);
+  const tactical = zoom >= 3 && showForces;
+  const rows =
+    !b && (tactical || scene === "兵势" || scene === "兵力部署")
+      ? deployments(s)
+      : [];
+  const theaterTown = rows[chosenForce]?.target ?? city;
+  const layout =
+    tactical && !b
+      ? placeForces(
+          s,
+          rows,
+          width,
+          height,
+          panel && !defense ? city : -1,
+          capitals,
+        )
+      : null;
+  function showDeployment(d: MapForce) {
+    setChosenForce(rows.indexOf(d));
+    open("兵力部署");
+  }
+  function jumpToForce(d: MapForce) {
+    const point = at(s.day, d);
+    setForces(true);
+    open("");
+    select(d.target);
+    const next = Math.max(zoom, 5);
+    if (next !== zoom) {
+      keepCenter.current = [point.x / 100, point.y / 100];
+      scale(next);
+    } else {
+      const el = wrap.current;
+      if (el)
+        el.scrollTo(
+          (width * point.x) / 100 - el.clientWidth / 2,
+          (height * point.y) / 100 - el.clientHeight / 2,
+        );
+    }
+  }
   const named = labels(
     s,
     panel ? city : -1,
@@ -471,6 +523,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     height,
     zoom === 1,
     capitals,
+    layout?.boxes,
   );
   const keepCenter = useRef<[number, number] | null>(null);
   function changeZoom(next: number) {
@@ -680,7 +733,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const short = (i: number) =>
     ["周", "汉", "辽", "唐", "蜀", "越", "荆", "宋", "赵", "南", "武"][
       s.cities[i].owner
-    ];
+    ] ?? "军";
   const targetFront = s.fronts.find((f) => f.target === city);
   const atRisk = s.fear >= 75;
   return (
@@ -777,8 +830,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 zone={zone}
                 width={width}
                 height={height}
+                marked={layout?.marked}
               />
-              {(s.hq !== 0 || s.fronts.length > 0) && (
+              {layout && (
+                <ForceLayer
+                  layout={layout}
+                  s={s}
+                  select={showDeployment}
+                  selected={panel && !defense ? city : -1}
+                />
+              )}
+              {!layout && (s.hq !== 0 || s.fronts.length > 0) && (
                 <button
                   className="hq-pin"
                   aria-label={"坐镇" + s.cities[s.hq].name}
@@ -791,37 +853,39 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <Crown size={15} />
                 </button>
               )}
-              {Array.from(new Set(s.legions.map((a) => a.city))).map((i) => (
-                <button
-                  key={"a" + i}
-                  className="march-pin camp-pin"
-                  aria-label={s.cities[i].name + "野战军团"}
-                  style={{
-                    left: locations[i].x + "%",
-                    top: locations[i].y + "%",
-                  }}
-                  onClick={() => military(0)}
-                >
-                  <Flag size={15} />
-                </button>
-              ))}
-              {s.fronts.map((f) => (
-                <button
-                  className="march-pin"
-                  key={"f" + f.target}
-                  aria-label={s.cities[f.target].name + "军情"}
-                  style={{
-                    left: locations[f.target].x + "%",
-                    top: locations[f.target].y + "%",
-                  }}
-                  onClick={() => military(0, f.target)}
-                >
-                  <Swords size={15} />
-                </button>
-              ))}
+              {!layout &&
+                Array.from(new Set(s.legions.map((a) => a.city))).map((i) => (
+                  <button
+                    key={"a" + i}
+                    className="march-pin camp-pin"
+                    aria-label={s.cities[i].name + "野战军团"}
+                    style={{
+                      left: locations[i].x + "%",
+                      top: locations[i].y + "%",
+                    }}
+                    onClick={() => military(0)}
+                  >
+                    <Flag size={15} />
+                  </button>
+                ))}
+              {!layout &&
+                s.fronts.map((f) => (
+                  <button
+                    className="march-pin"
+                    key={"f" + f.target}
+                    aria-label={s.cities[f.target].name + "军情"}
+                    style={{
+                      left: locations[f.target].x + "%",
+                      top: locations[f.target].y + "%",
+                    }}
+                    onClick={() => military(0, f.target)}
+                  >
+                    <Swords size={15} />
+                  </button>
+                ))}
               {!defense &&
                 s.cities.map((t, i) =>
-                  !named.has(i) ? (
+                  !named.has(i) || layout?.marked.has(i) ? (
                     <button
                       className={
                         "pin dot " +
@@ -928,13 +992,24 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <button onClick={() => enlist()}>募兵</button>
           </div>
         )}
-        <small className="map-note">
-          {defense
-            ? "彩色为我方军区 · 点色块查看"
-            : zoom === 1
-              ? "周末州府 · " + s.cities.length + " 城"
-              : zoom + "× · 点城查看"}
-        </small>
+        {layout ? (
+          <div className="map-note battle-key">
+            {zoom}×<i className="home" />
+            我军
+            <i className="foe" />
+            敌军
+            <i className="foreign" />
+            他国
+          </div>
+        ) : (
+          <small className="map-note">
+            {defense
+              ? "彩色为我方军区 · 点色块查看"
+              : zoom === 1
+                ? "周末州府 · " + s.cities.length + " 城"
+                : zoom + "× · 点城查看"}
+          </small>
+        )}
         <div className="zoom">
           <button
             aria-label="放大"
@@ -962,6 +1037,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           <button className="lookup" onClick={() => open("查找州府")}>
             <Search />
             查城
+          </button>
+          <button
+            className="forces-key"
+            aria-label="兵势"
+            data-active={!!layout}
+            onClick={() => open("兵势")}
+          >
+            <Flag size={16} />
+            兵势
           </button>
         </div>
         {panel && !defense && (
@@ -1006,7 +1090,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     own
                       ? cityDefense(s, depot(s, city)) +
                         (depot(s, city) === capital(s) ? army(s) : 0)
-                      : cityDefense(s, city),
+                      : guardsAt(s, city),
                   ],
                   [Castle, "城防", c.wall],
                   [UserRound, "流民", c.refugees],
@@ -1118,6 +1202,32 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               className="content"
               key={scene === "势力详情" ? country : scene}
             >
+              {scene === "兵势" && (
+                <SituationList
+                  s={s}
+                  rows={rows}
+                  enabled={!!layout}
+                  jump={jumpToForce}
+                  toggle={() => {
+                    setForces(!layout);
+                    if (!layout && zoom < 3) changeZoom(3);
+                    open("");
+                  }}
+                />
+              )}
+              {scene === "兵力部署" && (
+                <SituationDetail
+                  s={s}
+                  rows={rows}
+                  target={theaterTown}
+                  picked={rows[chosenForce]}
+                  jump={jumpToForce}
+                  locate={locate}
+                  command={() => military(0, theaterTown)}
+                  zone={() => zone(theaterTown)}
+                  inspect={() => inspect(s.cities[theaterTown].owner)}
+                />
+              )}
               {scene === "军队招募" && (
                 <RecruitmentPanel s={s} city={recruitAt} update={update} />
               )}
@@ -1187,7 +1297,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "玩法" && (
                 <>
                   <p>
-                    右上角可切换「疆域」和「军区」。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
+                    右上角可切换「疆域」和「军区」。放大至 3
+                    倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是下一旬可能的来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
                   <h3>中央施政与三军</h3>
                   <p>
@@ -1551,7 +1662,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.19　{cache}</p>
+                  <p>陈桥风云　V0.20　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1644,7 +1755,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         "烽火骤起，" +
                         (factions[s.raidOwner] || "敌") +
                         "军 " +
-                        fmt(Math.min(9200, 3400 + s.day * 8)) +
+                        fmt(raidStrength(s.day)) +
                         " 人来袭！领兵者为" +
                         enemyLabel(s, rivalFor(s, s.raidOwner, s.ambush)) +
                         "。" +

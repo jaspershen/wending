@@ -1,6 +1,7 @@
 import { rebelLeaders } from "./command.ts";
 import {
   factions,
+  guardsAt,
   rebelColor,
   army,
   posted,
@@ -72,7 +73,7 @@ export function realms(s: Game) {
           mine,
           relation,
           population: total("pop"),
-          guards: total("guards"),
+          guards: cities.reduce((n, i) => n + guardsAt(s, i), 0),
           mobile: mine ? army(s) + posted(s) + postedRoyal(s) : null,
           refugees: total("refugees"),
           defense: Math.round(total("wall") / cities.length),

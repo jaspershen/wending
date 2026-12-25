@@ -1,0 +1,517 @@
+import {
+  Flag,
+  Shield,
+  Swords,
+  ChevronRight,
+  Footprints,
+  Crown,
+  MapPin,
+} from "lucide-react";
+import { districts } from "./atlas.tsx";
+import { progress, type Deployment } from "./deployments.ts";
+import { factions, fmt, date, corps, sum, type Game } from "./game.ts";
+import { foreignStaff } from "./command.ts";
+import { district } from "./regions.ts";
+
+type Point = { x: number; y: number };
+export function at(day: number, d: Deployment): Point {
+  const end = districts[d.target];
+  if (!d.route) return end;
+  const start = districts[d.route.origin],
+    t = progress(day, d.route);
+  return {
+    x: start.x + (end.x - start.x) * t,
+    y: start.y + (end.y - start.y) * t,
+  };
+}
+const side = (s: Game, d: Deployment) =>
+  d.owner === s.side
+    ? "home"
+    : s.wars[d.owner] || d.kind === "来袭"
+      ? "foe"
+      : "foreign";
+type Box = [number, number, number, number];
+type Marker = { point: Point; label: Point; rows: Deployment[] };
+export function placeForces(
+  s: Game,
+  rows: Deployment[],
+  width: number,
+  height: number,
+  selected: number,
+  capitals: Set<number>,
+) {
+  const groups = new Map<string, Deployment[]>();
+  const important = new Set<number>([selected]);
+  for (const d of rows) {
+    const r = d.route;
+    if (d.kind !== "驻军") important.add(d.target);
+    if (r) important.add(r.origin);
+    const key = r
+      ? [d.owner, r.origin, d.target, r.departed, r.arrival].join("/")
+      : "town" + d.target;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(d);
+  }
+  const priority = ([d]: Deployment[]) =>
+    !d.route && d.target === selected
+      ? 7
+      : d.route
+        ? 6
+        : important.has(d.target)
+          ? 5
+          : capitals.has(d.target)
+            ? 4
+            : d.owner === s.side
+              ? 3
+              : s.wars[d.owner]
+                ? 2
+                : 1;
+  const boxes: Box[] = [],
+    markers: Marker[] = [],
+    marked = new Set<number>();
+  const pixel = (p: Point) => ({
+    x: (width * p.x) / 100,
+    y: (height * p.y) / 100,
+  });
+  const tracks = [...groups.values()]
+    .filter(([d]) => !!d.route)
+    .map(([d]) => ({
+      from: pixel(districts[d.route!.origin]),
+      to: pixel(districts[d.target]),
+      now: pixel(at(s.day, d)),
+      enemy: d.kind === "来袭",
+      target: d.target,
+    }));
+  // Keep labels in screen pixels. Leaders attach displaced banners to the
+  // exact city/column, and low-priority garrisons fall back to city dots.
+  for (const group of [...groups.values()].sort(
+    (a, b) => priority(b) - priority(a) || b[0].count - a[0].count,
+  )) {
+    const d = group[0],
+      p = pixel(at(s.day, d)),
+      dual =
+        group.some((e) => e.kind === "驻军") &&
+        group.some((e) => e.kind !== "驻军");
+    const half = dual ? 32 : 22;
+    const candidates = [
+      [0, -1],
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [1, -1],
+      [-1, -1],
+      [1, 1],
+      [-1, 1],
+      [0, -2],
+      [0, 2],
+      [2, 0],
+      [-2, 0],
+      [2, 1],
+      [2, -1],
+      [-2, 1],
+      [-2, -1],
+      [1, 2],
+      [-1, 2],
+      [1, -2],
+      [-1, -2],
+    ];
+    let chosen: Point | undefined;
+    for (const [dx, dy] of candidates.slice(
+      0,
+      priority(group) >= 5 ? candidates.length : 2,
+    )) {
+      const x = p.x + dx * 51,
+        y = p.y + dy * (half + 11);
+      if (x < 40 || x > width - 40 || y < half || y > height - half) continue;
+      if (
+        boxes.some(
+          ([u, v, w, h]) =>
+            Math.abs(x - u) < w + 40 && Math.abs(y - v) < half + h + 4,
+        )
+      )
+        continue;
+      if (
+        tracks.some((t) =>
+          [t.now, t.to, t.from].some(
+            (q) => Math.abs(x - q.x) < 42 && Math.abs(y - q.y) < half + 6,
+          ),
+        )
+      )
+        continue;
+      chosen = { x, y };
+      break;
+    }
+    if (!chosen) continue;
+    boxes.push([chosen.x, chosen.y, 38, half]);
+    if (!d.route) marked.add(d.target);
+    markers.push({ point: p, label: chosen, rows: group });
+  }
+  return { boxes, markers, marked, tracks };
+}
+
+type Layout = ReturnType<typeof placeForces>;
+function Track({ track }: { track: Layout["tracks"][number] }) {
+  const { from: a, to: b, now, enemy } = track;
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    length = Math.hypot(dx, dy);
+  if (!length) return null;
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const color = enemy ? "#ac301a" : "#075c50";
+  const x = Math.max(0, length - 10);
+  return (
+    <g
+      className="army-track"
+      data-target={track.target}
+      strokeLinecap="round"
+      fill="none"
+    >
+      <line
+        x1={a.x}
+        y1={a.y}
+        x2={b.x}
+        y2={b.y}
+        stroke="#fff3ce"
+        strokeWidth="6"
+      />
+      <line
+        x1={a.x}
+        y1={a.y}
+        x2={b.x}
+        y2={b.y}
+        stroke={color}
+        strokeWidth="3"
+        strokeDasharray="6 6"
+      />
+      {!enemy && (
+        <line
+          x1={a.x}
+          y1={a.y}
+          x2={now.x}
+          y2={now.y}
+          stroke={color}
+          strokeWidth="3.5"
+        />
+      )}
+      <g transform={`translate(${a.x} ${a.y}) rotate(${angle})`}>
+        {length > 22 && (
+          <path
+            transform={`translate(${x} 0)`}
+            d="M0 0L-14 -7L-11 0L-14 7Z"
+            fill={color}
+            stroke="#fff1c6"
+            strokeWidth="1.5"
+          />
+        )}
+      </g>
+      <circle
+        cx={now.x}
+        cy={now.y}
+        r="6"
+        stroke="#fff1c6"
+        strokeWidth="2"
+        fill={color}
+      />
+    </g>
+  );
+}
+export function ForceLayer({
+  layout,
+  s,
+  select,
+  selected,
+}: {
+  layout: Layout;
+  s: Game;
+  select: (row: Deployment) => void;
+  selected: number;
+}) {
+  return (
+    <>
+      <svg className="march-lines" aria-hidden="true">
+        {layout.markers.map(({ point: p, label: q }, i) => (
+          <line
+            key={i}
+            x1={p.x}
+            y1={p.y}
+            x2={q.x}
+            y2={q.y}
+            stroke="#3b3020"
+            strokeWidth="1.4"
+          />
+        ))}
+        {layout.tracks.map((t, i) => (
+          <Track key={i} track={t} />
+        ))}
+      </svg>
+      {layout.markers.map(({ label, rows }, i) => {
+        const d = rows[0],
+          town = s.cities[d.target].name;
+        const mobile = rows.filter((r) => r.kind !== "驻军"),
+          guards = rows.filter((r) => r.kind === "驻军");
+        const clash = !!(mobile.length && guards.length && d.owner !== s.side);
+        const name =
+          d.kind === "来袭"
+            ? "预计来袭"
+            : d.route
+              ? (rows.length > 1 ? "合兵" : d.status) +
+                " · " +
+                (d.route.arrival - s.day) +
+                "日"
+              : town;
+        return (
+          <button
+            key={i}
+            className={
+              "army-tag " +
+              (d.route ? "moving " : d.target === selected ? "chosen " : "") +
+              side(s, d)
+            }
+            aria-label={
+              (d.route
+                ? s.cities[d.route.origin].name + "至" + town + " · " + name
+                : town) + " · 兵力部署"
+            }
+            style={{ left: label.x, top: label.y }}
+            onClick={() => select(d)}
+          >
+            <strong>{name}</strong>
+            {[mobile, guards].map((part, j) => {
+              if (!part.length) return null;
+              const Icon = d.route
+                ? Footprints
+                : clash
+                  ? Swords
+                  : !j
+                    ? Flag
+                    : d.target === s.hq
+                      ? Crown
+                      : Shield;
+              const label =
+                clash && part.length === 1
+                  ? part[0].commander.split("、")[0]
+                  : "";
+              return (
+                <span key={j} className={side(s, part[0])}>
+                  {label ? <em>{label}</em> : <Icon size={13} />}{" "}
+                  {fmt(sum(part.map((r) => r.count)))}
+                </span>
+              );
+            })}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+type Props = { s: Game; rows: Deployment[]; jump: (row: Deployment) => void };
+const routeText = (s: Game, row: Deployment) =>
+  (row.route ? s.cities[row.route.origin].name + " → " : "") +
+  s.cities[row.target].name;
+export function SituationList({
+  s,
+  rows,
+  jump,
+  enabled,
+  toggle,
+}: Props & { enabled: boolean; toggle: () => void }) {
+  const field = rows
+    .filter((d) => d.kind !== "驻军")
+    .sort((a, b) => Number(b.kind === "来袭") - Number(a.kind === "来袭"));
+  const camps = rows.filter((d) => d.kind === "驻军" && d.owner === s.side);
+  return (
+    <>
+      <button className="wide teal" onClick={toggle}>
+        {enabled ? "隐藏地图兵力与路线" : "显示地图兵力与路线"}
+      </button>
+      <div className="army-key">
+        <b className="home">我军</b>
+        <b className="foe">敌军</b>
+        <b className="foreign">他国</b>
+      </div>
+      <small>
+        放大至 3
+        倍显示兵力。实线为已行路程，虚线为余程，红色虚线为预计来袭方向。点下方部队可定位，点地图军标看详情。
+      </small>
+      {(
+        [
+          ["战场与行军", field],
+          ["我方大营", camps],
+        ] as const
+      ).map(([title, list]) => (
+        <section key={title} className="army-directory">
+          <h4>
+            {title} · {list.length}
+          </h4>
+          {!list.length && <small>暂无出征、调动或来袭部队。</small>}
+          {list.map((d, i) => (
+            <button key={i} onClick={() => jump(d)}>
+              <span>
+                <strong>{routeText(s, d)}</strong>
+                <small>
+                  {d.name} · {d.status}
+                  {d.route ? " · 余 " + (d.route.arrival - s.day) + " 日" : ""}
+                </small>
+              </span>
+              <b className={side(s, d)}>{fmt(d.count)}</b>
+              <ChevronRight size={16} />
+            </button>
+          ))}
+        </section>
+      ))}
+    </>
+  );
+}
+export function SituationDetail({
+  s,
+  rows,
+  jump,
+  target,
+  picked,
+  locate,
+  command,
+  zone,
+  inspect,
+}: {
+  picked: Deployment;
+  target: number;
+  locate: (i: number) => void;
+  command: () => void;
+  zone: () => void;
+  inspect: () => void;
+} & Props) {
+  const city = s.cities[target],
+    mine = city.owner === s.side;
+  const staff = mine
+    ? []
+    : foreignStaff(s, city.owner).filter((p) => p.zone === district(target));
+  const troops = rows.filter((d) => d.target === target);
+  const local = troops.filter((d) => !d.route);
+  const moving = troops
+    .filter((d) => d.route)
+    .sort(
+      (a, b) =>
+        Number(b === picked) - Number(a === picked) ||
+        a.route!.arrival - b.route!.arrival,
+    );
+  const sections: [string, Deployment[]][] = [
+    ["驻扎与交战", local],
+    ["在途", moving],
+  ];
+  if (picked.route) sections.reverse();
+  const summary = (home: boolean) =>
+    fmt(
+      sum(
+        local.filter((d) => (d.owner === s.side) === home).map((d) => d.count),
+      ),
+    );
+  return (
+    <>
+      <div className="disposition">
+        <h3>
+          {city.name} · {factions[city.owner]}
+        </h3>
+        <div>
+          <span>
+            我军在场 <b>{summary(true)}</b>
+          </span>
+          {!mine && (
+            <span>
+              {factions[city.owner]} <b>{summary(false)}</b>
+            </span>
+          )}
+          {mine && moving.some((d) => d.kind === "来袭") && (
+            <span>
+              预计来袭{" "}
+              <b>
+                {fmt(
+                  sum(
+                    moving.filter((d) => d.kind === "来袭").map((d) => d.count),
+                  ),
+                )}
+              </b>
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="army-links">
+        <button onClick={() => locate(target)}>定位州城</button>
+        <button onClick={mine ? zone : inspect}>
+          {mine ? district(target, s).name : "查看势力"}
+        </button>
+        <button className="teal" onClick={command}>
+          军务调度
+        </button>
+      </div>
+      {sections.map(
+        ([title, list]) =>
+          list.length > 0 && (
+            <section key={title} className="army-list">
+              <h4>
+                {title} · {list.length}
+              </h4>
+              {list.map((d, i) => (
+                <div className={"army-row " + side(s, d)} key={i}>
+                  <div>
+                    <strong>{d.name}</strong>
+                    <b>{fmt(d.count)} 人</b>
+                  </div>
+                  <small>
+                    {d.status}
+                    {d.commander
+                      ? " · " +
+                        (d.route && d.kind === "军团" ? "军团将领 " : "") +
+                        d.commander
+                      : ""}
+                    {d.ready && d.ready > s.day
+                      ? " · " + date(d.ready) + "待命"
+                      : ""}
+                  </small>
+                  {d.kind === "驻军" &&
+                    !mine &&
+                    !d.commander &&
+                    staff.length > 0 && (
+                      <small>
+                        {district(target).name} ·{" "}
+                        {staff
+                          .map((p) => p.role + s.officers[p.id].name)
+                          .join("、")}
+                      </small>
+                    )}
+                  {d.counts && (
+                    <small>
+                      {corps
+                        .map((c, k) =>
+                          d.counts![k] ? c.name + " " + fmt(d.counts![k]) : "",
+                        )
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  )}
+                  {d.route && (
+                    <>
+                      <button onClick={() => jump(d)}>
+                        <MapPin size={15} />
+                        {routeText(s, d)}
+                        <ChevronRight size={15} />
+                      </button>
+                      <small>
+                        {date(d.route.arrival)}
+                        {d.kind === "来袭" ? "预计" : " "}抵达 · 余{" "}
+                        {d.route.arrival - s.day} 日
+                      </small>
+                      {d.kind === "来袭" && (
+                        <small>
+                          斥候推测，来路、将领和目标可能随战局改变。
+                        </small>
+                      )}
+                    </>
+                  )}
+                </div>
+              ))}
+            </section>
+          ),
+      )}
+    </>
+  );
+}

@@ -53,6 +53,7 @@ export function TerritoryMap({
   inspect,
   selected,
   detail,
+  marked,
   pick,
   defense,
   zone,
@@ -69,6 +70,7 @@ export function TerritoryMap({
   inspect: (id: number) => void;
   selected: number;
   detail: boolean;
+  marked?: Set<number>;
   pick: (i: number) => void;
 }) {
   const [hover, setHover] = useState(-1);
@@ -191,6 +193,7 @@ export function TerritoryMap({
             ))}
             {detail &&
               selected >= 0 &&
+              !marked &&
               roads.map(([a, b]) => {
                 if (a !== selected && b !== selected) return null;
                 const [x, y] = geo.cities[a],
@@ -251,6 +254,7 @@ export function TerritoryMap({
       </div>
       {defense &&
         bases(s).map((i) => {
+          if (marked?.has(i)) return null;
           const loc = districts[i],
             z = district(i, s),
             label = z.name.slice(0, -2);
