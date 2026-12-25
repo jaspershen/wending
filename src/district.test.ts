@@ -72,7 +72,10 @@ test("新局开封三万亲军、五万禁军，十三军区合计二十万城�
   assert.deepEqual(totals(old), [2200, 30000, 238400]);
   assert.equal(old.scaled, false);
   assert.deepEqual(old.legions, raw.legions);
-  assert.deepEqual(old.fronts, raw.fronts);
+  assert.deepEqual(
+    old.fronts.map(({ rival, ...f }) => f),
+    raw.fronts,
+  );
   verify(old);
 });
 test("新设、调入、划出、迁营、合并可连续进行，各州恰属一个军区，原驻军不复制", () => {

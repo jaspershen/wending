@@ -1,7 +1,8 @@
 import { people } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { Diplomacy } from "./diplomacy.tsx";
-import { detained, pending } from "./war.ts";
+import { pending } from "./war.ts";
+import { unemployed, enemyLabel, rivalFor } from "./command.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
 import { organize } from "./game.ts";
@@ -960,9 +961,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {((n === "军务" && s.unread > 0) ||
                 (n === "朝堂" && atRisk) ||
                 (n === "外交" &&
-                  s.conflicts.some(
-                    (w) => w.envoy || (w.result && pending(w)),
-                  ))) && <i />}
+                  s.conflicts.some((w) => w.envoy || pending(w)))) && <i />}
             </button>
           ))}
         </nav>
@@ -1111,7 +1110,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     在「外交」向交战国遣使求和，议定赔款、割地和停战期限。对方来使可以还价或拒绝。重创敌国可接受投降，攻取最后一州则直接灭国。结束后从「外交
                     →
-                    战史」复查收支与损失，在「俘虏」中收编或释放将领，分批收编或遣散士卒。
+                    战史」复查收支与损失。敌将统率影响战斗。大捷可俘获领兵敌将，交战期间即可在「外交
+                    → 俘虏」招降或释放。降将忠诚
+                    55，可任军区主副将或领军出征。释放者本战不再领兵。战后可分批收编或遣散士卒。
                   </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
@@ -1265,8 +1266,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       >
                         {t} ·{" "}
                         {
-                          s.officers.filter(
-                            (o, id) => o.hired === !i && !detained(s, id),
+                          s.officers.filter((o, id) =>
+                            i ? unemployed(s, id) : o.hired,
                           ).length
                         }
                       </button>
@@ -1275,10 +1276,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/4
                   </p>
+                  {!roster && (
+                    <small>
+                      在他国任职的将领可在「势力」查看。战胜后，前往「外交 →
+                      俘虏」招降。
+                    </small>
+                  )}
                   {s.officers.map(
                     (o, i) =>
-                      o.hired === roster &&
-                      !detained(s, i) && (
+                      (roster ? o.hired : unemployed(s, i)) && (
                         <div className="row" key={i}>
                           <div className="officer-entry">
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
@@ -1371,7 +1377,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.15　{cache}</p>
+                  <p>陈桥风云　V0.16　{cache}</p>
                   <button className="choice" onClick={() => open("玩法")}>
                     <BookOpen /> 游玩指南
                   </button>
@@ -1465,7 +1471,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         (factions[s.raidOwner] || "敌") +
                         "军 " +
                         fmt(Math.min(9200, 3400 + s.day * 8)) +
-                        " 人来袭！" +
+                        " 人来袭！领兵者为" +
+                        enemyLabel(s, rivalFor(s, s.raidOwner, s.ambush)) +
+                        "。" +
                         district(s.ambush, s).name +
                         "可调 " +
                         fmt(cityDefense(s, depot(s, s.ambush))) +
@@ -1566,6 +1574,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   {b.outcome ? (
                     <div className="report">
                       <h3>{b.outcome}</h3>
+                      {b.rival && (
+                        <strong>
+                          {b.outcome === "大捷" ? "俘获敌将" : "敌方主将"} ·{" "}
+                          {b.rival}
+                        </strong>
+                      )}
                       <p>
                         {b.outcome === "大捷"
                           ? b.defense
@@ -1604,6 +1618,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </div>
                   ) : (
                     <>
+                      <small>敌将 · {enemyLabel(s, b.rival)}</small>
                       <small>{formation(battleCounts(s, b))}</small>
                       {isFront(b) && b.pending.length > 0 && (
                         <small className="wave-clock">

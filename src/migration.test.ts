@@ -55,7 +55,7 @@ for (const name of ["siege", "event", "campaign"]) {
       extended,
       ...legacy
     } = s;
-    const { deputy, ...priorBattle } = s.battle ?? { deputy: -1 };
+    const { deputy, rival, ...priorBattle } = s.battle ?? { deputy: -1 };
     assert.deepEqual(
       {
         ...legacy,
@@ -64,7 +64,7 @@ for (const name of ["siege", "event", "campaign"]) {
         truce: s.truce.slice(0, 7),
         raidOwner: undefined,
         cities: s.cities.slice(0, 15).map(withoutId),
-        officers: s.officers.map(withoutId),
+        officers: s.officers.slice(0, raw.officers.length).map(withoutId),
       },
       { ...raw, raidOwner: undefined },
     );
@@ -97,7 +97,7 @@ test("重排名单后，作战与急报仍指向原城池和主将", () => {
   moved.hq = moved.cities.length - 1 - expected.hq;
   moved.ambush = moved.cities.length - 7;
   moved.battle!.target = moved.cities.length - 5;
-  moved.battle!.leader = 28;
+  moved.battle!.leader = moved.officers.length - 2;
   assert.deepEqual(migrate(moved), expected);
 });
 test("新增名单成员使用初始值，原有成员保持历史状态", () => {

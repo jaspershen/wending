@@ -217,7 +217,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 14,
+    version: 15,
+    officers: [...raw.officers, ...fresh().officers.slice(raw.officers.length)],
     conflicts: raw.wars.flatMap((w: boolean, i: number) =>
       w
         ? [
@@ -245,7 +246,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
       guests: [],
     })),
     arrears: 0,
-    fronts: raw.fronts.map((f: object) => ({
+    fronts: raw.fronts.map((f: object, i: number) => ({
+      rival: ["杨业", "林仁肇"][i],
       ...upgraded(f),
       timing: "会齐再战",
       pending: [],

@@ -1,9 +1,17 @@
+import {
+  foreignStaff,
+  service,
+  historical,
+  sovereigns,
+  detained,
+  onParole,
+} from "./command.ts";
+export { sovereigns };
 import type { Game } from "./game.ts";
 import { assigned } from "./regions.ts";
-import { detained } from "./war.ts";
 
 // Historical sketches are keyed by the same immutable names as the roster.
-// A person in a historical sketch need not be a recruitable unit.
+// Separate historical titles from the current campaign assignments.
 export const people: Record<string, [string, string]> = {
   柴宗训: [
     "后周恭帝",
@@ -199,32 +207,6 @@ export const people: Record<string, [string, string]> = {
     "桂州临桂人，任周行逢的掌书记。为人谨慎，深得信任，湖南军府的大小政务多由他参与决断。",
   ],
 };
-export const sovereigns = [
-  "柴宗训",
-  "刘钧",
-  "耶律璟",
-  "李璟",
-  "孟昶",
-  "钱俶",
-  "高保融",
-  "赵匡胤",
-  "赵匡胤",
-  "刘鋹",
-  "周行逢",
-];
-const historical = [
-  "赵匡胤 范质 韩通 李重进 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽",
-  "杨业 郭无为",
-  "萧思温 耶律休哥",
-  "林仁肇 卢绛",
-  "王昭远 赵崇韬",
-  "沈承礼 孙承祐",
-  "梁延嗣 孙光宪",
-  "赵普 石守信 赵光义",
-  "赵普 石守信 赵光义",
-  "潘崇彻 龚澄枢",
-  "张文表 李观象",
-];
 export function courtPeople(s: Game, id: number) {
   const ruler = sovereigns[id];
   const roster = s.officers
@@ -239,7 +221,20 @@ export function posting(s: Game, id: number) {
   const o = s.officers[id];
   if (!o) return "";
   if (detained(s, id)) return "被俘待处置";
-  if (!o.hired) return "";
+  if (onParole(s, id)) return "本战已获释";
+  if (!o.hired) {
+    const enemy = service(s, id);
+    if (enemy < 0) return "";
+    const fight = [...s.fronts, ...(s.battle ? [s.battle] : [])].find(
+      (b) => !b.outcome && b.rival === o.id,
+    );
+    if (fight)
+      return (
+        s.cities[fight.target].name + (fight.defense ? "出征中" : "迎战中")
+      );
+    const command = foreignStaff(s, enemy).find((x) => x.id === id);
+    return command ? command.zone.name + command.role : "候命";
+  }
   const z = assigned(s, id);
   if (z) return z.name + (z.chief === id ? "主将" : "副将");
   if (

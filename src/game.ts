@@ -1,5 +1,12 @@
 import {
+  additions,
   capture,
+  nativeRealm,
+  rivalFor,
+  service,
+  unemployed,
+} from "./command.ts";
+import {
   needsRuling,
   courtPressure,
   detained,
@@ -105,6 +112,7 @@ export function date(d: number) {
 export const orders = ["迎击", "突击", "固守", "迂回", "齐射", "破门"];
 export const modes = ["亲自指挥", "观战干预", "全权委任"];
 export type Battle = {
+  rival: string;
   target: number;
   leader: number;
   deputy: number;
@@ -191,7 +199,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -261,7 +269,7 @@ export function fresh() {
         wall: cap ? 85 : 52 + (i % 4) * 6,
       };
     }),
-    officers: names.map((name, i) => ({
+    officers: [...names, ...additions].map((name, i) => ({
       id: name,
       name,
       skill: [96, 90, 88, 80, 70, 91][i] || 72 + ((i * 7) % 21),
@@ -1189,6 +1197,16 @@ function attacker(s: Game, id: number) {
     .map((j) => s.cities[j].owner)
     .find((owner) => owner !== s.side && s.truce[owner] <= s.day);
 }
+export function assignLegacyRivals(s: Game) {
+  const battles = s.battle ? [s.battle, ...s.fronts] : s.fronts;
+  for (const b of battles)
+    if (!b.outcome) {
+      const enemy = b.defense
+        ? attacker(s, b.target)
+        : s.cities[b.target].owner;
+      if (enemy !== undefined) b.rival = rivalFor(s, enemy, b.target);
+    }
+}
 export function reason(s: Game, id: number) {
   let c = s.cities[id];
   if (c.owner === s.side) return "己方城池";
@@ -1598,12 +1616,14 @@ export function council(s: Game, kind: string, i = 0) {
     log(s, s.side ? "抚慰诸将，猜忌消退。" : "上表述职，朝廷释疑。");
   }
   if (kind === "赏赐") {
+    if (!o?.hired) return "仅可赏赐麾下将领";
     o.loyal = clamp(o.loyal + 12);
     s.trust += 2;
     log(s, "赏赐" + o.name + "，军心振奋。");
   }
   if (kind === "招揽") {
-    if (detained(s, i)) return "请在战后总结中处置俘将";
+    if (detained(s, i)) return "请在外交的俘虏名册中招降";
+    if (!unemployed(s, i)) return "仅可招揽在野将领";
     if (s.glory < o.skill - 28) return "声望不足";
     o.hired = true;
     o.loyal = 65;
@@ -1990,6 +2010,7 @@ export function start(
   }
   const wall = Math.ceil(c.wall * 16);
   const battle: Battle = {
+    rival: rivalFor(s, defense ? (attacker(s, id) ?? -1) : c.owner, id),
     target: id,
     deputy,
     leader,
@@ -2109,6 +2130,15 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
   const enemy = b.defense ? attacker(s, b.target) : c.owner;
   const fall =
     enemy !== undefined ? recordBattle(s, enemy, b, result) : undefined;
+  const captive =
+    win &&
+    b.rival &&
+    detained(
+      s,
+      s.officers.findIndex((other) => other.id === b.rival),
+    );
+  if (captive)
+    note(b, "俘获敌将" + b.rival + "，可在「外交 → 俘虏」招降或释放。");
   b.outcome = result;
   const front = isFront(b) ? b : null;
   if (front) {
@@ -2178,6 +2208,7 @@ export function finish(s: Game, result: string, b: Battle = s.battle!) {
               : " 人，军团覆没"
             : " 人归营")
         : "") +
+      (b.rival ? (captive ? "，俘获" : "，对阵") + b.rival : "") +
       "，损兵 " +
       fmt(b.start - sum(b.ours)) +
       "，耗粮 " +
@@ -2248,6 +2279,10 @@ export function tick(s: Game, b: Battle = s.battle!) {
   b.spent += Math.min(ration, s.grain);
   s.grain = Math.max(0, s.grain - ration);
   const quality = combatRating(battleCounts(s, b)) / 100;
+  // Command modifies enemy damage around a baseline of 80. Unnamed
+  // captains fight at 60 when all regular staff are deployed or captured.
+  const enemySkill =
+    s.officers.find((other) => other.id === b.rival)?.skill ?? 60;
   const closed = b.phase && b.wall > 0;
   const a = [...b.ours],
     e = [...b.enemy];
@@ -2317,6 +2352,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const pressure = e[i] + sum(e) * 0.045;
     const hurt =
       (pressure *
+        (1 + (enemySkill - 80) / 320) *
         0.058 *
         (0.68 + b.will / 210) *
         risk *
@@ -2399,7 +2435,7 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   w.envoy = "";
   w.notice = true;
   s.wars[w.enemy] = false;
-  if (result === "攻灭" || result === "受降") capture(s, w, true);
+  if (result === "攻灭" || result === "受降") capture(s, w);
   report(
     s,
     factions[w.enemy] + "战事结束 · " + result + "。战后总结已存入外交战史。",
@@ -2536,7 +2572,13 @@ export function disposeOfficer(
 ) {
   const w = s.conflicts[index],
     g = w?.generals.find((o) => o.id === id);
-  if (!w?.result || !g || g.action !== "待处置" || s.officers[id].hired)
+  if (
+    !w ||
+    !g ||
+    g.action !== "待处置" ||
+    s.officers[id].hired ||
+    typeof hire !== "boolean"
+  )
     return "该将领已不在俘册";
   g.action = hire ? "收编" : "释放";
   const o = s.officers[id];
@@ -2544,7 +2586,7 @@ export function disposeOfficer(
     o.hired = true;
     o.loyal = 55;
   }
-  log(s, g.action + factions[w.enemy] + "将领" + o.name + "。");
+  log(s, (hire ? "招降" : "释放") + factions[w.enemy] + "将领" + o.name + "。");
   return "";
 }
 
@@ -3456,6 +3498,7 @@ export function valid(obj: unknown): obj is Game {
   const sample = fresh();
   start(sample, 0, 0, 5000, 1, true);
   const { notes, ...bt } = sample.battle!;
+  const rivals = new Set<string>();
   const used = new Set<number>(),
     targets = new Set<number>();
   function reserve(i: number) {
@@ -3515,6 +3558,23 @@ export function valid(obj: unknown): obj is Game {
     if (!matches(bt, b) || !s.cities[b.target] || targets.has(b.target))
       return false;
     targets.add(b.target);
+    if (b.rival) {
+      const id = s.officers.findIndex((o) => o.id === b.rival);
+      if (id <= 0 || nativeRealm(b.rival) < 0) return false;
+      if (!b.outcome) {
+        const enemy = b.defense
+          ? attacker(s, b.target)
+          : s.cities[b.target].owner;
+        if (
+          enemy === undefined ||
+          enemy === s.side ||
+          service(s, id) !== enemy ||
+          rivals.has(b.rival)
+        )
+          return false;
+        rivals.add(b.rival);
+      }
+    }
     if (b.garrison !== undefined && (!b.defense || b.garrison !== true))
       return false;
     if (

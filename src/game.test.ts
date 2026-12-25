@@ -21,7 +21,7 @@ import {
 test("初始化与内政消耗、粮草和新旬", () => {
   const s = fresh();
   assert.equal(s.cities.length, 284);
-  assert.equal(s.officers.length, 30);
+  assert.equal(s.officers.length, 42);
   assert.ok(valid(s));
   const before = s.cities[0].pop;
   for (const k of [0, 1, 3, 4]) assert.equal(govern(s, 0, k), "");

@@ -1,3 +1,5 @@
+import { capture, detained } from "./command.ts";
+export { detained };
 import type { Game, Battle } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
 
@@ -93,14 +95,10 @@ export function theater(s: Game, enemy: number) {
   s.conflicts.push(w);
   return w;
 }
-export const detained = (s: Game, id: number) =>
-  s.conflicts.some((w) =>
-    w.generals.some((g) => g.id === id && g.action === "待处置"),
-  );
 export const remaining = (w: Conflict) => w.prisoners - w.freed - w.enlisted;
 export const pending = (w: Conflict) =>
   needsRuling(w) ||
-  remaining(w) > 0 ||
+  (!!w.result && remaining(w) > 0) ||
   w.generals.some((g) => g.action === "待处置");
 export type CourtFall = {
   city: number;
@@ -164,29 +162,6 @@ export function courtPressure(s: Game, w: Conflict) {
   return { reserves, limit, capitulate: capturedRuler(w) && reserves <= limit };
 }
 
-// Scenario assignments use the existing officer roster. Never duplicate a
-// general already serving at court, or held from an earlier conflict.
-const cadres = [
-  "韩通 李重进",
-  "杨业 郭无为",
-  "耶律休哥",
-  "林仁肇 卢绛",
-  "孟昶",
-  "钱俶",
-  "郭进",
-  "曹彬",
-  "潘美",
-  "王全斌",
-  "向拱",
-];
-export function capture(s: Game, w: Conflict, all = false) {
-  for (const name of cadres[w.enemy].split(" ")) {
-    const id = s.officers.findIndex((o) => o.name === name);
-    if (id < 1 || s.officers[id].hired || detained(s, id)) continue;
-    w.generals.push({ id, action: "待处置" });
-    if (!all) break;
-  }
-}
 export function territory(w: Conflict, city: number, gain: boolean) {
   const add = gain ? w.gained : w.lost,
     remove = gain ? w.lost : w.gained;
@@ -218,7 +193,7 @@ export function recordBattle(
     (win ? (b.defense ? Math.floor(survivors / 2) : survivors) : 0);
   if (win) {
     w.wins++;
-    capture(s, w);
+    if (b.rival) capture(s, w, b.rival);
     if (!b.defense) {
       territory(w, b.target, true);
       w.loot += 1500;
@@ -227,6 +202,8 @@ export function recordBattle(
     }
   } else if (result === "败退" || b.defense) {
     w.defeats++;
+    const winner = s.officers.find((o) => o.id === b.rival);
+    if (winner) winner.merit++;
     if (b.defense) territory(w, b.target, false);
   } else if (b.duration) w.retreats++;
 }
@@ -461,7 +438,11 @@ export function validRecords(s: Game) {
       if (g.action === "待处置") {
         if (detainedIds.has(g.id) || s.officers[g.id].hired) return false;
         detainedIds.add(g.id);
-      } else if (!w.result) return false;
+      } else if (!w.result) {
+        if (g.action === "释放" && s.officers[g.id].hired) return false;
+        if (g.action === "收编" && !s.officers[g.id].hired && s.side === 0)
+          return false;
+      }
     }
   }
   return s.wars.every((war, i) => war === active.has(i));

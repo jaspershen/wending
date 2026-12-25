@@ -10,6 +10,7 @@ import {
   fresh,
   valid,
   SAVE_VERSION,
+  assignLegacyRivals,
   type Game,
 } from "./game.ts";
 
@@ -271,6 +272,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  14: (old) => ({ ...old, version: 15 }),
   13: (old) => {
     if (!Array.isArray(old.conflicts)) invalid();
     return {
@@ -387,7 +389,12 @@ export function migrate(input: unknown): Game {
     model.cities,
     model.cities.map((c) => c.id),
   );
-  const officers = alignRoster(data.officers, model.officers, originalOfficers);
+  const legacy = input.version < 15;
+  const officers = alignRoster(
+    data.officers,
+    model.officers,
+    legacy ? originalOfficers : model.officers.map((o) => o.id),
+  );
   const camp = (i: unknown) => (i === -1 ? -1 : cities.index(i));
   function guests(rows: unknown) {
     if (!Array.isArray(rows)) invalid();
@@ -452,6 +459,7 @@ export function migrate(input: unknown): Game {
     if (!record(battle)) invalid();
     return {
       ...battle,
+      ...(legacy ? { rival: "" } : {}),
       ...("banner" in battle ? { banner: banner(battle.banner) } : {}),
       ...("defenseBase" in battle
         ? { defenseBase: cities.index(battle.defenseBase) }
@@ -553,6 +561,10 @@ export function migrate(input: unknown): Game {
     ambush: data.ambush === -1 ? -1 : cities.index(data.ambush),
   };
   if (!valid(result)) invalid();
+  if (legacy) {
+    assignLegacyRivals(result);
+    if (!valid(result)) invalid();
+  }
   return result;
 }
 

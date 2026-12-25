@@ -13,6 +13,7 @@ import {
   settleWar,
   capital,
   payroll,
+  styles,
   type Game,
 } from "./game.ts";
 import {
@@ -144,7 +145,8 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
         待处置 {fmt(left)} 人 · 已收编 {fmt(w.enlisted)} 人 · 已遣散{" "}
         {fmt(w.freed)} 人
       </small>
-      {left > 0 && (
+      {!w.result && <small>俘将现在即可招降。士卒待停战后处置。</small>}
+      {w.result && left > 0 && (
         <>
           <label className="field-action">
             人数
@@ -204,13 +206,26 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
           <div className="row" key={g.id}>
             <div>
               <b>{o.name}</b>
-              <small>统率 {o.skill}</small>
+              <small>
+                {styles[o.style]} · 统率 {o.skill}
+              </small>
             </div>
             {g.action === "待处置" ? (
               <div>
                 <button
                   onClick={() => {
-                    if (confirm("释放" + o.name + "归野？"))
+                    if (
+                      confirm(
+                        "释放" +
+                          o.name +
+                          "？" +
+                          (!w.result
+                            ? "本战不再领兵，停战后可重归故国。"
+                            : s.cities.some((c) => c.owner === w.enemy)
+                              ? "他将返回故国。"
+                              : "他将归野。"),
+                      )
+                    )
                       update((game) =>
                         disposeOfficer(game, index, g.id, false),
                       );
@@ -222,17 +237,17 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                   className="teal"
                   disabled={base < 0}
                   onClick={() =>
-                    update((game) => disposeOfficer(game, index, g.id, true))
+                    update(
+                      (game) => disposeOfficer(game, index, g.id, true),
+                      o.name + "已归降，可任职或出征",
+                    )
                   }
                 >
-                  收编
+                  招降
                 </button>
               </div>
             ) : (
-              <b>
-                已{g.action}
-                {g.action === "收编" ? " · 入伍忠诚 55" : ""}
-              </b>
+              <b>{g.action === "收编" ? "已招降 · 初始忠诚 55" : "已释放"}</b>
             )}
           </div>
         );
@@ -555,7 +570,22 @@ export function Diplomacy({
       (a, b) =>
         b.ended - a.ended || s.conflicts.indexOf(b) - s.conflicts.indexOf(a),
     );
-  const queue = history.filter(pending);
+  const queue = [...s.conflicts.filter((w) => !w.result), ...history].filter(
+    pending,
+  );
+  if (w && !w.result && tab === 2 && notice < 0)
+    return (
+      <section className="relations pact">
+        <Banner s={s} w={w} />
+        <Captives key={index} s={s} w={w} update={update} />
+        <small>
+          降将忠诚为 55，可直接领军或出任军区主副将。释放的将领本战不再上阵。
+        </small>
+        <button className="wide teal" onClick={() => show(-1)}>
+          返回俘虏名册
+        </button>
+      </section>
+    );
   if (w) {
     const Detail = w.result ? Summary : Parley;
     return (
@@ -673,7 +703,7 @@ export function Diplomacy({
             <p>
               {tab === 1
                 ? "尚无结束的战争。"
-                : "暂无待处置的战俘。战事结束后可在这里收编或遣散。"}
+                : "暂无待处置的战俘。战中可招降或释放俘将，战后可处置降卒。"}
             </p>
           )}
           {(tab === 1 ? history : queue).map((w) => {
@@ -691,11 +721,10 @@ export function Diplomacy({
                 <Icon />
                 {factions[w.enemy]} · {caption(w)}
                 <small>
-                  {date(w.ended)}　
+                  {w.result ? date(w.ended) : "战中可招降"}　
                   {pending(w)
                     ? "待处置 " +
-                      fmt(remaining(w)) +
-                      " 卒、" +
+                      (w.result ? fmt(remaining(w)) + " 卒、" : "") +
                       w.generals.filter((g) => g.action === "待处置").length +
                       " 将" +
                       (needsRuling(w) ? "、国主一人" : "")

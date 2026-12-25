@@ -1,3 +1,4 @@
+import { service } from "./command.ts";
 import { people, courtPeople, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { bases, color, district, depot } from "./regions.ts";
@@ -497,7 +498,11 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
         const [role, text] = people[n],
           index = s.officers.findIndex((o) => o.name === n);
         const o = s.officers[index],
-          post = posting(s, index);
+          post = posting(s, index),
+          realm = service(s, index);
+        const duty =
+          (realm >= 0 && realm !== id ? factions[realm] + " · " : "") +
+          (post || "在野");
         return (
           <div className="person-line" key={n}>
             <button
@@ -506,20 +511,20 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
               onClick={() => show(current === n ? "" : n)}
             >
               <b>{n}</b>
-              <span>{role}</span>
+              <span>{duty}</span>
               <ChevronRight size={16} />
             </button>
             {current === n && (
               <div className="person-text">
-                <p>{text}</p>
+                <p>
+                  <b>{role}</b>　{text}
+                </p>
                 {o && (
                   <small>
-                    本局 ·{" "}
-                    {post
-                      ? (o.hired ? factions[s.side] + " · " : "") + post
-                      : "在野"}
+                    本局 · {realm >= 0 ? factions[realm] + " · " : ""}
+                    {post || "在野"}
                     　统率 {o.skill}
-                    {o.hired ? " · 忠诚 " + o.loyal + " · 战功 " + o.merit : ""}
+                    {o.hired ? " · 忠诚 " + o.loyal : ""} · 战功 {o.merit}
                   </small>
                 )}
               </div>

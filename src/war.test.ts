@@ -161,7 +161,7 @@ test("敌国主动投降，余城守军入俘册，俘将收编后才能领军�
       .reduce((a, c) => a + c.guards, 0),
     army = totalArmy(s);
   assert.ok(disposeSoldiers(s, 0, 1, 0));
-  assert.ok(disposeOfficer(s, 0, 23, true));
+  assert.ok(disposeOfficer(s, 0, 1, true));
   assert.ok(detained(s, 23));
   s.glory = 100;
   assert.ok(council(s, "招揽", 23));

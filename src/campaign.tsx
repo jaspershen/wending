@@ -1,3 +1,4 @@
+import { enemyLabel, rivalFor } from "./command.ts";
 import { courtSeat, seatTitle, exits } from "./war.ts";
 import { bases, depot, district } from "./regions.ts";
 import {
@@ -1300,6 +1301,9 @@ export function Deployment({
             : "守军 " + fmt(c.guards) + "　城防 " + c.wall}
         </span>
       </div>
+      {!staging && (
+        <small>预计守将 · {enemyLabel(s, rivalFor(s, c.owner, city))}</small>
+      )}
       {!staging && city === courtSeat(s, c.owner) && (
         <div className="front-card court-news">
           <strong>
@@ -1776,6 +1780,7 @@ function FrontCard({
         </small>
       </div>
       <small className="muster-rating">{formation(battleCounts(s, b))}</small>
+      <small>对阵 · {enemyLabel(s, b.rival)}</small>
       <ArrivalList s={s} b={b} />
       {!!b.pending.length && (
         <div className="muster-list waves">
