@@ -111,6 +111,8 @@ export const PERSONAL = -2;
 export const JOINT = -3;
 export const CENTRAL = -1;
 type Unit = { source: number; count: number; personal: number };
+export type Contingent = { source: number; count: number };
+type Route = { origin: number; arrival: number };
 export type Move = {
   kind: "调防" | "增援" | "转援" | "撤军" | "休整" | "回营";
   origin: number;
@@ -119,12 +121,14 @@ export type Move = {
   arrival: number;
   officers: number[];
   units: Unit[];
+  routes: Route[];
 };
 export type Front = Battle & {
   origin: number;
   departed: number;
   arrival: number;
   units: Unit[];
+  routes: Route[];
   support: number[];
   direct: boolean;
   stance: number;
@@ -133,7 +137,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export function fresh() {
   return {
     version: SAVE_VERSION,
@@ -363,8 +367,7 @@ export function reason(s: Game, id: number) {
     return "已有军队出征，可在军务中增援";
   if (!near(s, id)) return "需先占领相邻城池";
   if (s.truce[c.owner] > s.day) return "停战期内";
-  if (army(s) < 1000 && !held(s).some((c) => c.guards >= 1000))
-    return "各营均不足一千人";
+  if (army(s) + localArmy(s) < 1000) return "各营合计不足一千人";
   if (s.grain < 1200) return "粮草不足";
   return "";
 }
@@ -849,11 +852,89 @@ function split(n: number) {
     Math.floor(n * 0.27),
   ];
 }
+// Each camp is debited exactly once. JOINT is the legacy proportional
+// split of the two capital corps, so never allow it alongside either.
+export function musterPlan(
+  s: Game,
+  target: number,
+  rows: Contingent[],
+  minimum = 1000,
+) {
+  const counts = [0, 0, 0],
+    seen = new Set<number>(),
+    routes: Route[] = [];
+  let error = "";
+  for (const { source, count } of rows) {
+    if (
+      !Number.isSafeInteger(source) ||
+      seen.has(source) ||
+      (source < 0 &&
+        (seen.has(JOINT) ||
+          (source === JOINT && (seen.has(PERSONAL) || seen.has(CENTRAL)))))
+    ) {
+      error = "同一兵源不能重复征调";
+      break;
+    }
+    seen.add(source);
+    const max = strength(s, source);
+    if (!max) {
+      error = "军营不可用";
+      break;
+    }
+    if (!Number.isSafeInteger(count) || count < 1 || count > max) {
+      error = campName(s, source) + "可调 1 至 " + fmt(max) + " 人";
+      break;
+    }
+    const part = musterCounts(s, source, count);
+    part.forEach((n, i) => (counts[i] += n));
+    const origin = station(s, source);
+    routes.push({ origin, arrival: s.day + travel(origin, target) });
+  }
+  const total = sum(counts);
+  if (!error && total < minimum) error = "各营合计至少 " + fmt(minimum) + " 人";
+  return { total, counts, error, routes };
+}
+// Before assembly, routes[i] belongs to units[i]. A single column uses the
+// same origin/arrival fields as older saves. No extra troop ledger is kept.
+function itinerary(routes: Route[]) {
+  const last = routes.reduce((a, b) => (a.arrival >= b.arrival ? a : b));
+  return { ...last, routes: routes.length > 1 ? routes : [] };
+}
+export function campLabel(s: Game, u: Unit) {
+  if (u.source !== CENTRAL) return campName(s, u.source);
+  return u.personal === u.count ? "亲军" : u.personal ? "京师合兵" : "中央禁军";
+}
+export function readyCount(s: Game, b: Front | Move) {
+  return b.routes.length
+    ? sum(b.units.map((u, i) => (b.routes[i].arrival <= s.day ? u.count : 0)))
+    : s.day >= b.arrival
+      ? sum(b.units.map((u) => u.count))
+      : 0;
+}
+function reportArrival(s: Game, b: Front | Move, label: string) {
+  if (!b.routes.length) return;
+  const arrived = b.units.filter((_, i) => b.routes[i].arrival === s.day);
+  if (s.day >= b.arrival) {
+    b.routes = [];
+  } else if (arrived.length) {
+    report(
+      s,
+      label +
+        " · " +
+        arrived.map((u) => campLabel(s, u)).join("、") +
+        "已到，合计 " +
+        fmt(readyCount(s, b)) +
+        " 人待命，" +
+        date(b.arrival) +
+        "会齐。",
+    );
+  }
+}
 export function start(
   s: Game,
   id: number,
   leader: number,
-  count: number,
+  contingent: number | Contingent[],
   mode: number,
   defense = false,
   deputy = -1,
@@ -862,12 +943,15 @@ export function start(
   if (
     s.battle ||
     !s.cities[id] ||
-    !Number.isInteger(count) ||
-    count < 1000 ||
-    count > strength(s, source) ||
-    ![0, 1, 2, 3].includes(mode)
+    ![0, 1, 2, 3].includes(mode) ||
+    (defense && Array.isArray(contingent))
   )
     return "无法发兵";
+  const rows = Array.isArray(contingent)
+    ? contingent
+    : [{ source, count: contingent }];
+  const { total: count, error, routes } = musterPlan(s, id, rows);
+  if (error) return error;
   if (!available(s, leader) || (mode === 3 && leader === 0))
     return "请选择空闲的领军将领";
   if (
@@ -916,15 +1000,13 @@ export function start(
     spent: defense ? 0 : 1200,
   };
   if (!defense) {
-    const origin = station(s, source);
     const front: Front = {
       ...battle,
       mode: mode === 3 ? 2 : mode,
       direct: mode !== 3,
-      origin,
+      ...itinerary(routes),
       departed: s.day,
-      arrival: s.day + travel(origin, id),
-      units: [draw(s, source, count)],
+      units: rows.map((row) => draw(s, row.source, row.count)),
       support: [],
       stance: 0,
     };
@@ -933,12 +1015,12 @@ export function start(
       s,
       describe(s, front) +
         "调" +
-        campName(s, source) +
+        rows.map((row) => campName(s, row.source)).join("、") +
         " " +
         fmt(count) +
         " 人，预计" +
         date(front.arrival) +
-        "抵达。",
+        (rows.length > 1 ? "会齐。" : "抵达。"),
     );
     return "";
   }
@@ -1207,7 +1289,7 @@ function describe(s: Game, b: Front) {
 }
 export function stage(s: Game, b: Front) {
   return b.arrival > s.day
-    ? "行军 · " + (b.arrival - s.day) + " 日"
+    ? (b.routes.length ? "会师" : "行军") + " · " + (b.arrival - s.day) + " 日"
     : !b.phase
       ? "野战"
       : b.wall
@@ -1229,7 +1311,7 @@ function draw(s: Game, source: number, count: number): Unit {
 }
 // Apportion only losses incurred since the last reinforcement. Rounding the
 // cumulative share keeps even a mixed force's last soldier accounted for.
-function remnants(b: Front): Unit[] {
+export function remnants(b: Front): Unit[] {
   const total = sum(b.units.map((u) => u.count)),
     left = sum(b.ours);
   let assigned = 0,
@@ -1265,15 +1347,17 @@ function send(
   target: number,
   units: Unit[],
   officers: number[],
+  routes: Route[] = [
+    { origin, arrival: s.day + travel(origin, station(s, target)) },
+  ],
 ) {
   const m: Move = {
     kind,
-    origin,
+    ...itinerary(routes),
     target,
     units,
     officers,
     departed: s.day,
-    arrival: s.day + travel(origin, station(s, target)),
   };
   s.moves.push(m);
   log(s, moveLabel(s, m) + "，预计" + date(m.arrival) + "抵达。");
@@ -1291,7 +1375,14 @@ export function moveLabel(s: Game, m: Move) {
     " 人" +
     (m.kind === "休整"
       ? "在" + dest + "休整"
-      : "自" + s.cities[m.origin].name + m.kind + "至" + dest)
+      : (m.routes.length
+          ? m.routes.length + " 营合兵"
+          : m.kind === "增援" && m.units.length > 1
+            ? "合兵"
+            : "自" + s.cities[m.origin].name) +
+        m.kind +
+        "至" +
+        dest)
   );
 }
 export function transfer(
@@ -1319,34 +1410,77 @@ export function reinforce(
   s: Game,
   target: number,
   leader: number,
-  source: number,
-  count: number,
+  source: number | Contingent[],
+  count = 0,
 ) {
   if (s.battle || !s.fronts.some((f) => f.target === target)) return "战场已变";
   if (leader <= 0 || !available(s, leader)) return "请选择空闲将领";
-  if (!Number.isSafeInteger(count) || count < 1 || count > strength(s, source))
-    return "可调兵力不足";
+  const rows = Array.isArray(source) ? source : [{ source, count }];
+  const { error, routes } = musterPlan(s, target, rows, 1);
+  if (error) return error;
   if (s.grain < 300) return "增援需粮 300 石";
   s.grain -= 300;
   send(
     s,
     "增援",
-    station(s, source),
+    routes[0].origin,
     target,
-    [draw(s, source, count)],
+    rows.map((r) => draw(s, r.source, r.count)),
     [leader],
+    routes,
   );
   return "";
 }
+function columnPositions(s: Game, b: Front | Move) {
+  if (!b.routes.length) return [position(s, b)];
+  return b.routes.map((r) =>
+    position(s, { ...r, departed: b.departed, target: station(s, b.target) }),
+  );
+}
+export function redirectPlan(s: Game, b: Front, dest: number) {
+  return columnPositions(s, b).map((origin) => ({
+    origin,
+    arrival: s.day + travel(origin, station(s, dest)),
+  }));
+}
 function divert(s: Game, m: Move) {
-  const src = m.units[0].source;
-  const target = s.cities[src]?.owner === s.side ? src : CENTRAL;
-  m.origin = m.kind === "休整" ? m.target : position(s, m);
-  m.kind = "回营";
-  m.target = target;
-  m.departed = s.day;
-  m.arrival = s.day + travel(m.origin, station(s, target));
-  report(s, "军情有变，" + moveLabel(s, m) + "。");
+  // An interrupted mixed relief force returns by original camp. The commander
+  // stays occupied with the last column rather than being assigned multiple times.
+  const positions = m.kind === "休整" ? [m.target] : columnPositions(s, m);
+  const columns = m.units.map((u, i) => {
+    const origin = positions[i] ?? positions[0];
+    const target = s.cities[u.source]?.owner === s.side ? u.source : CENTRAL;
+    return {
+      origin,
+      target,
+      u,
+      arrival: s.day + travel(origin, station(s, target)),
+    };
+  });
+  const last = columns.reduce((a, b) => (a.arrival >= b.arrival ? a : b));
+  const index = s.moves.indexOf(m);
+  s.moves.splice(
+    index,
+    1,
+    ...columns.map(({ origin, target, u, arrival }) => ({
+      kind: "回营" as const,
+      origin,
+      target,
+      units: [u],
+      departed: s.day,
+      arrival,
+      routes: [],
+      officers: u === last.u ? m.officers : [],
+    })),
+  );
+  report(
+    s,
+    "军情有变，" +
+      fmt(moveCount(m)) +
+      " 人折返，预计" +
+      date(last.arrival) +
+      "全部回营。",
+  );
 }
 function detach(s: Game, b: Front) {
   const index = s.fronts.indexOf(b);
@@ -1387,7 +1521,16 @@ export function redirect(s: Game, target: number, dest: number, aid: boolean) {
     return "目的地不可用";
   disengage(s, b);
   detach(s, b);
-  send(s, aid ? "转援" : "撤军", position(s, b), dest, remnants(b), leaders(b));
+  const routes = redirectPlan(s, b, dest);
+  send(
+    s,
+    aid ? "转援" : "撤军",
+    routes[0].origin,
+    dest,
+    remnants(b),
+    leaders(b),
+    routes,
+  );
   report(
     s,
     describe(s, b) +
@@ -1439,6 +1582,12 @@ function moveColumns(s: Game) {
       divert(s, m);
       continue;
     }
+    if (m.routes.length)
+      reportArrival(
+        s,
+        m,
+        "【" + s.cities[station(s, m.target)].name + "】" + m.kind,
+      );
     if (s.day < m.arrival) continue;
     if (isAid(m)) {
       const b = s.fronts.find((f) => f.target === m.target);
@@ -1480,6 +1629,11 @@ function moveColumns(s: Game) {
   }
 }
 function march(s: Game) {
+  const joining = new Set(
+    s.fronts.filter((f) => f.routes.length && f.arrival === s.day),
+  );
+  for (const b of s.fronts)
+    if (b.routes.length) reportArrival(s, b, describe(s, b));
   moveColumns(s);
   for (const b of [...s.fronts]) {
     if (s.ending) break;
@@ -1488,10 +1642,17 @@ function march(s: Game) {
       recall(s, b, "粮道中断");
       continue;
     }
+
     if (s.day < b.arrival) continue;
     if (b.direct) continue;
     if (s.day === b.arrival) {
-      report(s, title + "已抵达，敌军 " + fmt(b.foes) + " 人，次日交战。");
+      report(
+        s,
+        title +
+          (joining.has(b) ? "各营已会齐，敌军 " : "已抵达，敌军 ") +
+          fmt(b.foes) +
+          " 人，次日交战。",
+      );
       continue;
     }
     const phase = b.phase,
@@ -1654,13 +1815,31 @@ export function valid(obj: unknown): obj is Game {
       b.notes.every((x) => typeof x === "string")
     );
   }
+  function routesValid(b: Front | Move) {
+    if (!Array.isArray(b.routes)) return false;
+    if (!b.routes.length) return true;
+    return (
+      b.routes.length >= 2 &&
+      b.routes.length === b.units.length &&
+      b.arrival > s.day &&
+      b.routes.every(
+        (r) =>
+          matches({ origin: 0, arrival: 0 }, r) &&
+          !!s.cities[r.origin] &&
+          r.arrival > b.departed &&
+          r.arrival <= b.arrival,
+      ) &&
+      b.routes.some((r) => r.arrival === b.arrival && r.origin === b.origin)
+    );
+  }
   function validFront(f: Front) {
     if (
       !matches(
         { stance: 0, origin: 0, departed: 0, arrival: 0, direct: false },
         f,
       ) ||
-      !roster(f.units)
+      !roster(f.units) ||
+      !routesValid(f)
     )
       return false;
     const n = sum(f.units.map((u) => u.count));
@@ -1714,6 +1893,7 @@ export function valid(obj: unknown): obj is Game {
         ? active(s).some((f) => f.target === m.target)
         : m.target === CENTRAL || !!s.cities[m.target]) &&
       roster(m.units) &&
+      routesValid(m) &&
       Array.isArray(m.officers) &&
       (m.kind === "调防"
         ? m.officers.length === 0

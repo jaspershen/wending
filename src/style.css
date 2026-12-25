@@ -2687,3 +2687,184 @@ input[type="range"] {
     padding-inline: 5px;
   }
 }
+/* 同一军令可从多营点兵 */
+.muster,
+.camp-draft,
+.camp-list,
+.muster-total,
+.muster-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.muster-head,
+.draft-title,
+.draft-entry,
+.draft-extras,
+.muster-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.muster-head b {
+  color: #70301b;
+  font-size: 16px;
+}
+.muster button:not(.wide) {
+  min-height: 36px;
+  border: 1px solid #aa8851;
+  border-radius: 4px;
+  padding: 5px 9px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.muster .muster-head button {
+  background: #1d5950;
+  color: #fff6d8;
+  border-color: #16453e;
+}
+.camp-list,
+.camp-draft,
+.muster-list {
+  border: 1px solid #bb9c67;
+  background: #fff7df99;
+  border-radius: 5px;
+  padding: 9px;
+}
+.camp-list > div {
+  max-height: min(34vh, 265px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.muster .camp-list button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr auto auto;
+  text-align: left;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid #b4945a66;
+  font-size: 14px;
+  font-weight: 400;
+  padding: 9px 6px;
+  min-height: 42px;
+}
+.muster .camp-list button[aria-pressed="true"] {
+  background: #d7e5d0;
+  color: #153f35;
+}
+.camp-list button span:last-child {
+  color: #735033;
+  min-width: 34px;
+  text-align: right;
+}
+.draft-title b {
+  color: #1b574d;
+  margin-right: auto;
+}
+.draft-title span,
+.draft-entry span,
+.muster-list {
+  font-size: 14px;
+}
+.draft-title select,
+.draft-entry input[type="number"],
+.mobilize .draft-entry input[type="number"] {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #ac8a50;
+  border-radius: 4px;
+  background: #fffaf0;
+  min-height: 37px;
+  padding: 5px;
+  text-align: center;
+}
+.muster .draft-title button {
+  font-size: 21px;
+  color: #8b3119;
+  border: 0;
+  min-width: 32px;
+  padding: 0;
+}
+.draft-title select {
+  text-align: left;
+}
+.muster .draft-extras button {
+  flex: 1;
+  min-height: 29px;
+  font-size: 13px;
+}
+.camp-draft input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.muster-total {
+  background: linear-gradient(120deg, #173f3c, #236158);
+  color: #fffae7;
+  padding: 12px;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1.35;
+  gap: 5px;
+}
+.muster-total b {
+  color: #ffe1a6;
+  font-size: 16px;
+}
+.muster-warning {
+  font-size: 14px;
+  color: #932f18;
+  padding: 7px;
+  background: #8b342410;
+}
+.muster-list {
+  gap: 6px;
+}
+.muster-list strong,
+.muster-list > div span:last-child {
+  color: #1d5e50;
+}
+.muster-list > div b {
+  margin-left: auto;
+  color: #533923;
+}
+.muster-list > div span:nth-child(3) {
+  min-width: 64px;
+  text-align: right;
+}
+@media (max-width: 370px) {
+  .muster button:not(.wide) {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .muster .camp-list button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .muster-head b,
+  .muster-total b {
+    font-size: 14px;
+  }
+  .camp-list,
+  .camp-draft,
+  .muster-list {
+    padding: 6px;
+  }
+  .draft-title span,
+  .draft-entry span,
+  .muster-list {
+    font-size: 12px;
+  }
+}
+
+.muster-rating {
+  text-wrap: balance;
+  line-height: 1.5;
+}

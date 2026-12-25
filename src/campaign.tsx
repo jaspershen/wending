@@ -3,9 +3,14 @@ import { useState } from "react";
 import { Flag, MapPin, Swords, ScrollText, ChevronRight } from "lucide-react";
 import {
   PERSONAL,
-  JOINT,
+  musterPlan,
+  type Contingent,
+  type Move,
+  campLabel,
+  remnants,
+  readyCount,
+  redirectPlan,
   formation,
-  musterCounts,
   battleCounts,
   fieldArmy,
   available,
@@ -20,7 +25,6 @@ import {
   reinforce,
   redirect,
   moveLabel,
-  position,
   date,
   isAid,
   command,
@@ -127,12 +131,7 @@ function muster(s: Game, city: number, min: number) {
       (a, b) =>
         travel(a, city) - travel(b, city) || strength(s, b) - strength(s, a),
     );
-  return [
-    CENTRAL,
-    PERSONAL,
-    ...(s.personal && s.regular ? [JOINT] : []),
-    ...local,
-  ].filter((i) => strength(s, i) >= min);
+  return [CENTRAL, PERSONAL, ...local].filter((i) => strength(s, i) >= min);
 }
 function CampOptions({
   s,
@@ -192,6 +191,7 @@ function Columns({ s, rows }: { s: Game; rows: Game["moves"] }) {
               : "等候主力"}
           </b>
           <span>{moveLabel(s, m)}</span>
+          <ArrivalList s={s} b={m} />
           {m.arrival > s.day && (
             <small>
               {date(m.arrival)}
@@ -336,20 +336,340 @@ function Logistics({ s, update, city }: Props & { city: number }) {
     </>
   );
 }
+function Muster({
+  s,
+  target,
+  aid,
+  submit,
+  disabled = false,
+}: {
+  s: Game;
+  target: number;
+  aid?: Front;
+  submit: (rows: Contingent[]) => void;
+  disabled?: boolean;
+}) {
+  const ids = muster(s, target, 1);
+  const [open, show] = useState(false),
+    [query, search] = useState("");
+  const first = ids.find((i) => strength(s, i) >= (aid ? 1 : 1000)) ?? ids[0];
+  function draft(source: number) {
+    const max = strength(s, source);
+    return {
+      source,
+      value: String(
+        aid
+          ? Math.min(max, 1000)
+          : Math.min(
+              max,
+              Math.max(1000, Math.min(8000, Math.floor(max / 200) * 100)),
+            ),
+      ),
+    };
+  }
+  const [selected, pick] = useState(() => (ids.length ? [draft(first)] : []));
+  const name = s.cities[target].name;
+  const label = aid ? "增援" + name : "出征";
+  const rows = selected.map(({ source, value }) => ({
+    source,
+    count: Number(value),
+  }));
+  const { total, counts, error, routes } = musterPlan(
+    s,
+    target,
+    rows,
+    aid ? 1 : 1000,
+  );
+  const latest = Math.max(s.day, ...routes.map((r) => r.arrival));
+  const active = new Set(rows.map((r) => r.source));
+  const list = ids.filter(
+    (i) =>
+      campName(s, i).includes(query.trim()) ||
+      (i === CENTRAL && "中央禁军".includes(query.trim())),
+  );
+  const toggle = (source: number) =>
+    pick(
+      active.has(source)
+        ? selected.filter((r) => r.source !== source)
+        : [...selected, draft(source)],
+    );
+  const send = (source: number, value: string) =>
+    pick(
+      selected.map((row) => (row.source === source ? { source, value } : row)),
+    );
+  if (!ids.length) return <small>暂无可调兵力</small>;
+  return (
+    <section className="muster">
+      <div className="muster-head">
+        <b>参战兵源 · {rows.length} 营</b>
+        <button
+          aria-expanded={open}
+          onClick={() => {
+            show(!open);
+            search("");
+          }}
+        >
+          {open ? "完成选择" : "＋ 添加兵源"}
+        </button>
+      </div>
+      {open && (
+        <div className="camp-list">
+          <input
+            className="camp-search"
+            type="search"
+            aria-label="查找兵源"
+            placeholder="搜索城名、亲军或禁军"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <div>
+            {list.map((i) => (
+              <button
+                key={i}
+                aria-label={campName(s, i)}
+                aria-pressed={active.has(i)}
+                onClick={() => toggle(i)}
+              >
+                <span>{active.has(i) ? "✓" : "＋"}</span>
+                <b>{campName(s, i)}</b>
+                <span>{fmt(strength(s, i))} 人</span>
+                <span>{travel(station(s, i), target)} 日</span>
+              </button>
+            ))}
+            {!list.length && <small>未找到有可调兵力的军营。</small>}
+          </div>
+          <small>可连续选择多个军营，再点已选项可取消。</small>
+        </div>
+      )}
+      {selected.map(({ source, value }) => {
+        const max = strength(s, source),
+          n = Number(value),
+          ok = Number.isSafeInteger(n) && n >= 1 && n <= max;
+        const days = travel(station(s, source), target);
+        const title = campName(s, source);
+        return (
+          <section className="camp-draft" key={source}>
+            <div className="draft-title">
+              {selected.length === 1 ? (
+                <select
+                  aria-label={label + "兵源"}
+                  value={source}
+                  onChange={(e) => {
+                    const i = +e.target.value;
+                    pick([
+                      {
+                        source: i,
+                        value: String(Math.min(strength(s, i), n || 1000)),
+                      },
+                    ]);
+                  }}
+                >
+                  <CampOptions s={s} ids={ids} city={target} />
+                </select>
+              ) : (
+                <>
+                  <b>{title}</b>
+                  <span>{days} 日抵达</span>
+                </>
+              )}
+              <button
+                aria-label={"移除" + title}
+                onClick={() => toggle(source)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="draft-entry">
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max={max}
+                aria-label={
+                  selected.length === 1
+                    ? aid
+                      ? label + "人数"
+                      : "出兵人数"
+                    : title + "人数"
+                }
+                value={value}
+                onChange={(e) => send(source, e.target.value)}
+              />
+              <span>/ {fmt(max)}</span>
+              <button
+                onClick={() =>
+                  send(source, String(Math.max(1, Math.floor(max / 2))))
+                }
+              >
+                半数
+              </button>
+              <button onClick={() => send(source, String(max))}>全部</button>
+            </div>
+            {!aid && selected.length === 1 && (
+              <>
+                <input
+                  type="range"
+                  aria-label="出兵数"
+                  min="1"
+                  max={max}
+                  value={ok ? n : 1}
+                  onChange={(e) => send(source, e.target.value)}
+                />
+                <div className="draft-extras">
+                  <button
+                    onClick={() =>
+                      send(source, String(Math.max(1, Math.floor(max * 0.3))))
+                    }
+                  >
+                    三成
+                  </button>
+                  <button
+                    onClick={() =>
+                      send(source, String(Math.max(1, Math.floor(max * 0.8))))
+                    }
+                  >
+                    八成
+                  </button>
+                </div>
+              </>
+            )}
+            <small>
+              {ok
+                ? "留守 " +
+                  fmt(max - n) +
+                  " 人 · " +
+                  date(s.day + days).split("年")[1] +
+                  "抵达"
+                : "请输入 1 至 " + fmt(max) + " 之间的整数"}
+            </small>
+          </section>
+        );
+      })}
+      {error ? (
+        <div className="muster-warning">
+          {rows.length ? error : "请点「添加兵源」选择军营"}
+        </div>
+      ) : (
+        <div className="muster-total">
+          <b>
+            合计 {fmt(total)} 人 · {date(latest).split("年")[1]}
+            {rows.length > 1 ? "会齐" : "抵达"}
+          </b>
+          <span className="muster-rating">{formation(counts)}</span>
+          {rows.length > 1 && (
+            <span>
+              各自出发，先到待命，{latest - s.day} 日后在{name}会齐。
+            </span>
+          )}
+          {aid ? (
+            <span>
+              {aid.arrival > latest
+                ? "援军先到，将等候主力。"
+                : "战事提前结束，援军将折返。"}
+            </span>
+          ) : (
+            <span>
+              每刻最多耗粮 {Math.ceil(total / 185)} 石 ·{" "}
+              {s.wars[s.cities[target].owner] ? "交战中" : "发兵即宣战"}
+            </span>
+          )}
+        </div>
+      )}
+      {aid && s.grain < 300 && <small>增援需粮 300 石</small>}
+      <button
+        className={aid ? "wide teal" : "wide red"}
+        disabled={disabled || !!error || s.grain < (aid ? 300 : 1200)}
+        onClick={() => submit(rows)}
+      >
+        {aid ? "增援 · 300 石" : "发兵 · 耗粮 1,200 石"}
+      </button>
+    </section>
+  );
+}
+// Keep separate marches visible until arrival. After assembly, group
+// repeated contributions by camp without changing the casualty ledger.
+function breakdown(s: Game, b: Front | Move) {
+  const units = "ours" in b ? remnants(b) : b.units;
+  if (b.routes.length)
+    return units.map((u, i) => ({
+      name: campLabel(s, u),
+      count: u.count,
+      arrival: b.routes[i].arrival,
+    }));
+  const groups = new Map<string, number>();
+  const add = (name: string, n: number) => {
+    if (n) groups.set(name, (groups.get(name) ?? 0) + n);
+  };
+  for (const u of units) {
+    add("亲军", u.personal);
+    add(
+      u.source === CENTRAL ? "中央禁军" : campName(s, u.source),
+      u.count - u.personal,
+    );
+  }
+  return Array.from(groups, ([name, count]) => ({ name, count, arrival: 0 }));
+}
+function ArrivalList({ s, b }: { s: Game; b: Front | Move }) {
+  const rows = breakdown(s, b);
+  if (rows.length < 2) return null;
+  return (
+    <div className="muster-list">
+      {b.routes.length > 0 && (
+        <strong>
+          已到 {fmt(readyCount(s, b))} / {fmt(sum(rows.map((u) => u.count)))} 人
+        </strong>
+      )}
+      {rows.map(({ name, count, arrival }, i) => (
+        <div key={i}>
+          <span>{name}</span>
+          <b>{fmt(count)} 人</b>
+          {arrival > 0 && (
+            <span>
+              {s.day >= arrival
+                ? "已到待命"
+                : "余 " + (arrival - s.day) + " 日"}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+function NewRoute({
+  s,
+  b,
+  dest,
+  rest,
+}: {
+  s: Game;
+  b: Front;
+  dest: number;
+  rest: boolean;
+}) {
+  const routes = redirectPlan(s, b, dest);
+  if (routes.length === 1)
+    return (
+      <Route s={s} from={routes[0].origin} to={station(s, dest)} rest={rest} />
+    );
+  const arrival = Math.max(...routes.map((r) => r.arrival));
+  return (
+    <div className="itinerary">
+      <strong>各营就地改道 · {s.cities[station(s, dest)].name}</strong>
+      <small>
+        {date(arrival)}会齐{rest ? " · 休整至" + date(arrival + 3) : ""}
+      </small>
+    </div>
+  );
+}
+
 function Orders({ s, b, update }: Props & { b: Front }) {
   const idle = generals(s, -1),
-    c = s.cities[b.target],
-    ids = muster(s, b.target, 1);
+    c = s.cities[b.target];
   const [tab, show] = useState(0),
     [chosen, appoint] = useState(-1),
-    [source, pick] = useState(CENTRAL),
-    [men, setMen] = useState("1000"),
     [dest, move] = useState(CENTRAL),
     [other, switchTo] = useState(-1);
   const leader = idle.includes(chosen) ? chosen : (idle[0] ?? -1);
-  const from = ids.includes(source) ? source : ids[0];
-  const n = Number(men),
-    max = strength(s, from);
   const fronts = s.fronts.filter((f) => f !== b);
   const next = fronts.some((f) => f.target === other)
     ? other
@@ -397,65 +717,22 @@ function Orders({ s, b, update }: Props & { b: Front }) {
             >
               交接兵权
             </button>
-          ) : !ids.length ? (
-            <small>暂无可调兵力</small>
           ) : (
-            <>
-              <div className="field-action">
-                军营
-                <select
-                  aria-label={"增援" + c.name + "兵源"}
-                  value={from}
-                  onChange={(e) => pick(+e.target.value)}
-                >
-                  <CampOptions s={s} ids={ids} city={b.target} />
-                </select>
-              </div>
-              <div className="field-action">
-                人数
-                <input
-                  aria-label={"增援" + c.name + "人数"}
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  max={max}
-                  value={men}
-                  onChange={(e) => setMen(e.target.value)}
-                />{" "}
-                / {fmt(max)}
-              </div>
-              {n >= 1 && n <= max && (
-                <small>{formation(musterCounts(s, from, n))}</small>
-              )}
-              <Route s={s} from={station(s, from)} to={b.target} />
-              <small>
-                {s.grain < 300
-                  ? "粮草不足。"
-                  : n > max
-                    ? "超过本营兵额。"
-                    : b.arrival > s.day + travel(station(s, from), b.target)
-                      ? "援军先到，将等候主力会师。"
-                      : "战事提前结束，援军将折返。"}
-              </small>
-              <button
-                className="wide teal"
-                disabled={
-                  leader < 0 ||
-                  !Number.isSafeInteger(n) ||
-                  n < 1 ||
-                  n > max ||
-                  s.grain < 300
-                }
-                onClick={() =>
-                  update(
-                    (g) => reinforce(g, b.target, leader, from, n),
-                    "援军已出发",
-                  )
-                }
-              >
-                增援 · 300 石
-              </button>
-            </>
+            <Muster
+              key={
+                s.moves.filter((m) => isAid(m) && m.target === b.target).length
+              }
+              s={s}
+              target={b.target}
+              aid={b}
+              disabled={leader < 0}
+              submit={(rows) =>
+                update(
+                  (g) => reinforce(g, b.target, leader, rows),
+                  "援军已出发",
+                )
+              }
+            />
           )}
         </>
       )}
@@ -482,12 +759,7 @@ function Orders({ s, b, update }: Props & { b: Front }) {
                 )}
               </select>
             </div>
-            <Route
-              s={s}
-              from={position(s, b)}
-              to={station(s, to)}
-              rest={tab === 1}
-            />
+            <NewRoute s={s} b={b} dest={to} rest={tab === 1} />
             <small>
               全军 {fmt(sum(b.ours))} 人脱离{c.name}战场，
               {tab === 1
@@ -524,25 +796,10 @@ function Orders({ s, b, update }: Props & { b: Front }) {
 
 export function Deployment({ s, update, city }: { city: number } & Props) {
   const c = s.cities[city],
-    free = generals(s, -1),
-    ids = muster(s, city, 1000);
-  const [source, pick] = useState(ids[0]);
-  const max = strength(s, source);
+    free = generals(s, -1);
   const [mode, order] = useState(free.length ? 3 : 0);
   const [leader, appoint] = useState(free[0] ?? (available(s, 0) ? 0 : -1));
   const [deputy, assist] = useState(-1);
-  const [count, send] = useState(
-    String(
-      free.length
-        ? Math.min(
-            max,
-            Math.max(1000, Math.min(8000, Math.floor(max / 200) * 100)),
-          )
-        : Math.min(max, 8000),
-    ),
-  );
-  const n = Number(count),
-    ok = Number.isSafeInteger(n) && n >= 1000 && n <= max;
   const officer = s.officers[leader];
   if (!officer) return <p>所有将领都在执行军令，请等候回营。</p>;
   function changeMode(i: number) {
@@ -585,22 +842,6 @@ export function Deployment({ s, update, city }: { city: number } & Props) {
           ][mode]
         }
       </small>
-      <div className="field-action">
-        兵源
-        <select
-          aria-label="出征兵源"
-          value={source}
-          onChange={(e) => {
-            const i = +e.target.value;
-            pick(i);
-            send(String(Math.min(strength(s, i), Number(count) || 1000)));
-          }}
-        >
-          <CampOptions s={s} ids={ids} city={city} />
-        </select>
-      </div>
-      {ok && <small>{formation(musterCounts(s, source, n))}</small>}
-      <Route s={s} from={station(s, source)} to={city} />
       <div className="row">
         <label htmlFor="leader">主将</label>
         <select
@@ -639,70 +880,17 @@ export function Deployment({ s, update, city }: { city: number } & Props) {
         }
         。副将提高战力，出征中不可重复派遣。
       </small>
-      <div className="row">
-        <label htmlFor="troops">出兵人数</label>
-        <input
-          id="troops"
-          type="number"
-          inputMode="numeric"
-          min={1000}
-          max={max}
-          value={count}
-          onChange={(e) => send(e.target.value)}
-        />
-        <b>/ {fmt(max)}</b>
-      </div>
-      <input
-        type="range"
-        aria-label="出兵数"
-        min="1000"
-        max={max}
-        value={ok ? n : 1000}
-        onChange={(e) => send(e.target.value)}
-      />
-      <div className="tabs quotas">
-        {[
-          ["三成", 0.3],
-          ["半数", 0.5],
-          ["八成", 0.8],
-          ["全部", 1],
-        ].map(([k, r]) => (
-          <button
-            key={k}
-            onClick={() =>
-              send(String(Math.max(1000, Math.floor(max * Number(r)))))
-            }
-          >
-            {k}
-          </button>
-        ))}
-      </div>
-      <p>
-        {ok
-          ? "留守 " +
-            fmt(max - n) +
-            " 人 · 每刻最多耗粮 " +
-            Math.ceil(n / 185) +
-            " 石"
-          : "请填写 1,000 至 " + fmt(max) + " 之间的整数"}
-        <br />
-        {s.wars[c.owner]
-          ? "正与" + factions[c.owner] + "交战"
-          : "发兵即向" + factions[c.owner] + "宣战"}
-      </p>
-      <button
-        disabled={!ok}
-        className="wide red"
-        onClick={() => {
+      <Muster
+        s={s}
+        target={city}
+        submit={(rows) =>
           update(
-            (g) => start(g, city, leader, n, mode, false, deputy, source),
+            (g) => start(g, city, leader, rows, mode, false, deputy),
             officer.name + "已领兵，推进时间接收军报",
             true,
-          );
-        }}
-      >
-        发兵 · 耗粮 1,200 石
-      </button>
+          )
+        }
+      />
     </section>
   );
 }
@@ -712,7 +900,8 @@ function FrontCard({
   update,
   locate,
 }: Pick<Navigate, "s" | "update" | "locate"> & { b: Front }) {
-  const c = s.cities[b.target];
+  const c = s.cities[b.target],
+    groups = breakdown(s, b).length;
   return (
     <section className="front-card">
       <div className="front-title">
@@ -725,13 +914,16 @@ function FrontCard({
       <div className="front-name">
         {names(s, b)}
         <small>
-          {s.cities[b.origin].name}出发
+          {groups > 1 ? groups + " 营合兵" : s.cities[b.origin].name + "出发"}
           {b.arrival > s.day
-            ? " · " + date(b.arrival).split("年")[1] + "抵达"
+            ? " · " +
+              date(b.arrival).split("年")[1] +
+              (b.routes.length ? "会齐" : "抵达")
             : ""}
         </small>
       </div>
-      <small>{formation(battleCounts(s, b))}</small>
+      <small className="muster-rating">{formation(battleCounts(s, b))}</small>
+      <ArrivalList s={s} b={b} />
       {!!b.support.length && (
         <small>
           援将 · {b.support.map((i) => s.officers[i].name).join("、")}

@@ -213,7 +213,14 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
     ),
   );
   const s = migrate(raw);
-  assert.deepEqual(s, { ...raw, version: 6, arrears: 0 });
+  const upgraded = (f: object) => ({ ...f, routes: [] });
+  assert.deepEqual(s, {
+    ...raw,
+    version: 7,
+    arrears: 0,
+    fronts: raw.fronts.map(upgraded),
+    moves: raw.moves.map(upgraded),
+  });
   assert.deepEqual(
     rolls(s).map((t) => t.total),
     [2200, 30000, 238400],
