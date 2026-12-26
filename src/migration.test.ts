@@ -31,7 +31,7 @@ test("每个已发布的存档格式都保留可重读的样本", () => {
     assert.ok(versions.has(v), "缺少存档样本 v" + v);
 });
 for (const name of ["siege", "event", "campaign"]) {
-  test("V0.1 全字段保留 · " + name, () => {
+  test("V0.1 除称帝后清零猜忌外保留旧字段 · " + name, () => {
     const raw = JSON.parse(fixture("v1-" + name));
     const copy = structuredClone(raw);
     const s = migrate(raw);
@@ -87,7 +87,12 @@ for (const name of ["siege", "event", "campaign"]) {
         cities: s.cities.slice(0, 15).map(withoutId),
         officers: s.officers.slice(0, raw.officers.length).map(withoutId),
       },
-      { ...raw, points: raw.points + 96, raidOwner: undefined },
+      {
+        ...raw,
+        fear: raw.side ? 0 : raw.fear,
+        points: raw.points + 96,
+        raidOwner: undefined,
+      },
     );
     if (name === "siege") {
       assert.equal(s.officers[s.battle!.leader].name, "石守信");

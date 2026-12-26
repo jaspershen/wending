@@ -3,6 +3,16 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   advance,
+  assemble,
+  choose,
+  plan,
+  revoltPlan,
+  check,
+  CENTRAL,
+  PERSONAL,
+  closeBattle,
+  fieldCounts,
+  reason,
   available,
   council,
   declareWar,
@@ -233,4 +243,150 @@ test("曾收编的敌将主动投敌后，可在同一场战争中再次处置",
   finish(s, "大捷", s.fronts[0]);
   assert.equal(disposeOfficer(s, 0, 23, true, accept), "");
   assert.deepEqual(migrate(s), s);
+});
+
+function monarch(path = 1) {
+  const s = setup();
+  s.day = 180;
+  s.glory = s.trust = 95;
+  s.fear = 97;
+  s.nextRaid = 999;
+  s.event = "陈桥驿变";
+  assert.equal(choose(s, path), "");
+  s.glory = 55;
+  assert.equal(s.fear, 0);
+  return s;
+}
+
+test("建宋和自立后只因失去最后一城落败，募兵、败退、大捷均不积猜忌", () => {
+  for (const route of [1, 2]) {
+    const s = monarch(route);
+    const target = s.cities.findIndex((_, i) => !reason(s, i));
+    assert.equal(start(s, target, 1, 9000, 3), "");
+    finish(s, "大捷", s.fronts[0]);
+    assert.equal(s.glory, 63);
+    assert.ok(s.reports.some((r) => r.includes("声望 +8")));
+    assert.equal(s.fear, 0);
+    assert.equal(
+      plan(s, { kind: 3, tier: 2, scope: "全国", limit: 3 }).fear,
+      0,
+    );
+    assert.ok(council(s, "上表"));
+    const next = s.cities.findIndex((_, i) => !reason(s, i));
+    assert.equal(start(s, next, 3, 9000, 3), "");
+    finish(s, "败退", s.fronts[0], () => 0.99);
+    assert.equal(s.glory, 59);
+    assert.equal(s.fear, 0);
+    assert.deepEqual(migrate(s), s);
+    s.fear = 100;
+    check(s);
+    assert.equal(s.ending, "");
+    for (const c of s.cities) c.owner = 1;
+    check(s);
+    assert.equal(s.ending, "山河破碎");
+  }
+  const z = setup();
+  z.fear = 93;
+  assert.equal(start(z, 4, 1, 9000, 3), "");
+  finish(z, "大捷", z.fronts[0]);
+  assert.equal(z.ending, "奉诏解甲");
+});
+
+test("不满先预警，可及时赏赐。副将独自起兵，三成地方军随行，攻回叛城可俘将", () => {
+  const s = monarch();
+  s.glory = 98;
+  const z = district(1, s);
+  z.chief = 1;
+  z.deputy = 2;
+  s.officers[1].loyal = s.officers[2].loyal = 26;
+  const troops = totalArmy(s),
+    force = Math.floor(s.cities[1].guards * 0.3);
+  through(s, 190);
+  assert.equal(s.officers[2].honors.warned, 190);
+  assert.equal(revoltPlan(s, 2)?.force, force);
+  assert.equal(council(s, "赏赐", 1), "");
+  through(s, 200);
+  assert.equal(s.ending, "");
+  assert.equal(z.chief, 1);
+  assert.equal(z.deputy, -1);
+  assert.equal(s.cities[1].owner, rebelRealm(2));
+  assert.equal(totalArmy(s) + force, troops);
+  assert.equal(start(s, 1, 3, 11000, 3), "");
+  finish(s, "大捷", s.fronts[0]);
+  assert.equal(s.cities[1].owner, s.side);
+  assert.ok(detained(s, 2));
+  assert.equal(s.glory, 100);
+  assert.ok(s.reports.some((m) => m.includes("声望 +2")));
+  assert.ok(s.reports.some((m) => m.includes("叛乱已平")));
+  assert.deepEqual(migrate(s), s);
+});
+
+test("军团驻定后主将可据城反叛，多批同源兵按比例划分，保留番号、副将和亲禁军", () => {
+  const s = monarch();
+  assert.equal(
+    assemble(s, 1, 2, 1, { name: "振武军", deputies: [2], generals: [3] }, [
+      { source: 1, count: 3800 },
+      { source: 0, count: 2200 },
+      { source: CENTRAL, count: 4000 },
+      { source: PERSONAL, count: 2000 },
+    ]),
+    "",
+  );
+  const a = s.legions[0];
+  s.officers[1].loyal = 20;
+  assert.equal(revoltPlan(s, 1), undefined);
+  through(s, 190);
+  const u = a.units[0];
+  u.count -= 1500;
+  a.units.push({ ...u, count: 1500 });
+  const total = totalArmy(s);
+  assert.equal(revoltPlan(s, 1)?.force, 3600);
+  through(s, 200);
+  assert.equal(totalArmy(s) + 3600, total);
+  assert.equal(s.cities[2].guards, 3600);
+  assert.equal(s.cities[2].owner, rebelRealm(1));
+  assert.equal(a.leader, 2);
+  assert.equal(a.banner.name, "振武军");
+  assert.ok(a.review);
+  assert.deepEqual(fieldCounts(a), [2000, 4000, 2400]);
+  assert.equal(s.ending, "");
+  assert.ok(valid(s));
+});
+
+test("旧版众叛亲离可原日接续，保留已结算的战果与待处理的同日援军，不复活失国档", () => {
+  const old = monarch();
+  old.day = 921;
+  old.fear = 100;
+  old.ending = "众叛亲离";
+  old.version = 26;
+  const recovered = migrate(old);
+  assert.equal(recovered.ending, "");
+  assert.equal(recovered.day, 921);
+  assert.equal(recovered.fear, 0);
+  assert.equal(old.ending, "众叛亲离");
+  assert.deepEqual(recovered.cities, old.cities);
+  assert.deepEqual(migrate(recovered), recovered);
+  const s = monarch();
+  s.nextRaid = 193;
+  through(s, 193);
+  assert.equal(choose(s, 0), "");
+  assert.equal(choose(s, 2), "");
+  assert.equal(s.fear, 0);
+  const legacy = structuredClone(s);
+  legacy.defenses = [legacy.battle! as Game["defenses"][number]];
+  legacy.battle = null;
+  legacy.ending = "众叛亲离";
+  legacy.fear = 100;
+  legacy.version = 26;
+  const g = migrate(legacy);
+  assert.deepEqual(g.battle, s.battle);
+  assert.equal(g.defenses.length, 0);
+  assert.equal(g.ending, "");
+  assert.equal(totalArmy(g), totalArmy(s));
+  finish(g, "大捷");
+  closeBattle(g);
+  assert.ok(valid(g));
+  for (const c of old.cities) c.owner = 1;
+  old.ending = "山河破碎";
+  assert.equal(migrate(old).ending, "山河破碎");
 });

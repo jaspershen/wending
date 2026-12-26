@@ -15,6 +15,7 @@ import {
   valid,
   SAVE_VERSION,
   assignLegacyRivals,
+  resumeCourt,
   type Game,
 } from "./game.ts";
 
@@ -276,6 +277,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  26: (old) => ({ ...old, version: 27 }),
   25: (old) => ({ ...old, version: 26, invasions: [], defenses: [] }),
   24: (old) => ({ ...old, version: 25, difficulty: 1 }),
   23: (old) => {
@@ -719,6 +721,10 @@ export function migrate(input: unknown): Game {
     ambush: data.ambush === -1 ? -1 : cities.index(data.ambush),
   };
   if (!valid(result)) invalid();
+  if (input.version < 27 && result.side) {
+    resumeCourt(result);
+    if (!valid(result)) invalid();
+  }
   if (legacy) {
     assignLegacyRivals(result);
     if (!valid(result)) invalid();

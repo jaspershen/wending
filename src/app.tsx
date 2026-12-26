@@ -16,14 +16,20 @@ import { people, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { Diplomacy } from "./diplomacy.tsx";
 import { pending } from "./war.ts";
-import { unemployed, enemyLabel, rivalFor } from "./command.ts";
+import { unemployed, enemyLabel, rivalFor, rebelBase } from "./command.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
-import { nextRank, ladders, review, type Promotion } from "./loyalty.ts";
+import {
+  danger,
+  nextRank,
+  ladders,
+  review,
+  type Promotion,
+} from "./loyalty.ts";
 import {
   ORDERS_PER_TEN_DAYS,
   organize,
-  rebellionSeat,
+  revoltPlan,
   available,
   imperialCommand,
 } from "./game.ts";
@@ -146,7 +152,10 @@ const image = (name: string) => (
   <img draggable={false} src={assets[name]} alt="" />
 );
 declare const assets: Record<string, string>;
-const court = (s: Game) => (s.side ? "部下猜忌" : "朝廷猜忌");
+const lossRule = (s: Game) =>
+  s.side
+    ? "失去最后一城才会落败。将领起兵后可在朝堂派兵平叛。"
+    : "失去最后一城即落败。在后周为臣时，朝廷猜忌满百会被解甲。";
 const motto = (s: Game) =>
   s.extended
     ? "一统 · " + held(s).length + "/" + s.cities.length
@@ -271,10 +280,10 @@ function Honors({
   const o = s.officers[i],
     h = o.honors,
     r = review(o, s.day);
-  const base = rebellionSeat(s, i);
+  const plan = revoltPlan(s, i);
   const kinds = ["封官", "加爵"] as const;
   const cap = kinds.every((k) => !nextRank(o, k).rank);
-  const field = !available(s, i) && !assigned(s, i);
+  const field = !plan && !available(s, i) && !assigned(s, i);
   return (
     <div className="honors">
       <div className="honor-line">
@@ -290,9 +299,18 @@ function Honors({
       )}
       {r.risk > 0 && (
         <small className="grievance">
-          {base >= 0 ? "可能据" + s.cities[base].name + "自立" : "可能投敌"} ·{" "}
+          {plan
+            ? "或率 " +
+              fmt(plan.force) +
+              " 人据" +
+              s.cities[plan.base].name +
+              "起兵"
+            : field
+              ? "随军暂缓"
+              : "可能投敌"}{" "}
+          ·{" "}
           {field
-            ? "随军中，归队后再判"
+            ? "驻定或归队后再判"
             : h.warned < 0
               ? "下旬先预警"
               : "下旬起有风险"}
@@ -795,9 +813,23 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       s.cities[i].owner
     ] ?? "军";
   const targetFront = s.fronts.find((f) => f.target === city);
-  const atRisk = s.fear >= 75;
+  const atRisk = !s.side && s.fear >= 75;
+  const rebels = s.cities.flatMap((c, id) =>
+    c.owner >= rebelBase ? [id] : [],
+  );
+  const insurgents = rebels.filter((id) => s.wars[s.cities[id].owner]);
+  const uneasy = s.officers
+    .flatMap((o, i) =>
+      i && o.hired && !captor(s, i) && o.loyal <= danger ? [i] : [],
+    )
+    .sort((a, b) => s.officers[a].loyal - s.officers[b].loyal);
+  const alert = insurgents.length
+    ? "平叛 · " + insurgents.length + " 城"
+    : uneasy.length
+      ? "将心不稳 · " + uneasy.length + " 人"
+      : "";
   const assault = incoming(s);
-  const defeat = ["奉诏解甲", "众叛亲离", "山河破碎"].includes(s.ending);
+  const defeat = ["奉诏解甲", "山河破碎"].includes(s.ending);
   return (
     <main>
       <header>
@@ -1002,6 +1034,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
         {atRisk ? (
           <button className="objective risk-alert" onClick={() => open("朝堂")}>
             猜忌 {s.fear}/100 · 朝堂
+          </button>
+        ) : alert ? (
+          <button className="objective risk-alert" onClick={() => open("朝堂")}>
+            <Swords size={15} />
+            {alert}
+            <ChevronRight size={15} />
           </button>
         ) : defense ? (
           <button className="objective" onClick={() => military(4)}>
@@ -1368,10 +1406,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         " 城，自立需领有 " +
                         goal(8) +
                         " 城。"}
-                    没有年限。猜忌达到 100 或城池尽失即落败。
+                    没有年限。{lossRule(s)}
                   </p>
                   <Meter n={power(s)} label="军权" />
-                  <Meter n={s.fear} label={court(s)} red />
+                  {s.side ? (
+                    <Meter n={s.glory} label="声望" />
+                  ) : (
+                    <Meter n={s.fear} label="朝廷猜忌" red />
+                  )}
                   <div className="row">
                     掌控城池{" "}
                     <b>
@@ -1429,7 +1471,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     忠诚降至 30
-                    或更低会有军报，下一旬起可能投敌。外地军区主将驻地有至少两千城防军时，可能带六成城防军据城自立。亲军、禁军和余部撤往友军驻地。随军将领归队后才判定，被俘将领由敌方劝降。
+                    或更低会有军报，预警一旬后才可能起兵或投敌。外地军区主将可率六成城防军据城起兵。建宋或自立后，军区副将也可带走三成，外地驻定的军团主将可带走本军团六成城防军。起兵需统领至少两千城防军。亲军、禁军与余部撤回。行军、交战时暂缓判定。
+                  </p>
+                  <p>
+                    建宋或自立后只计声望，不再受朝廷猜忌影响。点舆图「平叛」或进入「朝堂」，选叛城派兵。收复叛军全部城池后，可在「外交
+                    → 俘虏」处置叛将。
                   </p>
                   <h3>营救被俘将领</h3>
                   <p>
@@ -1498,8 +1544,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     ⑤ 推进时间会在要事发生时暂停。第 181
                     日陈桥抉择后，忠周或建宋领有 {goal(0)} 城、自立领有{" "}
-                    {goal(8)}{" "}
-                    城获胜。猜忌满百或失去全部城池则败。可在「朝堂」缓和猜忌。
+                    {goal(8)} 城获胜。{lossRule(s)}
                   </p>
                   <button className="wide teal" onClick={() => military(1)}>
                     点兵出征
@@ -1722,29 +1767,111 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <Position s={s} city={city} update={update} />
                   <div className="row">
                     亲军 {fmt(rolls(s)[0].total)}　禁军 {fmt(rolls(s)[1].total)}
-                    　全军出动 {fmt(fieldArmy(s))}
+                    {"　"}
+                    全军出动 {fmt(fieldArmy(s))}
                   </div>
                   <Meter label="声望" n={s.glory} />
                   <Meter label="军心" n={s.trust} />
                   <Meter label="军权" n={power(s)} />
-                  <Meter label={court(s)} n={s.fear} red />
+                  {!s.side && <Meter label="朝廷猜忌" n={s.fear} red />}
+                  {rebels.length > 0 && (
+                    <section className="enemy-orders">
+                      <div className="attack-title">
+                        <b>平叛军务</b>
+                        <span>叛军占据 {rebels.length} 城</span>
+                      </div>
+                      {rebels.map((id) => {
+                        const town = s.cities[id];
+                        const front = s.fronts.some((f) => f.target === id);
+                        const truce = s.truce[town.owner] - s.day;
+                        return (
+                          <div className="enemy-corps" key={id}>
+                            <div>
+                              <b>
+                                {town.name} · {factions[town.owner]}
+                              </b>
+                              <strong>守军 {fmt(town.guards)}</strong>
+                            </div>
+                            <div>
+                              <button onClick={() => locate(id)}>定位</button>
+                              {front ? (
+                                <button
+                                  className="teal"
+                                  onClick={() => military(0, id)}
+                                >
+                                  调度援军
+                                </button>
+                              ) : truce > 0 ? (
+                                <small>停战余 {truce} 日</small>
+                              ) : !near(s, id) ? (
+                                <small>需先占领相邻城池</small>
+                              ) : (
+                                <button
+                                  className="red"
+                                  onClick={() => deploy(id)}
+                                >
+                                  出兵平叛 · {town.name}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <small>
+                        攻下叛军最后一城后，可到「外交 → 俘虏」处置叛将。
+                      </small>
+                    </section>
+                  )}
+                  {uneasy.length > 0 && (
+                    <section className="enemy-orders">
+                      <div className="attack-title">
+                        <b>将心不稳</b>
+                        <span>忠诚 ≤ {danger}</span>
+                      </div>
+                      {uneasy.map((i) => (
+                        <div key={i}>
+                          <b>
+                            {s.officers[i].name} · 忠诚 {s.officers[i].loyal}
+                          </b>
+                          <Honors
+                            s={s}
+                            i={i}
+                            grant={(kind) =>
+                              update(
+                                (g) => council(g, kind, i),
+                                s.officers[i].name + kind + "成功",
+                              )
+                            }
+                          />
+                        </div>
+                      ))}
+                    </section>
+                  )}
                   <p>
-                    军心、声望、亲军和忠诚至少 75 的将领决定军权。猜忌升至 100
-                    将失去权力。{!s.path ? "陈桥接受拥立需军权 68。" : ""}
+                    军心、声望、亲军和忠诚至少 75 的将领决定军权。
+                    {!s.path ? "陈桥接受拥立需军权 68。" : ""}
                   </p>
-                  <p className={atRisk ? "caution" : ""}>
-                    每月初猜忌 −2。每次大捷 +{s.side === 0 ? 7 : 2}，败退
-                    +9，弃城 +12。目前再增加 {100 - s.fear} 即落败。
-                  </p>
-                  <button
-                    className="wide teal"
-                    onClick={() =>
-                      update((g) => council(g, "上表"), "猜忌消退")
-                    }
-                  >
-                    {s.side ? "抚慰诸将" : "上表述职"} · 猜忌 −14（1,200 贯，1
-                    政令）
-                  </button>
+                  {s.side ? (
+                    <p>
+                      大捷声望 +8，最高 100。忠诚降至 30
+                      或更低的将领，预警一旬后可能起兵或投敌。可封官、加爵或赏赐安抚。
+                    </p>
+                  ) : (
+                    <>
+                      <p className={atRisk ? "caution" : ""}>
+                        为臣时每月初朝廷猜忌 −2。大捷声望 +8、猜忌 +7，败退猜忌
+                        +9，弃城 +12。猜忌满百将奉诏解甲。
+                      </p>
+                      <button
+                        className="wide teal"
+                        onClick={() =>
+                          update((g) => council(g, "上表"), "猜忌消退")
+                        }
+                      >
+                        上表述职 · 猜忌 −14（1,200 贯，1 政令）
+                      </button>
+                    </>
+                  )}
                 </>
               )}
               {(scene === "外交" ||
@@ -1761,7 +1888,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.26　{cache}</p>
+                  <p>陈桥风云　V0.27　{cache}</p>
                   <section className="challenge">
                     <div className="row">
                       <b>战争难度</b>
@@ -1872,7 +1999,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === s.event && s.event && (
                 <>
                   <h4>
-                    {date(s.day)}　军权 {power(s)}　猜忌 {s.fear}
+                    {date(s.day)}　军权 {power(s)}　
+                    {s.side ? "声望 " + s.glory : "猜忌 " + s.fear}
                   </h4>
                   {assault && s.event === "边关急报" && (
                     <EnemyOrders
@@ -1948,7 +2076,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       }}
                     >
                       {v.split("｜")[0]}
-                      <small>{v.split("｜")[1]}</small>
+                      <small>
+                        {s.side && s.event === "边关急报" && i === 2
+                          ? "失去该城，守军撤往友军驻地"
+                          : v.split("｜")[1]}
+                      </small>
                     </button>
                   ))}
                 </>
@@ -1963,8 +2095,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     {s.ending === "山河破碎"
                       ? "最后一城失陷，已无立足之地。"
-                      : s.fear >= 100
-                        ? court(s) +
+                      : s.ending === "奉诏解甲"
+                        ? "朝廷猜忌" +
                           "达到 100，昔日权柄尽失。朝堂中可用一道政令和 1,200 贯降低 14 点猜忌。"
                         : !our.length
                           ? "最后一城失陷。"
@@ -2072,13 +2204,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       </p>
                       <div className="row">
                         参战 {fmt(b.start)}　折损 {fmt(b.start - sum(b.ours))}
-                        　余部 {fmt(sum(b.ours))}
+                        {"　"}
+                        余部 {fmt(sum(b.ours))}
                       </div>
                       <div className="row">
                         敌军参战 {fmt(b.foes)}　耗粮 {fmt(b.spent)} 石
                       </div>
                       <p>
-                        军心 {s.trust}　声望 {s.glory}　猜忌 {s.fear}
+                        军心 {s.trust}　声望 {s.glory}
+                        {!s.side && "　猜忌 " + s.fear}
                       </p>
                       <button
                         className="wide red"

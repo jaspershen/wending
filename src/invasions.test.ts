@@ -215,7 +215,7 @@ test("存档拒绝重复将领、重复目标、伪造兵数和错配在途军�
     assert.throws(() => decode(JSON.stringify(g)));
   }
 });
-test("从959年推进至963年，时间不会触发失败，猜忌满百与失去领土才会落败", () => {
+test("从959年推进至963年，时间不会触发失败，称帝后猜忌清零，失去领土仍会落败", () => {
   let s = newCampaign(1);
   s.money = 300000;
   s.grain = 2000000;
@@ -233,7 +233,8 @@ test("从959年推进至963年，时间不会触发失败，猜忌满百与失�
   assert.equal(s.side, 7);
   s.fear = 100;
   check(s);
-  assert.equal(s.ending, "众叛亲离");
+  assert.equal(s.ending, "");
+  assert.equal(s.fear, 0);
   reload(s);
   const z = newCampaign();
   z.fear = 100;

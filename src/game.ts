@@ -273,7 +273,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -1744,7 +1744,7 @@ export function reason(s: Game, id: number) {
 }
 export function check(s: Game) {
   s.trust = clamp(s.trust);
-  s.fear = clamp(s.fear);
+  s.fear = s.side === 0 ? clamp(s.fear) : 0;
   s.glory = clamp(s.glory);
   s.drill = clamp(s.drill, 20);
   // If a post falls, return its survivors to the current capital. Also
@@ -1814,7 +1814,7 @@ export function check(s: Game) {
     report(s, factions[r.owner] + corpsName(s, r) + "进军路线中断，撤回余部。");
   }
   if (!held(s).length) s.ending = "山河破碎";
-  else if (s.fear >= 100) s.ending = s.side === 0 ? "奉诏解甲" : "众叛亲离";
+  else if (s.side === 0 && s.fear >= 100) s.ending = "奉诏解甲";
   else if (s.extended && held(s).length === s.cities.length)
     s.ending = "天下一统";
   else if (!s.extended && s.path && held(s).length >= goal(s.side))
@@ -1873,25 +1873,55 @@ function noticeMerit(s: Game, i: number) {
       "起，久候不封将降低忠诚。",
   );
 }
-export function rebellionSeat(s: Game, i: number) {
-  const zone = assigned(s, i);
-  if (!zone || zone.chief !== i) return -1;
-  const base = depot(s, zone.hub);
-  if (base < 0 || base === capital(s) || s.cities[base].guards < 2000)
-    return -1;
-  return base;
+// The preview and the actual revolt draw from the same command. Imperial
+// troops never join it. Marching or fighting units cannot change sides.
+export function revoltPlan(s: Game, i: number) {
+  if (i <= 0 || !s.officers[i]?.hired || captor(s, i)) return;
+  const z = assigned(s, i);
+  const legion = s.side
+    ? s.legions.find(
+        (a) =>
+          a.leader === i && a.ready <= s.day && !a.routes.length && !a.retreat,
+      )
+    : undefined;
+  if (!legion && (!z || (!s.side && z.chief !== i))) return;
+  const base = legion ? legion.city : depot(s, z!.hub);
+  if (base < 0 || s.cities[base].owner !== s.side || base === capital(s))
+    return;
+  const local = legion
+    ? sum(legion.units.map((u) => (u.source >= 0 ? u.count : 0)))
+    : s.cities[base].guards;
+  if (local < 2000) return;
+  const force = Math.floor(local * (z?.deputy === i ? 0.3 : 0.6));
+  return { base, force, legion };
 }
 function depart(s: Game, i: number) {
   const o = s.officers[i],
-    base = rebellionSeat(s, i);
-  if (base >= 0) {
+    plan = revoltPlan(s, i);
+  if (plan) {
+    const { base, force, legion } = plan;
     const enemy = rebelRealm(i),
       city = s.cities[base];
-    const force = Math.floor(city.guards * 0.6);
-    city.guests = share(city.guests, city.guards, city.guards - force);
-    city.guards -= force;
-    loseCity(s, base, force, enemy);
     leaveService(s, i, enemy);
+    if (legion) {
+      const { deputies, ...command } = remainingCommand(s, legion);
+      legion.banner.deputies = deputies;
+      Object.assign(legion, command);
+      // A reinforced corps can have multiple entries from the same depot.
+      const rows = legion.units.map((u, home) => ({
+        home,
+        count: u.source >= 0 ? u.count : 0,
+      }));
+      const portions = share(rows, sum(rows.map((r) => r.count)), force);
+      const amounts = new Map(portions.map((g) => [g.home, g.count]));
+      legion.units = legion.units
+        .map((u, k) => divideUnit(u, amounts.get(k) ?? 0).remain)
+        .filter((u) => u.count);
+    } else {
+      city.guests = share(city.guests, city.guards, city.guards - force);
+      city.guards -= force;
+    }
+    loseCity(s, base, force, enemy);
     s.truce[enemy] = 0;
     declareWar(s, enemy);
     report(
@@ -1901,7 +1931,7 @@ function depart(s: Game, i: number) {
         fmt(force) +
         " 人据" +
         city.name +
-        "自立，已与我军开战。余部转往友军驻地。",
+        "起兵反叛，余部转往友军驻地。请到「朝堂」调兵平叛。",
     );
   } else {
     // Prefer enemies at war, then the more prestigious of the surviving courts.
@@ -1947,20 +1977,28 @@ function reviewLoyalty(s: Game, random: () => number) {
     if (o.loyal > danger) continue;
     if (h.warned < 0) {
       h.warned = s.day;
-      const base = rebellionSeat(s, i);
+      const base = revoltPlan(s, i)?.base ?? -1;
+      const deferred = !available(s, i) && !assigned(s, i);
       report(
         s,
         o.name +
           "忠诚仅 " +
           o.loyal +
           "，" +
-          (base >= 0 ? "可能据" + s.cities[base].name + "自立" : "有投敌之险") +
+          (base >= 0
+            ? "可能据" + s.cities[base].name + "起兵"
+            : deferred
+              ? "随军期间暂缓判定，驻定或归队后可能生变"
+              : "有投敌之险") +
           "。请在下一旬前封赏安抚。",
       );
       continue;
     }
     // Never pull staff out of a live formation or an order in transit.
-    if (s.day - h.warned < 10 || (!available(s, i) && !assigned(s, i)))
+    if (
+      s.day - h.warned < 10 ||
+      (!available(s, i) && !assigned(s, i) && !revoltPlan(s, i))
+    )
       continue;
     if (random() * 100 < review(o, s.day).risk) depart(s, i);
   }
@@ -2052,6 +2090,17 @@ function commitResponse(s: Game, r: Invasion, f?: Front) {
   s.event = "";
   if (!f) check(s);
   if (!s.ending && !openRaid(s)) openDefense(s);
+}
+// V0.26 could end after abandoning one city in the middle of a wave.
+// Resume the unhandled orders without repeating the losses or the battle.
+export function resumeCourt(s: Game) {
+  if (!s.side) return;
+  s.fear = 0;
+  if (s.ending !== "众叛亲离") return;
+  s.ending = held(s).length ? "" : "山河破碎";
+  if (s.ending) return;
+  if (!s.battle && !s.event && !openRaid(s)) openDefense(s);
+  report(s, "旧档已接续。朝廷猜忌不再适用，可在朝堂查看将领忠诚与叛军。");
 }
 function dispatchEnemy(s: Game) {
   const arrival = s.nextRaid;
@@ -2156,7 +2205,7 @@ export function advance(
     )
       dispatchEnemy(s);
     if (s.day % 30 === 0) {
-      s.fear -= 2;
+      if (!s.side) s.fear -= 2;
       log(
         s,
         "月报 · 领有 " +
@@ -2276,7 +2325,7 @@ export function plan(s: Game, order: Order) {
     k === 0 ? sum(ids.map((i) => Math.min(s.cities[i].refugees, 1200))) : 0;
   const recruits =
     k === 3 ? Math.min(room, n * group.levy) : k === 5 ? n * 500 : 0;
-  const fear = k === 3 ? 3 * Math.ceil(n / 5) : 0;
+  const fear = !s.side && k === 3 ? 3 * Math.ceil(n / 5) : 0;
   const drill = k === 3 ? -4 * Math.ceil(n / 5) : k === 4 ? 9 : 0;
   const glory = k === 0 ? 3 * Math.ceil(n / 5) : 0;
   let error = "";
@@ -2415,9 +2464,10 @@ export function council(s: Game, kind: string, i = 0) {
     log(s, "与" + factions[i] + "停战六十日。");
   }
   if (kind === "上表") {
+    if (s.side) return "已自掌军政，请直接封赏将领";
     s.fear -= 14;
     s.glory += 2;
-    log(s, s.side ? "抚慰诸将，猜忌消退。" : "上表述职，朝廷释疑。");
+    log(s, "上表述职，朝廷释疑。");
   }
   if (kind === "封官" || kind === "加爵") {
     if (!rank || !o.hired || i <= 0 || captor(s, i))
@@ -2542,7 +2592,7 @@ export function choose(s: Game, i: number) {
         Object.assign(a, command);
         askOrders(s, a, a.leader < 0 ? "陈桥易帜，主将空缺" : "陈桥易帜");
       }
-      s.fear = 20;
+      s.fear = 0;
     } else {
       s.fear = 0;
       const admitted = s.regional ? 0 : Math.min(2500, guardSlots(s).room);
@@ -2608,7 +2658,7 @@ export function choose(s: Game, i: number) {
         s.ambush,
         r ? strengthOf(r) : raidStrength(s.day, s.difficulty),
       );
-      s.fear += 12;
+      if (!s.side) s.fear += 12;
       log(s, "放弃" + c.name + "，朝野震动。");
     }
     if (r) {
@@ -3200,6 +3250,7 @@ export function finish(
   const c = s.cities[b.target],
     o = s.officers[b.leader],
     win = result === "大捷";
+  const gloryGain = Math.min(8, 100 - s.glory);
   const enemy = b.defense ? attacker(s, b.target) : c.owner;
   const fall =
     enemy !== undefined ? recordBattle(s, enemy, b, result) : undefined;
@@ -3242,9 +3293,15 @@ export function finish(
     // recordBattle has already taken half the surviving attackers prisoner.
     if (b.assault) withdrawEnemy(s, b.assault, Math.ceil(sum(b.enemy) / 2));
     s.wins++;
-    s.glory += 8;
+    s.glory += gloryGain;
+    note(
+      b,
+      gloryGain
+        ? "大捷，声望 +" + gloryGain + "，现为 " + s.glory + "。"
+        : "大捷，声望已满。",
+    );
     s.trust += 5;
-    s.fear += s.side === 0 ? 7 : 2;
+    if (!s.side) s.fear += 7;
     for (const i of [b.leader, b.deputy, ...(front?.support ?? [])]) {
       if (i < 0) continue;
       s.officers[i].merit++;
@@ -3266,7 +3323,7 @@ export function finish(
     }
   } else {
     s.glory -= 4;
-    s.fear += 9;
+    if (!s.side) s.fear += 9;
     s.trust -= 6;
     o.loyal = clamp(o.loyal - 5);
     if (b.defense) {
@@ -3303,6 +3360,7 @@ export function finish(
             : " 人归营")
         : "") +
       (b.rival ? (captive ? "，俘获" : "，对阵") + b.rival : "") +
+      (win ? (!gloryGain ? "，声望已满" : "，声望 +" + gloryGain) : "") +
       (win && !b.defense ? "，缴获 1,500 贯、2,600 石" : "") +
       "，损兵 " +
       fmt(b.start - sum(b.ours)) +
@@ -3634,7 +3692,10 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   }
   report(
     s,
-    factions[w.enemy] + "战事结束 · " + result + "。战后总结已存入外交战史。",
+    (w.enemy >= rebelBase && (result === "攻灭" || result === "受降")
+      ? factions[w.enemy] + "叛乱已平，俘将可在「外交 → 俘虏」处置。"
+      : factions[w.enemy] + "战事结束 · " + result + "。") +
+      "战后总结已存入外交战史。",
   );
 }
 function approach(s: Game, w: Conflict, afterVictory = false) {

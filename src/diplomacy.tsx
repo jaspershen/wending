@@ -9,7 +9,7 @@ import {
   talkChance,
   treatyCost,
 } from "./captivity.ts";
-import { sovereigns } from "./command.ts";
+import { rebelBase, sovereigns } from "./command.ts";
 import { useState } from "react";
 import { Crown, ScrollText, Swords, Flag, Handshake } from "lucide-react";
 import {
@@ -63,9 +63,13 @@ const cashText = (n: number) =>
   n === 0 ? "互不赔款" : (n > 0 ? "获赔 " : "赔付 ") + fmt(Math.abs(n)) + " 贯";
 const caption = (w: Conflict) =>
   w.result === "攻灭"
-    ? "攻灭全境"
+    ? w.enemy >= rebelBase
+      ? "叛乱已平"
+      : "攻灭全境"
     : w.result === "受降"
-      ? "举国投降"
+      ? w.enemy >= rebelBase
+        ? "叛军归降"
+        : "举国投降"
       : w.result === "议和"
         ? "签订和约"
         : w.result === "失国"
@@ -75,7 +79,11 @@ function Banner({ s, w }: { s: Game; w: Conflict }) {
   return (
     <div className="accord-banner">
       <div>
-        <strong>{factions[w.enemy]}之战</strong>
+        <strong>
+          {w.enemy >= rebelBase
+            ? "平叛 · " + sovereigns[w.enemy]
+            : factions[w.enemy] + "之战"}
+        </strong>
         <b>{w.result ? caption(w) : w.envoy ? "遣使" + w.envoy : "交战中"}</b>
       </div>
       <span>
@@ -530,7 +538,9 @@ function Summary({ s, w, update, back }: Detail) {
           {w.result === "受降"
             ? "对方奉表归降，余下州府全部接管，守军列入俘册。"
             : w.result === "攻灭"
-              ? "敌国最后一州已攻克，其政权覆灭。"
+              ? w.enemy >= rebelBase
+                ? "叛军最后一州已收复，可在下方处置俘虏。"
+                : "敌国最后一州已攻克，其政权覆灭。"
               : "我方最后一州失守。"}
         </p>
       )}
