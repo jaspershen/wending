@@ -13,7 +13,18 @@ import {
   imperialCommand,
   type CommandStaff,
 } from "./game.ts";
-import { enemyLabel, rivalFor } from "./command.ts";
+import {
+  goals,
+  type Mandate,
+  autoMuster,
+  commissionMission,
+  setMission,
+  intervene,
+  title as missionTitle,
+  missionLoss,
+} from "./strategy.ts";
+import { council, rations } from "./game.ts";
+import { unemployed, enemyLabel, rivalFor } from "./command.ts";
 import { courtSeat, seatTitle, exits } from "./war.ts";
 import { bases, depot, district } from "./regions.ts";
 import {
@@ -1143,6 +1154,7 @@ function Muster({
   aid,
   variant,
   rally,
+  strategic = false,
   mode,
   submit,
   disabled = false,
@@ -1152,6 +1164,7 @@ function Muster({
   aid?: Front;
   variant?: "relief" | "station" | "front";
   rally?: number;
+  strategic?: boolean;
   mode?: number;
   submit: (rows: Contingent[], timing: Timing) => void;
   disabled?: boolean;
@@ -1191,7 +1204,15 @@ function Muster({
       ),
     };
   }
-  const [selected, pick] = useState(() => (ids.length ? [draft(first)] : []));
+  const [amount, write] = useState("100000");
+  const fill = (n: number) =>
+    autoMuster(s, target, n).map(({ source, count }) => ({
+      source,
+      value: String(count),
+    }));
+  const [selected, pick] = useState(() =>
+    strategic ? fill(100000) : ids.length ? [draft(first)] : [],
+  );
   const name = s.cities[target].name;
   const label = relief
     ? "救援"
@@ -1247,6 +1268,31 @@ function Muster({
   if (!ids.length) return <small>暂无可调兵力</small>;
   return (
     <section className="muster">
+      {strategic && (
+        <>
+          <div className="field-action">
+            计划兵力
+            <input
+              aria-label="计划兵力"
+              inputMode="numeric"
+              value={amount}
+              onChange={(e) => {
+                write(e.target.value);
+                pick([]);
+              }}
+            />
+            <button onClick={() => pick(fill(Number(amount)))}>自动配兵</button>
+          </div>
+          <small>优先禁军，再调附近城防军，最后调亲军。可逐营调整。</small>
+          {!rows.length && (
+            <small className="caution">
+              {fill(Number(amount)).length
+                ? "点击自动配兵确认人数。"
+                : "请填至少一千人，且不超过可用兵力。"}
+            </small>
+          )}
+        </>
+      )}
       <div className="muster-head">
         <b>参战兵源 · {rows.length} 营</b>
         <button
@@ -1472,11 +1518,16 @@ function Muster({
             </span>
           ) : rally !== undefined ? (
             <span>
-              各部在{name}会齐待命，
+              各部在{name}会齐{strategic ? "后自主作战" : "待命"}，
               {s.wars[rally]
                 ? "已与" + factions[rally] + "交战"
                 : "组军即向" + factions[rally] + "宣战"}
-              。集结不耗出击粮。
+              。
+              {strategic
+                ? "预计全国每日耗粮 " +
+                  fmt(Math.ceil(rations(s) + counts[2] / 96)) +
+                  " 石，另计每次出击 1,200 石及交战消耗。"
+                : "集结不耗出击粮。"}
             </span>
           ) : aid ? (
             <span>
@@ -1498,17 +1549,19 @@ function Muster({
         disabled={disabled || !!error || s.grain < expense}
         onClick={() => submit(rows, early ? "先到先战" : "会齐再战")}
       >
-        {relief
-          ? "驰援" + name + " · " + fmt(total) + " 人"
-          : supply
-            ? variant === "front"
-              ? "前线补兵 · 300 石"
-              : "下令调入"
-            : aid
-              ? "增援 · 300 石"
-              : rally !== undefined
-                ? "组建军团 · 赴" + name + "集结"
-                : "组军出击 · 耗粮 1,200 石"}
+        {strategic
+          ? "下达军令 · " + fmt(total) + " 人"
+          : relief
+            ? "驰援" + name + " · " + fmt(total) + " 人"
+            : supply
+              ? variant === "front"
+                ? "前线补兵 · 300 石"
+                : "下令调入"
+              : aid
+                ? "增援 · 300 石"
+                : rally !== undefined
+                  ? "组建军团 · 赴" + name + "集结"
+                  : "组军出击 · 耗粮 1,200 石"}
       </button>
     </section>
   );
@@ -1773,16 +1826,25 @@ export function Deployment({
   update,
   city,
   rally = false,
-}: { city: number; rally?: boolean } & Props) {
+  strategic = false,
+}: { city: number; rally?: boolean; strategic?: boolean } & Props) {
   const c = s.cities[city],
     free = generals(s, -1);
   const [mode, order] = useState(free.length ? 3 : 0);
-  const [leader, appoint] = useState(free[0] ?? (available(s, 0) ? 0 : -1));
+  const candidates = strategic
+    ? s.officers.flatMap((_, i) => (unemployed(s, i) ? [i] : []))
+    : [];
+  const [spec, setSpec] = useState<Mandate>(defaultOrder);
+  const [leader, appoint] = useState(
+    free[0] ?? (strategic ? (candidates[0] ?? -1) : available(s, 0) ? 0 : -1),
+  );
   const [roles, assign] = useState<Record<number, string>>({}),
     [title, rename] = useState("第" + s.nextLegion + "军团"),
     [staging, stageAt] = useState(rally);
+  const seat = strategic ? courtSeat(s, c.owner) : -1;
+  const dest = seat < 0 ? city : seat;
   const sites = stagingSites(s, c.owner).sort(
-    (a, b) => travel(a, city) - travel(b, city),
+    (a, b) => travel(a, dest) - travel(b, dest),
   );
   const [site, chooseSite] = useState(sites[0]);
   const staff = {
@@ -1837,7 +1899,9 @@ export function Deployment({
         </b>
         <span>
           {staging
-            ? "集结后再选目标"
+            ? strategic
+              ? "会齐后自主出击"
+              : "集结后再选目标"
             : "守军 " + fmt(c.guards) + "　城防 " + c.wall}
         </span>
       </div>
@@ -1867,18 +1931,25 @@ export function Deployment({
           <strong>另组新军团</strong>
         </>
       )}
-      <div className="tabs">
-        <button
-          disabled={!!reason(s, city)}
-          className={!staging ? "teal" : ""}
-          onClick={() => stageAt(false)}
-        >
-          直接攻取{c.name}
-        </button>
-        <button className={staging ? "teal" : ""} onClick={() => stageAt(true)}>
-          先到前线集结
-        </button>
-      </div>
+      {strategic ? (
+        <StrategyConfig spec={spec} change={setSpec} />
+      ) : (
+        <div className="tabs">
+          <button
+            disabled={!!reason(s, city)}
+            className={!staging ? "teal" : ""}
+            onClick={() => stageAt(false)}
+          >
+            直接攻取{c.name}
+          </button>
+          <button
+            className={staging ? "teal" : ""}
+            onClick={() => stageAt(true)}
+          >
+            先到前线集结
+          </button>
+        </div>
+      )}
       {staging ? (
         <div className="field-action">
           集结地
@@ -1946,10 +2017,25 @@ export function Deployment({
               assign({ ...roles, [v]: "" });
             }}
           >
-            {options(s, generals(s, -1, true))}
+            {options(s, strategic ? free : generals(s, -1, true))}
+            {strategic && candidates.length > 0 && (
+              <optgroup label="在野 · 可招揽">
+                {options(s, candidates)}
+              </optgroup>
+            )}
           </select>
         </div>
-        {available(s, 0) && (
+        {strategic && !officer.hired && (
+          <button
+            className="wide teal"
+            onClick={() =>
+              update((g) => council(g, "招揽", leader), officer.name + "已来投")
+            }
+          >
+            招揽{officer.name} · 1,500 贯
+          </button>
+        )}
+        {!strategic && available(s, 0) && (
           <button
             className={"wide " + (leader === 0 ? "teal" : "")}
             aria-pressed={leader === 0}
@@ -2010,6 +2096,8 @@ export function Deployment({
       <small>胜后留驻前线。议和或灭国后请旨，未经确认不会解散。</small>
       <Muster
         s={s}
+        key={strategic ? site : "manual"}
+        strategic={strategic}
         target={staging ? site : city}
         mode={mode}
         rally={staging ? c.owner : undefined}
@@ -2017,20 +2105,22 @@ export function Deployment({
         submit={(rows, timing) =>
           update(
             (g) =>
-              staging
-                ? assemble(g, c.owner, site, leader, staff, rows)
-                : start(
-                    g,
-                    city,
-                    leader,
-                    rows,
-                    mode,
-                    false,
-                    staff.deputies[0] ?? -1,
-                    JOINT,
-                    timing,
-                    staff,
-                  ),
+              strategic
+                ? commissionMission(g, c.owner, site, leader, staff, rows, spec)
+                : staging
+                  ? assemble(g, c.owner, site, leader, staff, rows)
+                  : start(
+                      g,
+                      city,
+                      leader,
+                      rows,
+                      mode,
+                      false,
+                      staff.deputies[0] ?? -1,
+                      JOINT,
+                      timing,
+                      staff,
+                    ),
             title + (staging ? "正在集结" : "已出征") + "，推进时间接收军报",
             true,
           )
@@ -2469,6 +2559,7 @@ export function FieldCard({
         </span>
       </div>
       {count > 0 && <small>{formation(fieldCounts(a))}</small>}
+      <MissionOrders s={s} update={update} a={a} />
       <details>
         <summary>原属军区与兵力</summary>
         {a.units.map((u, i) => (
@@ -2527,6 +2618,7 @@ function FrontCard({
         <b>{stage(s, b)}</b>
       </div>
       {b.banner && <StaffList s={s} a={b} />}
+      {b.banner && <MissionOrders s={s} update={update} a={b} />}
       <div className="front-name">
         {b.banner?.name ?? names(s, b)}
         <small>
@@ -2655,7 +2747,17 @@ export function Command({
     s.cities[city].owner === s.side ? depot(s, city) : capital(s),
   );
   const [tab, show] = useState(initial),
-    [filter, setFilter] = useState(-1);
+    [filter, setFilter] = useState(-1),
+    [task, draftTask] = useState(false);
+  if (task)
+    return (
+      <NewTask
+        s={s}
+        update={update}
+        selected={filter}
+        back={() => draftTask(false)}
+      />
+    );
   const possible = s.cities.flatMap((c, i) =>
     c.owner !== s.side && near(s, i) && !s.fronts.some((f) => f.target === i)
       ? [i]
@@ -2782,6 +2884,13 @@ export function Command({
       )}
       {tab === 1 && (
         <>
+          <button className="wide teal" onClick={() => draftTask(true)}>
+            <ScrollText size={16} />
+            下达战略任务
+          </button>
+          <small>
+            只定目标与兵力，由主将连续作战、定期奏报。也可按下方方式逐城出击。
+          </small>
           <small>
             选择敌国与进攻方向。可直接出击或先到己方边城集结。对同一敌国可组建多个军团。
           </small>
@@ -2866,5 +2975,230 @@ export function Command({
         </>
       )}
     </section>
+  );
+}
+
+const defaultOrder: Mandate = { goal: "攻灭", days: 360, interval: 10 };
+function StrategyConfig({
+  spec,
+  change,
+}: {
+  spec: Mandate;
+  change: (v: Mandate) => void;
+}) {
+  return (
+    <div className="strategy-config">
+      <div className="tabs" role="group" aria-label="战略任务">
+        {goals.map((goal) => (
+          <button
+            key={goal}
+            className={spec.goal === goal ? "teal" : ""}
+            aria-pressed={spec.goal === goal}
+            onClick={() => change({ ...spec, goal })}
+          >
+            {goal}
+          </button>
+        ))}
+      </div>
+      <div className="field-action">
+        <select
+          aria-label="任务期限"
+          value={spec.days}
+          onChange={(e) => change({ ...spec, days: +e.target.value })}
+        >
+          {[90, 180, 360, 0].map((n) => (
+            <option key={n} value={n}>
+              {n ? "限 " + n + " 日" : "不限时日"}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="奏报间隔"
+          value={spec.interval}
+          onChange={(e) => change({ ...spec, interval: +e.target.value })}
+        >
+          <option value={10}>每旬奏报</option>
+          <option value={30}>每月奏报</option>
+        </select>
+      </div>
+      <small>
+        {spec.goal === "攻灭"
+          ? "主将择路攻城，直至灭国或受降。议和、受降由你裁决。"
+          : spec.goal === "夺都"
+            ? "优先攻取敌国京师或行都，得手后驻守。"
+            : "主将择机攻取三州，达成后原地待命。"}
+        粮草不足或战败会暂停请示。
+      </small>
+    </div>
+  );
+}
+function NewTask({
+  s,
+  update,
+  back,
+  selected,
+}: Props & { back: () => void; selected: number }) {
+  const ids = factions.flatMap((_, i) =>
+    i !== s.side && s.truce[i] <= s.day && stagingSites(s, i).length ? [i] : [],
+  );
+  const [enemy, select] = useState(
+    ids.includes(selected) ? selected : ids.includes(3) ? 3 : ids[0],
+  );
+  const city = s.cities.findIndex((c, i) => c.owner === enemy && near(s, i));
+  return (
+    <section className="command">
+      <div className="row">
+        <strong>下达战略任务</strong>
+        <button onClick={back}>返回组军</button>
+      </div>
+      {city < 0 ? (
+        <p>暂无可进军的邻国。停战期满后可再下令。</p>
+      ) : (
+        <>
+          <div className="field-action">
+            目标势力
+            <select
+              aria-label="战略目标"
+              value={enemy}
+              onChange={(e) => select(+e.target.value)}
+            >
+              {ids.map((i) => (
+                <option key={i} value={i}>
+                  {factions[i]} · {s.cities.filter((c) => c.owner === i).length}{" "}
+                  州{s.wars[i] ? " · 交战中" : " · 将宣战"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Deployment
+            key={enemy}
+            s={s}
+            update={update}
+            city={city}
+            rally
+            strategic
+          />
+        </>
+      )}
+    </section>
+  );
+}
+function MissionOrders({ s, update, a }: Props & { a: Front | Legion }) {
+  const k = a.banner!,
+    m = k.mission,
+    front = "target" in a;
+  const enemies = factions.flatMap((_, i) =>
+    s.wars[i] && (!front || i === k.enemy) ? [i] : [],
+  );
+  const [spec, change] = useState<Mandate>(m ?? defaultOrder),
+    [chosen, select] = useState(k.enemy);
+  const enemy = enemies.includes(chosen) ? chosen : enemies[0];
+  const open = m && (m.status === "执行中" || m.status === "暂停");
+  const canIssue =
+    a.leader > 0 && (front ? !a.defense : !a.review) && enemies.length > 0;
+  if (!m && !canIssue) return null;
+  return (
+    <div className="mission-orders">
+      {m && (
+        <>
+          <div className="row">
+            <strong>{missionTitle(k.enemy, m)}</strong>
+            <b>{m.status}</b>
+          </div>
+          <small>
+            已取 {m.won} 州 · 折损 {fmt(missionLoss(a, m))} 人
+            {open && m.days
+              ? " · 余 " + Math.max(0, m.since + m.days - s.day) + " 日"
+              : ""}
+          </small>
+          {open ? (
+            <small>{m.note}</small>
+          ) : (
+            <small>{m.note.split("。")[0]}。</small>
+          )}
+          {open && (
+            <>
+              {m.status === "执行中" && (
+                <small>下次奏报 · {date(m.next)}　军务 → 军报</small>
+              )}
+              <div className="order-buttons">
+                {m.status === "执行中" ? (
+                  <button
+                    onClick={() => update((g) => intervene(g, k.id, "暂停"))}
+                  >
+                    暂停任务
+                  </button>
+                ) : (
+                  <button
+                    className="teal"
+                    onClick={() => update((g) => intervene(g, k.id, "恢复"))}
+                  >
+                    恢复自主
+                  </button>
+                )}
+                {front && !a.direct && (
+                  <button
+                    className="teal"
+                    onClick={() =>
+                      update(
+                        (g) => intervene(g, k.id, "接管"),
+                        a.arrival > s.day ? "抵达后由你指挥" : "",
+                      )
+                    }
+                  >
+                    接管本战
+                  </button>
+                )}
+                <button
+                  onClick={() => update((g) => intervene(g, k.id, "撤令"))}
+                >
+                  撤销军令
+                </button>
+              </div>
+              {front && (
+                <small>
+                  暂停或撤令仅停止后续出击。要立即撤离，请下令撤军。
+                </small>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {canIssue && (
+        <details>
+          <summary>{open ? "更改" : "下达"}战略任务</summary>
+          {!front && (
+            <div className="field-action">
+              交战势力
+              <select
+                aria-label="改派目标"
+                value={enemy}
+                onChange={(e) => select(+e.target.value)}
+              >
+                {enemies.map((i) => (
+                  <option key={i} value={i}>
+                    {factions[i]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <StrategyConfig spec={spec} change={change} />
+          {open && (
+            <small>新军令将重新计算期限和战果，军团原有战绩保留。</small>
+          )}
+          <button
+            className="wide teal"
+            onClick={(e) => {
+              e.currentTarget.closest("details")!.open = false;
+              update((g) => setMission(g, k.id, spec, enemy), "军令已下达");
+            }}
+          >
+            命{s.officers[a.leader].name}
+            {missionTitle(enemy, spec)}
+          </button>
+        </details>
+      )}
+    </div>
   );
 }

@@ -4740,3 +4740,41 @@ input[type="range"] {
   padding: 0 0 8px;
   border-bottom: 1px solid #bf9c65;
 }
+
+.mission-orders,
+.strategy-config {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.mission-orders {
+  border-left: 3px solid #987137;
+  background: #eee1bd80;
+  padding: 10px;
+  border-radius: 3px;
+}
+.mission-orders strong,
+.mission-orders summary {
+  color: #184d46;
+}
+.mission-orders b {
+  color: #873421;
+}
+.strategy-config select,
+.mission-orders select,
+.muster input[aria-label="计划兵力"] {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+}
+.order-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.order-buttons button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 6px 4px;
+  font-size: 14px;
+}

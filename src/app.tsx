@@ -685,7 +685,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       .catch(failed);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Keep a playable position before a blocking event or battle. A loss
     // may be saved in the auto slot, but never replaces this checkpoint.
     if (!s.ending && !s.event && !s.battle && !s.defenses.length)
@@ -1509,6 +1509,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     从「军务 →
                     军团」展开「整编军团」，可换主将、任免副将和随军将领，分营调入或调出兵力。建宋后选择「御驾亲征」，赵匡胤亲任主将。亲征期间不能另行坐镇或领第二军，改任其他主将后可回朝。
                   </p>
+                  <h3>军团自主作战</h3>
+                  <p>
+                    在「军务 → 组军 →
+                    下达战略任务」选敌国、目标与主将。输入总兵力后点「自动配兵」，核对出兵数后下令。推进时间，主将会在各部会齐后择城进攻，按旬或按月奏报。请留足军粮。
+                  </p>
+                  <p>
+                    「军务 →
+                    军团」可改令、暂停后续出击或接管本战。接管后点「调度」返回分路，再点「恢复自主」。败退或缺粮时，整编补给后可恢复任务。议和与受降请到外交裁决。
+                  </p>
                   <h3>坐镇与分路出征</h3>
                   <p>
                     在「朝堂」选择己方城池坐镇，或留在开封。「外交」可同时向多国宣战，直接发兵也会宣战。在「军务
@@ -1908,7 +1917,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.28　{cache}</p>
+                  <p>陈桥风云　V0.29　{cache}</p>
                   <section className="challenge">
                     <div className="row">
                       <b>战争难度</b>

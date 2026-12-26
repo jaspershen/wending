@@ -41,6 +41,21 @@ export async function latest(slot: Slot, from = SAVE_VERSION) {
   }
   return null;
 }
+// A reload can interrupt the queue before IndexedDB even starts writing the
+// latest auto slot. Only mirror an in-flight save when leaving the page.
+let leaving: { key: string; json: string } | null = null;
+if (typeof window !== "undefined") {
+  const flush = () => {
+    if (leaving)
+      try {
+        localStorage.setItem("wd959-" + leaving.key, leaving.json);
+      } catch {}
+  };
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) flush();
+  });
+}
 async function write(key: string, json: string) {
   const fallback = "wd959-" + key;
   try {
@@ -52,11 +67,13 @@ async function write(key: string, json: string) {
       tx.objectStore("records").put(json, key);
     });
   } catch {
-    localStorage.setItem(fallback, json);
+    if (leaving?.key !== key || leaving.json === json)
+      localStorage.setItem(fallback, json);
     return;
   }
   try {
-    localStorage.removeItem(fallback);
+    if (leaving?.key !== key || leaving.json === json)
+      localStorage.removeItem(fallback);
   } catch {}
 }
 
@@ -64,7 +81,13 @@ let pending = Promise.resolve();
 export async function save(s: Game, slot: Slot = "auto") {
   if (!valid(s)) throw new SaveError("状态异常，未写入存档");
   const json = JSON.stringify(s);
-  const task = pending.then(() => write(keyFor(slot, SAVE_VERSION), json));
+  const entry = { key: keyFor(slot, SAVE_VERSION), json };
+  if (slot === "auto") leaving = entry;
+  const task = pending
+    .then(() => write(entry.key, json))
+    .finally(() => {
+      if (leaving === entry) leaving = null;
+    });
   pending = task.catch(() => {});
   return task;
 }

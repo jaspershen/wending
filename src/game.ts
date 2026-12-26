@@ -1,3 +1,11 @@
+import {
+  type Mission,
+  missionLoss,
+  validMission,
+  stopMission,
+  runMissions,
+  sendBriefs,
+} from "./strategy.ts";
 import { newWorld, pruneWorld, validWorld, worldTurn } from "./world.ts";
 import {
   type Invasion,
@@ -77,6 +85,7 @@ import {
 import {
   needsRuling,
   courtPressure,
+  courtSeat,
   detained,
   leverage,
   ongoing,
@@ -274,7 +283,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -382,6 +391,7 @@ export function fresh() {
 export type Game = ReturnType<typeof fresh>;
 export type Staff = { name: string; deputies: number[]; generals: number[] };
 type Banner = {
+  mission?: Mission;
   id: number;
   name: string;
   enemy: number;
@@ -813,7 +823,7 @@ export function assemble(
       s.cities[city].name +
       "，预计" +
       date(ready) +
-      "会齐待命。",
+      "会齐。",
   );
   return "";
 }
@@ -865,6 +875,7 @@ function fallbackCity(s: Game, from: number) {
   );
 }
 function askOrders(s: Game, a: Legion, why: string) {
+  stopMission(s, a, why, "终止");
   const reasons = a.review ? a.review + "，" + why : why;
   a.review = reasons.length <= 90 ? reasons : why;
   report(
@@ -916,6 +927,10 @@ function detachFormation(s: Game, b: Front) {
 function pullBack(s: Game, b: Front, city: number, rest: boolean) {
   const origins = redirectPlan(s, b, city).map((r) => r.origin);
   const a = detachFormation(s, b);
+  if (a.banner.mission) {
+    a.banner.mission.losses = missionLoss(b, a.banner.mission);
+    a.banner.mission.priorLoss = 0;
+  }
   relocateLegion(s, a, city, origins, rest);
   report(
     s,
@@ -963,6 +978,7 @@ export function postLegion(s: Game, key: number, city: number) {
   )
     return "请选其他己方州城";
   if (a.leader < 0 || !a.units.length) return "请先任命主将并补兵";
+  stopMission(s, a, "奉旨移驻");
   relocateLegion(s, a, city, [a.city]);
   a.review = "";
   report(
@@ -1246,7 +1262,7 @@ function remainingCommand(s: Game, b: Legion | Front) {
     support: remainingStaff.filter((i) => i !== leader && i !== deputy),
   };
 }
-function keepLegion(s: Game, b: Front, win: boolean) {
+function keepLegion(s: Game, b: Front, win: boolean, tookSeat: boolean) {
   const banner = b.banner!;
   const units = remnants(b);
   const city = win
@@ -1276,6 +1292,30 @@ function keepLegion(s: Game, b: Front, win: boolean) {
     departed: s.day,
     routes: [],
   });
+  const stationed = s.legions.at(-1)!;
+  if (banner.mission && !b.defense) {
+    const m = (stationed.banner.mission = { ...banner.mission });
+    if (m.status === "执行中" || m.status === "暂停") {
+      m.losses = missionLoss(b, m);
+      m.priorLoss = 0;
+      if (win) {
+        m.won++;
+        m.gains = [...m.gains, s.cities[b.target].name].slice(-30);
+        if (
+          (m.goal === "夺都" && tookSeat) ||
+          (m.goal === "连取三州" && m.won >= 3)
+        )
+          stopMission(s, stationed, "已攻克" + s.cities[b.target].name, "完成");
+        else if (m.status === "执行中")
+          m.note = "已攻克" + s.cities[b.target].name + "，准备再战。";
+      } else
+        stopMission(
+          s,
+          stationed,
+          leader !== b.leader ? "主将被俘，请重新整编" : "本战未克，请整军再战",
+        );
+    }
+  }
   if (!units.length || leader < 0)
     askOrders(
       s,
@@ -2198,7 +2238,9 @@ export function advance(
             s,
             a.banner.name + "已撤至" + s.cities[a.city].name + "，休整三日。",
           );
-        } else
+        } else if (a.banner.mission?.status === "执行中")
+          log(s, a.banner.name + "已在" + s.cities[a.city].name + "会齐。");
+        else
           report(
             s,
             a.banner.name + " · 已在" + s.cities[a.city].name + "待命。",
@@ -2235,7 +2277,9 @@ export function advance(
       }
       check(s);
     }
+    if (!s.ending) runMissions(s);
     march(s);
+    sendBriefs(s);
     if (
       s.regional &&
       !s.ending &&
@@ -2954,6 +2998,7 @@ export function reorganize(
   if (!a?.banner || s.battle || s.event || s.ending) return "军情已变";
   const err = commandError(s, leader, staff, a);
   if (err) return err;
+  if (leader === 0) stopMission(s, a, "御驾亲征");
   assignCommand(a, leader, staff);
   if ("target" in a && leader === 0) {
     a.direct = true;
@@ -3012,6 +3057,7 @@ export function relieve(
     units: Unit[] = [];
   let origin = id;
   if (a) {
+    delete a.banner.mission;
     assignCommand(a, leader, staff);
     units.push(...a.units);
     origin = a.city;
@@ -3238,6 +3284,7 @@ export function start(
           : {}),
       stance: 0,
     };
+    if (legion && front.banner) delete front.banner.mission;
     s.fronts.push(front);
     log(
       s,
@@ -3291,6 +3338,7 @@ export function finish(
     win = result === "大捷";
   const gloryGain = Math.min(8, 100 - s.glory);
   const enemy = b.defense ? attacker(s, b.target) : c.owner;
+  const tookSeat = win && !b.defense && courtSeat(s, c.owner) === b.target;
   const fall =
     enemy !== undefined ? recordBattle(s, enemy, b, result) : undefined;
   const captive =
@@ -3319,7 +3367,7 @@ export function finish(
     lost === b.leader && b.deputy < 0 && !front?.support.length;
   if (front) {
     release(s, front, !!front.banner);
-    if (front.banner) keepLegion(s, front, win);
+    if (front.banner) keepLegion(s, front, win, tookSeat);
   } else if (b.garrison) {
     const [royal, guards, local] = battleCounts(s, b);
     const base = s.cities[b.defenseBase ?? b.target];
@@ -3377,7 +3425,12 @@ export function finish(
       if (b.phase) c.wall = Math.max(12, Math.ceil(b.wall / 16));
     }
   }
-  (front ? report : log)(
+  const continuing =
+    win &&
+    front?.banner &&
+    s.legions.find((a) => a.banner.id === front.banner!.id)?.banner.mission
+      ?.status === "执行中";
+  (front && !continuing ? report : log)(
     s,
     (front?.banner ? front.banner.name + " · " : "") +
       c.name +
@@ -3391,7 +3444,9 @@ export function finish(
           (front.banner
             ? sum(b.ours)
               ? win
-                ? " 人驻前线待命"
+                ? continuing
+                  ? " 人，准备再战"
+                  : " 人驻前线待命"
                 : leaderless
                   ? " 人保留建制，待任主将"
                   : " 人退守休整三日"
@@ -3498,7 +3553,10 @@ export function tick(s: Game, b: Battle = s.battle!) {
         fmt(b.foes) +
         " 人。";
       note(b, msg);
-      report(s, msg);
+      (isFront(b) && b.banner?.mission?.status === "执行中" ? log : report)(
+        s,
+        msg,
+      );
     }
   }
   b.tick++;
@@ -3714,10 +3772,17 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   w.envoy = "";
   w.notice = true;
   s.wars[w.enemy] = false;
-  if (result !== "失国")
-    for (const a of s.legions)
-      if (a.banner.enemy === w.enemy)
-        askOrders(s, a, factions[w.enemy] + "战事结束 · " + result);
+  for (const a of s.legions)
+    if (a.banner.enemy === w.enemy) {
+      const reason = factions[w.enemy] + "战事结束 · " + result;
+      stopMission(
+        s,
+        a,
+        reason,
+        result === "受降" || result === "攻灭" ? "完成" : "终止",
+      );
+      if (result !== "失国") askOrders(s, a, reason);
+    }
   if (result === "攻灭" || result === "受降") capture(s, w);
   if (
     result === "攻灭" ||
@@ -3942,7 +4007,7 @@ export function recoverOfficer(
   report(s, method + "成功，" + detail + name + "已归队，可重新任命。");
   return "";
 }
-function report(s: Game, text: string) {
+export function report(s: Game, text: string) {
   log(s, text);
   s.reports.unshift(s.log[0]);
   s.reports.length = Math.min(60, s.reports.length);
@@ -4509,6 +4574,7 @@ export function redirect(
   )
     return "目的地不可用";
   if (b.banner && !aid) {
+    stopMission(s, b, "奉令撤军");
     pullBack(s, b, dest, true);
     return "";
   }
@@ -4550,6 +4616,7 @@ export function command(
   if (action === "换将") {
     if (value < 0 || !available(s, value)) return "请选择空闲将领";
     if (value === 0) {
+      stopMission(s, b, "御驾亲征");
       b.direct = true;
       b.mode = 0;
     }
@@ -4669,7 +4736,7 @@ function march(s: Game) {
     }
     if (b.direct) continue;
     if (s.day === b.arrival && b.timing === "会齐再战") {
-      report(
+      (b.banner?.mission?.status === "执行中" ? log : report)(
         s,
         title +
           (joining.has(b) ? "各营已会齐，敌军 " : "已抵达，敌军 ") +
@@ -4695,7 +4762,7 @@ function march(s: Game) {
               ? stage(s, b) + "战报"
               : "";
     if (event)
-      report(
+      (b.banner?.mission?.status === "执行中" ? log : report)(
         s,
         title +
           " · " +
@@ -4947,6 +5014,7 @@ export function valid(obj: unknown): obj is Game {
     const k = a.banner;
     if (
       !k ||
+      !validMission(s, a, done) ||
       !s.regional ||
       !matches({ name: "", id: 0, enemy: 0, battles: 0, victories: 0 }, k) ||
       !k.name.trim() ||

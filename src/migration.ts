@@ -278,6 +278,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  28: (old) => ({ ...old, version: 29 }),
   27: (old) => ({ ...old, version: 28, world: newWorld() }),
   26: (old) => ({ ...old, version: 27 }),
   25: (old) => ({ ...old, version: 26, invasions: [], defenses: [] }),
@@ -567,9 +568,12 @@ export function migrate(input: unknown): Game {
       return { ...w, origin: cities.index(w.origin), unit: units([w.unit])[0] };
     });
   }
+  const legacyOrder = input.version < 29;
   function banner(row: unknown) {
     if (!record(row)) invalid();
-    return { ...row, deputies: ids(row.deputies) };
+    const copy = { ...row };
+    if (legacyOrder) delete copy.mission;
+    return { ...copy, deputies: ids(row.deputies) };
   }
   if (!Array.isArray(data.legions)) invalid();
   const legions = data.legions.map((a) => {
