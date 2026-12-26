@@ -1,3 +1,4 @@
+import { SpecialCouncil } from "./special-view.tsx";
 import { gearNames } from "./supply.ts";
 import { reconcileStory } from "./chronicle.ts";
 import { Chronicle, StoryLink } from "./chronicle-view.tsx";
@@ -1382,7 +1383,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0)) ||
                 (n === "外交" &&
-                  (s.intel.unread > 0 ||
+                  (s.embassy.unread > 0 ||
+                    s.intel.unread > 0 ||
                     s.conflicts.some((w) => w.envoy || pending(w))))) && <i />}
             </button>
           ))}
@@ -1615,6 +1617,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
                   </p>
+                  <h3>特别会议</h3>
+                  <p>
+                    从朝堂或外交选定议题，也可在出征、边关急报、天下纪事与议和时临时召集。先看各方代价，再采纳、修改或全部驳回。尚未任命的职位由参议列席。调兵时可以改选自己领军，需逐营点兵或加派副将时可散会后自行安排。
+                  </p>
+                  <h3>裁军与使节</h3>
+                  <p>
+                    军务和国库可以遣散部分留守士兵或待命军团士兵，确认前可查节省的钱粮。在外交的使节页可结盟、招为附庸、邀战、离间或索款。使节在途时战局可能变化。
+                  </p>
                   <h3>文官与朝廷</h3>
                   <p>
                     在「朝堂 →
@@ -1810,6 +1820,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 ))}
               {scene === "奏报" && (
                 <>
+                  <SpecialCouncil s={s} update={update} />
                   <AudienceLinks s={s} open={hall} />
                   <StoryLink s={s} open={() => open("天下纪事")} />
                   {s.house.news.length > 0 && (
@@ -1916,7 +1927,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 />
               )}
               {scene === "出征" && (
-                <Deployment s={s} city={city} update={update} rally={rally} />
+                <>
+                  {" "}
+                  {!rally && (
+                    <SpecialCouncil
+                      key={city}
+                      s={s}
+                      update={update}
+                      target={city}
+                    />
+                  )}
+                  <Deployment s={s} city={city} update={update} rally={rally} />
+                </>
               )}
               {scene === "将领" && (
                 <>
@@ -2068,6 +2090,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       </p>
                     </div>
                   </div>
+                  <SpecialCouncil s={s} update={update} />
                   <AudienceLinks s={s} open={hall} />
                   <StoryLink s={s} open={() => open("天下纪事")} />
                   <HouseLink s={s} open={() => household()} />
@@ -2199,7 +2222,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.36　{cache}</p>
+                  <p>陈桥风云　V0.37　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2366,6 +2389,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         " 贯。"
                       : events[s.event][0]}
                   </p>
+                  <SpecialCouncil
+                    key={s.event + s.ambush}
+                    s={s}
+                    update={update}
+                  />
                   {s.event === "边关急报" && (
                     <ReliefOrders s={s} update={update} />
                   )}

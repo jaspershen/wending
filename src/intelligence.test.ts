@@ -1,3 +1,4 @@
+import { newEmbassy } from "./embassy.ts";
 import { newChronicle } from "./chronicle.ts";
 import { newHouse } from "./dynasty.ts";
 import { readFileSync } from "node:fs";
@@ -49,7 +50,8 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
   );
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 36,
+    version: 37,
+    embassy: newEmbassy(),
     chronicle: newChronicle(),
     house: newHouse(),
     intel: newIntel(),

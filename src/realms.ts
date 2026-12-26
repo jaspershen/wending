@@ -1,3 +1,4 @@
+import { bond } from "./embassy.ts";
 import { rebelLeaders } from "./command.ts";
 import {
   factions,
@@ -53,17 +54,20 @@ export function realms(s: Game) {
       }
       const total = (key: "guards" | "pop" | "love" | "wall" | "refugees") =>
         cities.reduce((n, i) => n + s.cities[i][key], 0);
-      const mine = id === s.side;
+      const mine = id === s.side,
+        p = bond(s, id);
       const truce = Math.max(0, (s.truce[id] ?? 0) - s.day);
       const relation = mine
         ? "我方"
-        : truce
-          ? "停战 " + truce + " 日"
-          : s.wars[id]
-            ? "交战中"
-            : neighbors.has(s.side)
-              ? "邻接"
-              : "远方";
+        : p
+          ? p.kind + " " + (p.until - s.day) + " 日"
+          : truce
+            ? "停战 " + truce + " 日"
+            : s.wars[id]
+              ? "交战中"
+              : neighbors.has(s.side)
+                ? "邻接"
+                : "远方";
       return [
         {
           id,

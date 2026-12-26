@@ -1,4 +1,10 @@
 import {
+  newEmbassy,
+  validEmbassy,
+  prunePacts,
+  embassyTurn,
+} from "./embassy.ts";
+import {
   issue,
   provision,
   supplyDay,
@@ -320,7 +326,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 36;
+export const SAVE_VERSION = 37;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -332,6 +338,7 @@ export function fresh() {
     intel: newIntel(),
     house: newHouse(),
     chronicle: newChronicle(),
+    embassy: newEmbassy(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -1671,7 +1678,9 @@ function settlePay(s: Game) {
       s.trust -= 3;
       report(
         s,
-        "府库欠饷 " + fmt(s.arrears) + " 贯，军心 −3。下月税款入库后优先补发。",
+        "府库欠饷 " +
+          fmt(s.arrears) +
+          " 贯，军心 −3。下月税款入库后优先补发。可在「军务」遣散部分军队。",
       );
     }
   } else if (prior) report(s, "历欠军饷已补齐。");
@@ -1774,8 +1783,10 @@ export function buyGrain(s: Game, cost: number) {
   return "";
 }
 // Garrison subsistence is local. Only the reserve and mobilised troops draw from the treasury.
-export const rations = (s: Game) =>
-  Math.ceil((army(s) + posted(s) + postedRoyal(s) + fieldArmy(s)) / 96);
+export const rations = (s: Game, change = 0) =>
+  Math.ceil(
+    (army(s) + posted(s) + postedRoyal(s) + fieldArmy(s) + change) / 96,
+  );
 export const food = (s: Game) => -rations(s);
 export const power = (s: Game) =>
   clamp(
@@ -1860,6 +1871,7 @@ export function check(s: Game) {
   });
   const owners = new Set(s.cities.map((c) => c.owner));
   pruneWorld(s, owners);
+  prunePacts(s);
   s.wars.forEach((war, i) => {
     if (!war) return;
     if (i === s.side) {
@@ -2247,7 +2259,8 @@ export function advance(
   pauseForStory = false,
 ) {
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
-    const housePrior = s.house.news[0],
+    const embassyPrior = s.embassy.news[0],
+      housePrior = s.house.news[0],
       intelPrior = s.intel.reports[0],
       prior = s.reports[0],
       civilPrior = s.civil.reports[0];
@@ -2263,13 +2276,16 @@ export function advance(
     const before = s.grain;
     s.grain -= daily;
     if (daily && before > daily * 7 && s.grain <= daily * 7)
-      report(s, "军粮仅够七日左右，点顶部「缺粮」购粮。");
+      report(
+        s,
+        "军粮仅够七日左右，点顶部「缺粮」购粮，或到「军务」遣散部分军队。",
+      );
     if (s.grain < 0) {
       s.grain = 0;
       losses(s, Math.ceil(army(s) * 0.012));
       s.trust--;
       if (s.day % 5 === 0)
-        log(s, "断粮，士卒逃散。请到「内政 → 市集购粮」补充军粮。");
+        log(s, "断粮，士卒逃散。可到「内政」购粮或到「军务」遣散部分军队。");
     }
     if (s.day % 10 === 0) {
       s.points = ORDERS_PER_TEN_DAYS;
@@ -2336,6 +2352,7 @@ export function advance(
       }
       check(s);
     }
+    embassyTurn(s);
     processIntel(s);
     if (!s.ending) runMissions(s);
     march(s);
@@ -2386,6 +2403,7 @@ export function advance(
     }
     if (chronicleTurn(s) && pauseForStory) break;
     if (
+      embassyPrior !== s.embassy.news[0] ||
       housePrior !== s.house.news[0] ||
       intelPrior !== s.intel.reports[0] ||
       prior !== s.reports[0] ||
@@ -4176,7 +4194,7 @@ export const leaders = (b: Front | Legion) => [
 ];
 export const isAid = (m: Move) => m.kind === "增援" || m.kind === "转援";
 // Round the cumulative share, so split units cannot create or lose men.
-function share(guests: Guest[], total: number, count: number) {
+export function share(guests: Guest[], total: number, count: number) {
   let start = 0,
     assigned = 0;
   return guests
@@ -4947,6 +4965,7 @@ export function valid(obj: unknown): obj is Game {
     intel,
     house,
     chronicle,
+    embassy,
     ...fixed
   } = base;
   if (
@@ -5053,6 +5072,7 @@ export function valid(obj: unknown): obj is Game {
   if (
     !Array.isArray(s.moves) ||
     !validWorld(s) ||
+    !validEmbassy(s) ||
     !validRecords(s) ||
     !validHouse(s) ||
     !validChronicle(s) ||

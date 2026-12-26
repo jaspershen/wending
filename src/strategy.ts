@@ -22,6 +22,7 @@ import {
   sum,
   pendingCount,
   strength,
+  station,
   CENTRAL,
   PERSONAL,
   royalPost,
@@ -94,7 +95,12 @@ export const title = (enemy: number, m: Mandate) =>
       : "攻取" + factions[enemy] + "三州";
 export const force = (a: Unit) =>
   "target" in a ? sum(a.ours) + pendingCount(a) : sum(fieldCounts(a));
-export function autoMuster(s: Game, site: number, total: number) {
+export function autoMuster(
+  s: Game,
+  site: number,
+  total: number,
+  localFirst = false,
+) {
   if (!Number.isSafeInteger(total) || total < 1000) return [];
   const nearest = (i: number, j: number) =>
     travel(i, site) - travel(j, site) || i - j;
@@ -105,13 +111,15 @@ export function autoMuster(s: Game, site: number, total: number) {
     .sort(nearest);
   const rows: Contingent[] = [];
   // Keep the royal guard in reserve unless the other formations cannot fill the order.
-  for (const source of [
+  const camps = [
     CENTRAL,
     ...posts.map(post),
     ...bases(s).sort(nearest),
     PERSONAL,
     ...posts.map(royalPost),
-  ]) {
+  ];
+  if (localFirst) camps.sort((a, b) => nearest(station(s, a), station(s, b)));
+  for (const source of camps) {
     const count = Math.min(total, strength(s, source));
     if (count > 0) {
       rows.push({ source, count });

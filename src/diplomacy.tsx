@@ -1,3 +1,6 @@
+import { speakers } from "./special.ts";
+import { SpecialCouncil } from "./special-view.tsx";
+import { Embassy } from "./embassy-view.tsx";
 import { SpyLink } from "./spy-desk.tsx";
 import { ForeignTies, WorldDesk } from "./world-view.tsx";
 import {
@@ -584,6 +587,7 @@ function Parley({ s, w, update, back }: Detail) {
     { ceiling, surrender, cities } = leverage(s, w);
   const [terms, edit] = useState<Terms>(() => (w.envoy ? ask : whitePeace()));
   const [direction, pay] = useState(terms.cash < 0 ? "pay" : "receive");
+  const [meeting, call] = useState(false);
   const waiting = heldBy(s, enemy);
   const why = termsError(s, w, terms),
     blocked = !w.envoy && !s.points;
@@ -615,6 +619,81 @@ function Parley({ s, w, update, back }: Detail) {
     <section className="relations pact">
       <Banner s={s} w={w} />
       <Throne s={s} w={w} update={update} />
+      <section className="retire-box special">
+        <button
+          className="wide"
+          aria-expanded={meeting}
+          onClick={() => call(!meeting)}
+        >
+          <b>召开特别会议</b>
+          <span>{meeting ? "散会 −" : "议和 ＋"}</span>
+        </button>
+        {meeting && (
+          <div className="edict-form">
+            <strong>
+              与{name}议和 · 库钱 {fmt(s.money)} 贯
+            </strong>
+            {[
+              { seat: "宰相", reason: "照对方条件议和，尽早收兵。", t: ask },
+              {
+                seat: "枢密使",
+                reason: "维持疆界，争取更长整军时间。",
+                t: { ...whitePeace(), days: 120 },
+              },
+              {
+                seat: "三司使",
+                reason: "保全州府，以钱款换取停战。",
+                t: {
+                  ...whitePeace(),
+                  cash: Math.max(
+                    -s.money,
+                    Math.min(
+                      ceiling,
+                      Math.floor(leverage(s, w).allowance / 100) * 100 - 300,
+                    ),
+                  ),
+                  days: 90,
+                },
+              },
+            ].map(({ seat, reason, t }) => {
+              const error = termsError(s, w, t);
+              return (
+                <div className="counsel-option" key={seat}>
+                  <b>{speakers(s)(seat)}</b>
+                  {reason}
+                  <small>
+                    {t.days} 日 · {cashText(t.cash)}
+                    {t.take.length ? " · 得" + towns(s, t.take) : ""}
+                    {t.give.length ? " · 让" + towns(s, t.give) : ""}
+                  </small>
+                  {error && <small className="caution">{error}</small>}
+                  <div className="tabs">
+                    <button
+                      disabled={!!error || blocked}
+                      className="teal"
+                      onClick={() => sign(t)}
+                    >
+                      采纳
+                    </button>
+                    <button
+                      onClick={() => {
+                        pay(t.cash < 0 ? "pay" : "receive");
+                        edit(t);
+                        call(false);
+                      }}
+                    >
+                      修改条款
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            <button className="wide" onClick={() => call(false)}>
+              全部驳回，自行决断
+            </button>
+          </div>
+        )}
+      </section>
       {surrender && (
         <div className="front-card">
           <strong>降表 · {name}愿举国归附</strong>
@@ -864,20 +943,31 @@ export function Diplomacy({
           "战史",
           "俘虏" + (queue.length ? " " + queue.length : ""),
           "列国",
+          "使节" + (s.embassy.unread ? "·" + s.embassy.unread : ""),
         ].map((label, i) => (
           <button
             key={i}
             className={tab === i ? "teal" : ""}
-            onClick={() => select(i)}
+            onClick={() => {
+              select(i);
+              if (i === 4 && s.embassy.unread)
+                update((g) => {
+                  g.embassy.unread = 0;
+                  return "";
+                }, "");
+            }}
           >
             {label}
           </button>
         ))}
       </div>
-      {tab === 3 ? (
+      {tab === 4 ? (
+        <Embassy s={s} update={update} />
+      ) : tab === 3 ? (
         <WorldDesk s={s} locate={locate} inspect={inspect} />
       ) : tab === 0 ? (
         <>
+          <SpecialCouncil s={s} update={update} foreign />
           <SpyLink s={s} open={spies} />
           <small>
             交战后可谈判赔款、割地与停战期限。来使可还价、拒绝或暂缓答复。主动求和用一道政令。

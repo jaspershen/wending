@@ -1,3 +1,5 @@
+import { expectedTribute } from "./embassy.ts";
+import { Retirement } from "./retirement-view.tsx";
 import { customs } from "./economy.ts";
 import { bonus } from "./works.ts";
 import { useState } from "react";
@@ -48,7 +50,8 @@ export function Treasury({
   const [search, find] = useState("");
   const [sort, sortBy] = useState("预计上缴");
   const own = s.cities.flatMap((c, i) => (c.owner === s.side ? [i] : []));
-  const duties = customs(s),
+  const gifts = expectedTribute(s),
+    duties = customs(s),
     tax = monthlyTax(s),
     daily = rations(s),
     days = daysToTax(s),
@@ -105,6 +108,7 @@ export function Treasury({
           <strong>{fmt(tax)} 贯</strong>
         </div>
       </div>
+      {tab !== 1 && <Retirement s={s} update={update} />}
       {tab === 0 && (
         <>
           <section className="ledger">
@@ -125,6 +129,14 @@ export function Treasury({
               预计商税<b>+{fmt(duties)} 贯</b>
             </div>
             <div>
+              预计朝贡<b>+{fmt(gifts)} 贯</b>
+            </div>
+            {s.embassy.received > 0 && (
+              <div>
+                上期实收朝贡<b>{fmt(s.embassy.received)} 贯</b>
+              </div>
+            )}
+            <div>
               三军月饷<b>−{fmt(pay * 30)} 贯</b>
             </div>
             <div>
@@ -132,8 +144,8 @@ export function Treasury({
             </div>
             <div>
               预计月结余
-              <b className={tax + duties < cost ? "caution" : ""}>
-                {signed(tax + duties - cost)} 贯
+              <b className={tax + duties + gifts < cost ? "caution" : ""}>
+                {signed(tax + duties + gifts - cost)} 贯
               </b>
             </div>
             <small>

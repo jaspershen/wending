@@ -514,3 +514,24 @@ export function validWorld(s: Game) {
   }
   return true;
 }
+
+export function joinWar(s: Game, a: number, b: number) {
+  s.world.relations.push({
+    kind: "交战",
+    a,
+    b,
+    since: s.day,
+    lostA: 0,
+    lostB: 0,
+    wonA: 0,
+    wonB: 0,
+  });
+  record(s, "宣战", a, b, "应我方使节之邀，共同出兵。");
+}
+export function breakPact(s: Game, a: number, b: number) {
+  const pact = relation(s, a, b);
+  if (pact?.kind === "结盟") {
+    s.world.relations.splice(s.world.relations.indexOf(pact), 1);
+    record(s, "盟满", a, b, "受我方离间，两国解盟。");
+  }
+}

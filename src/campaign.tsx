@@ -1,3 +1,5 @@
+import { SpecialCouncil } from "./special-view.tsx";
+import { Retirement } from "./retirement-view.tsx";
 import {
   SupplyPreview,
   SupplyEntry,
@@ -2868,6 +2870,8 @@ export function Command({
           </button>
         ))}
       </div>
+      {!!s.invasions.length && <SpecialCouncil s={s} update={update} />}
+      <Retirement s={s} update={update} />
       <SupplyEntry
         s={s}
         active={tab === 6}

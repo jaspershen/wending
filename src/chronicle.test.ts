@@ -1,3 +1,4 @@
+import { newEmbassy } from "./embassy.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -38,7 +39,8 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 36,
+    version: 37,
+    embassy: newEmbassy(),
     chronicle: newChronicle(),
   });
   assert.equal(story(s, 230), "新主初政");

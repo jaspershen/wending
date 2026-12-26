@@ -555,8 +555,11 @@ input[type="range"] {
   box-shadow: 0 4px 22px #23170942;
   border: 1px solid #d0ab63;
   border-radius: 4px;
-  padding: 12px 20px;
-  white-space: nowrap;
+  padding: 12px 18px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  overflow-wrap: anywhere;
+  white-space: normal;
   pointer-events: none;
 }
 .war {
@@ -5660,4 +5663,127 @@ details.spy-letter summary small {
 }
 .train-status .train-meter i {
   background: #ffce74;
+}
+
+.retire-box {
+  margin: 10px 0;
+  border: 1px solid #b99b67;
+  border-radius: 5px;
+  background: #fff8e5;
+  overflow: hidden;
+  text-align: left;
+}
+.retire-box > .wide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  border: 0;
+  padding: 9px 11px;
+  color: #58421d;
+  background: linear-gradient(100deg, #ead6a9, #fff7dc);
+}
+.retire-box > .wide span {
+  font-size: 13px;
+  font-weight: 500;
+}
+.retire-box.special > .wide {
+  background: linear-gradient(110deg, #153a39, #285e54);
+  color: #ffdf9b;
+}
+.retire-box.scarce > .wide {
+  background: #833424;
+  color: #fff6d9;
+}
+.edict-form,
+.counsel-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+  text-align: left;
+  color: #362b1b;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.edict-form {
+  padding: 10px;
+}
+.edict-form .tabs {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+}
+.edict-form .tabs button {
+  padding-inline: 3px;
+  min-width: 0;
+  white-space: normal;
+  font-size: 14px;
+}
+.edict-form small {
+  display: block;
+  margin: 0;
+  color: #614e35;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.edict-form h3 {
+  margin: 0;
+}
+.edict-form input[type="number"],
+.edict-form select {
+  font-size: 16px;
+  min-height: 42px;
+  background: #fffaf0;
+  padding: 6px;
+  max-width: 100%;
+  width: 100%;
+  color: #392919;
+  border: 1px solid #aa8855;
+  border-radius: 4px;
+  min-width: 0;
+}
+.edict-form input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  accent-color: #22574c;
+}
+.retire-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  gap: 4px;
+}
+.retire-input button {
+  border: 1px solid #ad8c5a;
+  border-radius: 3px;
+  padding: 5px;
+  color: #4c3b23;
+  background: #fff2d2;
+}
+.edict-quote {
+  background: #e8ecda;
+  border-left: 3px solid #37665b;
+  color: #164842;
+  padding: 8px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.counsel-option {
+  padding: 8px 0 12px;
+  border-bottom: 1px solid #d9c59b;
+  gap: 6px;
+}
+.counsel-option > b {
+  color: #813621;
+  font-size: 16px;
+}
+.edict-form small.reply {
+  color: #215953;
+  padding-left: 8px;
+  border-left: 2px solid #91a48c;
+}
+.edict-form small.caution {
+  color: #9a311c;
 }

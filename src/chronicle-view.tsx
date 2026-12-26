@@ -1,3 +1,4 @@
+import { SpecialCouncil } from "./special-view.tsx";
 import { useState } from "react";
 import { BookOpen, Landmark, UsersRound } from "lucide-react";
 import { type Game, fmt, date } from "./game.ts";
@@ -117,6 +118,7 @@ export function Chronicle({ s, update, back, court, generals }: Props) {
                     。
                   </small>
                 )}
+                <SpecialCouncil s={s} update={update} story />
                 {info.options.map((o, i) => (
                   <button
                     key={i}
