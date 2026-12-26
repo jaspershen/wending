@@ -4532,3 +4532,74 @@ input[type="range"] {
   font-size: 14px;
   margin: 4px 0;
 }
+.map .objective.risk-alert {
+  background: #8b3122;
+  color: #fff3cb;
+  border-color: #e0b26d;
+}
+.enemy-orders {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #ac7542;
+  background: #fff3d9;
+  border-radius: 5px;
+  padding: 10px;
+  color: #46331c;
+  font-size: 15px;
+}
+.enemy-orders > .attack-title,
+.enemy-corps > div,
+.enemy-corps details div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.enemy-orders > .attack-title {
+  font-size: 16px;
+  color: #8e311f;
+}
+.enemy-orders > .attack-title span,
+.enemy-orders small,
+.enemy-corps details {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.enemy-corps {
+  padding: 8px;
+  border: 1px solid #ccae78;
+  background: #fff9e9;
+  display: grid;
+  gap: 5px;
+  border-radius: 4px;
+}
+.enemy-corps.selected {
+  border: 2px solid #20665c;
+  background: #edf5e7;
+}
+.enemy-corps.selected div:nth-child(2) b {
+  color: #19574f;
+}
+.enemy-corps strong {
+  color: #8e311f;
+}
+.enemy-corps summary {
+  color: #1c5d52;
+  font-weight: bold;
+  cursor: pointer;
+}
+.enemy-corps button {
+  font-size: 13px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+@media (max-width: 365px) {
+  .enemy-orders {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .enemy-corps {
+    padding: 6px;
+  }
+}

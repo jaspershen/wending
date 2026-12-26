@@ -276,6 +276,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  25: (old) => ({ ...old, version: 26, invasions: [], defenses: [] }),
   24: (old) => ({ ...old, version: 25, difficulty: 1 }),
   23: (old) => {
     // Preserve orders spent this period. These limits belong to the two save formats.
@@ -580,10 +581,23 @@ export function migrate(input: unknown): Game {
       support: ids(a.support),
     };
   });
+  function invasion(r: unknown) {
+    if (!record(r) || !Array.isArray(r.columns)) invalid();
+    return {
+      ...r,
+      origin: cities.index(r.origin),
+      target: cities.index(r.target),
+      columns: r.columns.map((c) => {
+        if (!record(c)) invalid();
+        return { ...c, city: cities.index(c.city) };
+      }),
+    };
+  }
   function rebind(battle: unknown) {
     if (!record(battle)) invalid();
     return {
       ...battle,
+      ...("assault" in battle ? { assault: invasion(battle.assault) } : {}),
       ...(legacy ? { rival: "" } : {}),
       ...("banner" in battle ? { banner: banner(battle.banner) } : {}),
       ...("defenseBase" in battle
@@ -606,6 +620,10 @@ export function migrate(input: unknown): Game {
       deputy: battle.deputy === -1 ? -1 : officers.index(battle.deputy),
     };
   }
+  if (!Array.isArray(data.invasions) || !Array.isArray(data.defenses))
+    invalid();
+  const invasions = data.invasions.map(invasion),
+    defenses = data.defenses.map(rebind);
   const battle = data.battle === null ? null : rebind(data.battle);
   if (!Array.isArray(data.fronts) || !Array.isArray(data.moves)) invalid();
   const moves = data.moves.map((m) => {
@@ -684,6 +702,8 @@ export function migrate(input: unknown): Game {
   });
   const result = {
     ...data,
+    invasions,
+    defenses,
     conflicts,
     zones,
     legions,

@@ -12,7 +12,7 @@ function connect() {
     });
   return connection;
 }
-export type Slot = "auto" | "manual";
+export type Slot = "auto" | "manual" | "checkpoint";
 function keyFor(slot: Slot, version: number) {
   return version === 1 ? slot : slot + ":v" + version;
 }

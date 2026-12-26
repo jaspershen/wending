@@ -120,9 +120,25 @@ export function foreignStaff(s: Game, enemy: number) {
       role: i < zones.length ? "主将" : "副将",
     }));
 }
-export function rivalFor(s: Game, enemy: number, target: number) {
+export function rivalFor(
+  s: Game,
+  enemy: number,
+  target: number,
+  reserved: string[] = [],
+) {
   const busy = new Set(s.fronts.map((b) => b.rival));
   if (s.battle && !s.battle.outcome) busy.add(s.battle.rival);
+  for (const name of reserved) busy.add(name);
+  for (const r of [
+    ...s.invasions,
+    ...s.defenses.map((f) => f.assault),
+    s.battle?.assault,
+  ]) {
+    if (r) {
+      busy.add(r.leader);
+      busy.add(r.deputy);
+    }
+  }
   const local = district(target);
   const posts = foreignStaff(s, enemy);
   const choices = [

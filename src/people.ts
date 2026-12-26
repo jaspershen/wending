@@ -228,6 +228,19 @@ export function posting(s: Game, id: number) {
   if (!o.hired) {
     const enemy = service(s, id);
     if (enemy < 0) return "";
+    const force = [
+      ...s.invasions,
+      ...s.defenses.map((f) => f.assault),
+      s.battle?.outcome ? undefined : s.battle?.assault,
+    ].find((a) => a && (a.leader === o.id || a.deputy === o.id));
+    if (force)
+      return (
+        s.cities[force.origin].name +
+        "行营" +
+        (force.leader === o.id ? "主将" : "副将") +
+        " · 进攻" +
+        s.cities[force.target].name
+      );
     const fight = [...s.fronts, ...(s.battle ? [s.battle] : [])].find(
       (b) => !b.outcome && b.rival === o.id,
     );

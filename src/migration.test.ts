@@ -52,6 +52,8 @@ for (const name of ["siege", "event", "campaign"]) {
     const {
       conflicts,
       difficulty,
+      invasions,
+      defenses,
       taxDay,
       reforms,
       taxGain,

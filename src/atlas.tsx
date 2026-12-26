@@ -1,3 +1,5 @@
+import { EnemyOrders } from "./incursion.tsx";
+import { enemyField } from "./invasions.ts";
 import { prestige, defectorRealm } from "./captivity.ts";
 import { service, rebelBase } from "./command.ts";
 import { people, courtPeople, posting } from "./people.ts";
@@ -635,6 +637,15 @@ export function RealmProfile({
       <div className="realm-summary">
         平均城防 {defense}　平均民心 {love}　流民 {fmt(refugees)}
       </div>
+      {mobile === null && enemyField(s, id) > 0 && (
+        <>
+          <div className="realm-summary">
+            在外 {fmt(enemyField(s, id))} 人　全国{" "}
+            {fmt(guards + enemyField(s, id))} 人
+          </div>
+          <EnemyOrders s={s} owner={id} locate={locate} />
+        </>
+      )}
       {mobile === null &&
         (throne >= 0 ? (
           <button

@@ -1,3 +1,4 @@
+import { enemyField } from "./invasions.ts";
 import {
   treatyCost,
   heldBy,
@@ -169,10 +170,9 @@ function stormCourt(s: Game, w: Conflict, b: Battle) {
 }
 export function courtPressure(s: Game, w: Conflict) {
   const fall = w.court.at(-1);
-  const reserves = s.cities.reduce(
-    (n, c) => n + (c.owner === w.enemy ? c.guards : 0),
-    0,
-  );
+  const reserves =
+    enemyField(s, w.enemy) +
+    s.cities.reduce((n, c) => n + (c.owner === w.enemy ? c.guards : 0), 0);
   const limit = fall ? fall.force * 4 : 0;
   return { reserves, limit, capitulate: capturedRuler(w) && reserves <= limit };
 }

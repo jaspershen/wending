@@ -1,4 +1,14 @@
 import {
+  type Invasion,
+  strengthOf,
+  corpsName,
+  officersOf,
+  incoming,
+  mobilize,
+  withdrawEnemy,
+  validInvasions,
+} from "./invasions.ts";
+import {
   difficulties,
   validDifficulty,
   normalDifficulty,
@@ -173,6 +183,7 @@ export function date(d: number) {
 export const orders = ["迎击", "突击", "固守", "迂回", "齐射", "破门"];
 export const modes = ["亲自指挥", "观战干预", "全权委任"];
 export type Battle = {
+  assault?: Invasion;
   difficulty?: number;
   rival: string;
   target: number;
@@ -262,7 +273,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -304,6 +315,8 @@ export function fresh() {
     reports: [] as string[],
     unread: 0,
     nextRaid: 43,
+    invasions: [] as Invasion[],
+    defenses: [] as Front[],
     ambush: -1,
     story: 0,
     event: "",
@@ -690,11 +703,14 @@ export function reform(s: Game, order: Reform) {
   return "";
 }
 
+function committed(s: Game, i: number) {
+  return s.defenses.some((f) => leaders(f).includes(i));
+}
 export function districtDefense(s: Game) {
   const z = district(s.ambush, s);
   return {
-    leader: z?.chief >= 0 ? z.chief : defender(s),
-    deputy: z?.deputy ?? -1,
+    leader: z?.chief >= 0 && !committed(s, z.chief) ? z.chief : defender(s),
+    deputy: z && !committed(s, z.deputy) ? z.deputy : -1,
   };
 }
 
@@ -1322,8 +1338,8 @@ export const localArmy = (s: Game) => held(s).reduce((n, c) => n + c.guards, 0);
 export const moveCount = (m: Move) => sum(m.units.map((u) => u.count));
 const active = (s: Game) =>
   s.battle && isFront(s.battle) && !s.battle.outcome
-    ? [...s.fronts, s.battle]
-    : s.fronts;
+    ? [...s.fronts, ...s.defenses, s.battle]
+    : [...s.fronts, ...s.defenses];
 export const pendingCount = (b: Front) =>
   sum(b.pending.map((w) => w.unit.count));
 const expedition = (b: Front) => [
@@ -1785,6 +1801,18 @@ export function check(s: Game) {
     s.hq = s.cities.findIndex((c) => c.owner === s.side);
     report(s, "驻地变更，移驻" + s.cities[s.hq].name + "。");
   }
+  for (const r of [...s.invasions]) {
+    if (
+      s.cities[r.origin].owner === r.owner &&
+      s.cities[r.target].owner === s.side &&
+      s.wars[r.owner] &&
+      s.truce[r.owner] <= s.day
+    )
+      continue;
+    s.invasions.splice(s.invasions.indexOf(r), 1);
+    withdrawEnemy(s, r);
+    report(s, factions[r.owner] + corpsName(s, r) + "进军路线中断，撤回余部。");
+  }
   if (!held(s).length) s.ending = "山河破碎";
   else if (s.fear >= 100) s.ending = s.side === 0 ? "奉诏解甲" : "众叛亲离";
   else if (s.extended && held(s).length === s.cities.length)
@@ -2000,6 +2028,66 @@ export function raidRoute(s: Game, day: number) {
   const [target, origin] = pair;
   return { target, origin, owner: s.cities[origin].owner };
 }
+function openRaid(s: Game) {
+  const r = s.invasions.find((a) => a.arrival <= s.day);
+  if (!r) return false;
+  s.raidOwner = r.owner;
+  s.ambush = r.target;
+  s.event = "边关急报";
+  return true;
+}
+function openDefense(s: Game) {
+  const f = s.defenses.shift();
+  if (!f) return;
+  s.event = "";
+  s.ambush = f.target;
+  s.raidOwner = f.assault!.owner;
+  s.battle = f;
+}
+// Allocate all fronts before showing the first tactical screen. Time is
+// frozen until the last battle of this coordinated attack has been handled.
+function commitResponse(s: Game, r: Invasion, f?: Front) {
+  s.invasions.splice(s.invasions.indexOf(r), 1);
+  if (f) s.defenses.push(f);
+  s.event = "";
+  if (!f) check(s);
+  if (!s.ending && !openRaid(s)) openDefense(s);
+}
+function dispatchEnemy(s: Game) {
+  const arrival = s.nextRaid;
+  s.nextRaid += 50;
+  const orders = mobilize(s, arrival, raidStrength(arrival, s.difficulty));
+  if (!orders.length) return;
+  s.invasions.push(...orders);
+  const partners = [...new Set(orders.map((r) => r.owner))];
+  for (const i of partners) if (!s.wars[i]) declareWar(s, i);
+  for (const r of orders) {
+    report(
+      s,
+      factions[r.owner] +
+        corpsName(s, r) +
+        " · " +
+        officersOf(r) +
+        "率 " +
+        fmt(strengthOf(r)) +
+        " 人进攻" +
+        s.cities[r.target].name +
+        "。",
+    );
+  }
+  const msg =
+    partners.map((i) => factions[i]).join("、") +
+    (partners.length > 1 ? "联军" : "") +
+    "分 " +
+    orders.length +
+    " 路进军，" +
+    date(arrival) +
+    "同日攻打" +
+    orders.map((r) => s.cities[r.target].name).join("、") +
+    "。";
+  report(s, msg);
+  log(s, msg);
+}
 export function advance(
   s: Game,
   days: number,
@@ -2060,6 +2148,13 @@ export function advance(
     approachCaptives(s, random);
     if (s.day % 10 === 0) reviewLoyalty(s, random);
     march(s);
+    if (
+      s.regional &&
+      !s.ending &&
+      s.day === s.nextRaid - 10 &&
+      !s.invasions.length
+    )
+      dispatchEnemy(s);
     if (s.day % 30 === 0) {
       s.fear -= 2;
       log(
@@ -2083,6 +2178,8 @@ export function advance(
     if (!s.path && s.day >= 180) s.event = "陈桥驿变";
     else if (s.story < 3 && s.day >= [10, 65, 125][s.story])
       s.event = ["河朔流民", "禁中密诏", "诸将夜宴"][s.story++];
+    else if (openRaid(s)) break;
+    // A legacy campaign may already be inside its ten-day warning period.
     else if (s.day >= s.nextRaid) {
       s.nextRaid = s.day + 50;
       const raid = raidRoute(s, s.day);
@@ -2462,7 +2559,28 @@ export function choose(s: Game, i: number) {
     );
   } else if (event === "边关急报") {
     const c = s.cities[s.ambush];
+    const r = incoming(s);
     if (i === 0 || i === 3) {
+      if (r) {
+        const base = depot(s, s.ambush);
+        const rows =
+          i === 0
+            ? [{ source: JOINT, count: army(s) }]
+            : [
+                { source: base, count: s.cities[base].guards },
+                { source: post(base), count: s.cities[base].imperial },
+                { source: royalPost(base), count: s.cities[base].royal },
+              ].filter((u) => u.count);
+        const staff =
+          i === 0 ? { leader: defender(s), deputy: -1 } : districtDefense(s);
+        return relieve(
+          s,
+          staff.leader,
+          { deputies: staff.deputy < 0 ? [] : [staff.deputy], generals: [] },
+          0,
+          rows,
+        );
+      }
       const err = start(
         s,
         s.ambush,
@@ -2480,13 +2598,22 @@ export function choose(s: Game, i: number) {
     if (i === 1 && s.money >= 1800) {
       s.money -= 1800;
       if (s.wars[s.raidOwner]) theater(s, s.raidOwner).expense += 1800;
+      if (r) withdrawEnemy(s, r);
       log(s, c.name + "募兵固守，敌军退却。");
     } else {
       if (s.wars[s.raidOwner])
         territory(theater(s, s.raidOwner), s.ambush, false);
-      loseCity(s, s.ambush, raidStrength(s.day, s.difficulty));
+      loseCity(
+        s,
+        s.ambush,
+        r ? strengthOf(r) : raidStrength(s.day, s.difficulty),
+      );
       s.fear += 12;
       log(s, "放弃" + c.name + "，朝野震动。");
+    }
+    if (r) {
+      commitResponse(s, r);
+      return "";
     }
   } else {
     if (event === "河朔流民") {
@@ -2700,8 +2827,7 @@ export function commandCandidates(s: Game, a?: Legion | Front, relief = false) {
     !captor(s, i) &&
     (current.includes(i) ||
       available(s, i) ||
-      home?.chief === i ||
-      home?.deputy === i)
+      (!committed(s, i) && (home?.chief === i || home?.deputy === i)))
       ? [i]
       : [],
   );
@@ -2815,6 +2941,7 @@ export function relieve(
     pending.sort((a, b) => a.arrival - b.arrival);
   }
   const count = sum(units.map((u) => u.count));
+  const r = incoming(s);
   const f: Front = {
     ...makeBattle(
       s,
@@ -2824,8 +2951,9 @@ export function relieve(
       count,
       mode,
       true,
-      raidStrength(s.day, s.difficulty),
+      r ? strengthOf(r) : raidStrength(s.day, s.difficulty),
     ),
+    ...(r ? { assault: r, rival: r.leader, difficulty: r.difficulty } : {}),
     stance: 0,
     departed: s.day,
     arrival: s.day,
@@ -2842,8 +2970,11 @@ export function relieve(
       : { reliefDeputies: [...staff.deputies] }),
   };
   if (s.wars[s.raidOwner]) theater(s, s.raidOwner);
-  s.event = "";
-  s.battle = f;
+  if (r) commitResponse(s, r, f);
+  else {
+    s.event = "";
+    s.battle = f;
+  }
   log(
     s,
     (leader === 0
@@ -3108,6 +3239,8 @@ export function finish(
     base.guards = local;
   } else losses(s, b.start - sum(b.ours));
   if (win) {
+    // recordBattle has already taken half the surviving attackers prisoner.
+    if (b.assault) withdrawEnemy(s, b.assault, Math.ceil(sum(b.enemy) / 2));
     s.wins++;
     s.glory += 8;
     s.trust += 5;
@@ -3137,8 +3270,9 @@ export function finish(
     s.trust -= 6;
     o.loyal = clamp(o.loyal - 5);
     if (b.defense) {
-      loseCity(s, b.target, Math.max(1000, sum(b.enemy)));
-      c.guards = Math.max(1000, sum(b.enemy));
+      const occupiers = b.assault ? sum(b.enemy) : Math.max(1000, sum(b.enemy));
+      loseCity(s, b.target, occupiers);
+      c.guards = occupiers;
     } else {
       c.guards = Math.max(
         600,
@@ -3283,7 +3417,12 @@ export function tick(s: Game, b: Battle = s.battle!) {
   // Command modifies enemy damage around a baseline of 80. Unnamed
   // captains fight at 60 when all regular staff are deployed or captured.
   const enemySkill =
-    s.officers.find((other) => other.id === b.rival)?.skill ?? 60;
+    (s.officers.find((other) => other.id === b.rival)?.skill ?? 60) +
+    (b.assault?.deputy
+      ? Math.round(
+          (s.officers.find((o) => o.id === b.assault!.deputy)?.skill ?? 0) / 10,
+        )
+      : 0);
   const closed = b.phase && b.wall > 0;
   const enemy = opposition(s, b, enemySkill);
   // Only the first ranks reach an intact gate. Extra troops can replace losses.
@@ -3424,6 +3563,12 @@ export function closeBattle(s: Game) {
   const b = s.battle!;
   if (!b.outcome) return;
   s.battle = null;
+  if (s.ending) return;
+  if (s.defenses.length) {
+    openDefense(s);
+    return;
+  }
+  if (openRaid(s)) return;
   advance(s, 3 + Math.ceil(b.duration / 5));
 }
 export function available(s: Game, i: number) {
@@ -3453,6 +3598,20 @@ export function declareWar(s: Game, i: number) {
   return "";
 }
 function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
+  for (const r of s.invasions.filter((a) => a.owner === w.enemy)) {
+    if (result === "受降" || result === "攻灭") w.prisoners += strengthOf(r);
+    else withdrawEnemy(s, r);
+    report(
+      s,
+      corpsName(s, r) +
+        "因" +
+        result +
+        "停止进攻" +
+        s.cities[r.target].name +
+        "。",
+    );
+  }
+  s.invasions = s.invasions.filter((r) => r.owner !== w.enemy);
   w.result = result;
   w.ended = s.day;
   w.envoy = "";
@@ -4493,9 +4652,12 @@ export function valid(obj: unknown): obj is Game {
     );
   }
   // Visiting companies have variable length, unlike the fixed city roster.
-  const { cities, legions, zones, conflicts, ...fixed } = base;
+  const { cities, legions, zones, conflicts, invasions, defenses, ...fixed } =
+    base;
   if (
     !matches(fixed, s) ||
+    !Array.isArray(s.invasions) ||
+    !Array.isArray(s.defenses) ||
     !validReforms(s) ||
     s.taxGain < 0 ||
     s.taxGain > s.taxTotal ||
@@ -4715,7 +4877,7 @@ export function valid(obj: unknown): obj is Game {
         return false;
       if (!b.outcome) {
         const enemy = b.defense
-          ? attacker(s, b.target)
+          ? (b.assault?.owner ?? attacker(s, b.target))
           : s.cities[b.target].owner;
         if (
           enemy === undefined ||
@@ -4774,11 +4936,11 @@ export function valid(obj: unknown): obj is Game {
   function validFront(f: Front) {
     if (f.defense) {
       if (
-        s.battle !== f ||
+        (s.battle !== f && !s.defenses.includes(f)) ||
         f.routes?.length ||
         f.timing !== "先到先战" ||
         f.garrison ||
-        f.target !== s.ambush ||
+        (s.battle === f && f.target !== s.ambush) ||
         f.departed !== s.day ||
         f.arrival !== s.day ||
         !f.direct ||
@@ -4861,13 +5023,21 @@ export function valid(obj: unknown): obj is Game {
       return false;
   }
   historicalBattle = false;
+  if (
+    !s.defenses.every((f) => f && f.defense && validBattle(f) && validFront(f))
+  )
+    return false;
   for (const i of officerSet) {
     if (
       used.has(i) &&
-      !(
-        s.battle?.defense &&
-        (!isFront(s.battle) || !s.battle.banner) &&
-        assigned(s, i) === district(s.battle.target, s)
+      ![...s.defenses, ...(s.battle ? [s.battle] : [])].some(
+        (f) =>
+          f.defense &&
+          (!isFront(f) || !f.banner) &&
+          assigned(s, i) === district(f.target, s) &&
+          (f.leader === i ||
+            f.deputy === i ||
+            (isFront(f) && f.support.includes(i))),
       )
     )
       return false;
@@ -4876,6 +5046,8 @@ export function valid(obj: unknown): obj is Game {
   if (
     !s.fronts.every(
       (f) =>
+        !f.defense &&
+        !f.assault &&
         validBattle(f) &&
         validFront(f) &&
         !f.outcome &&
@@ -4927,6 +5099,7 @@ export function valid(obj: unknown): obj is Game {
     )
       return false;
   }
+  if (!validInvasions(s)) return false;
   return s.moves.every(
     (m) =>
       matches({ origin: 0, target: 0, departed: 0, arrival: 0 }, m) &&

@@ -1,3 +1,4 @@
+import { EnemyOrders } from "./incursion.tsx";
 import { difficulties, enemyRelief } from "./opposition.ts";
 import {
   ORDERS_PER_TEN_DAYS,
@@ -2731,6 +2732,7 @@ export function Command({
           </button>
         ))}
       </div>
+      {(tab === 0 || tab === 2) && <EnemyOrders s={s} locate={locate} />}
       {tab === 3 && <Logistics s={s} update={update} city={base} />}
       {tab === 4 && (
         <Districts

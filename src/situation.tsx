@@ -252,7 +252,9 @@ export function ForceLayer({
         const clash = !!(mobile.length && guards.length && d.owner !== s.side);
         const name =
           d.kind === "来袭"
-            ? "预计来袭"
+            ? d.status === "预计来袭"
+              ? "预计来袭"
+              : "敌军来袭"
             : d.route
               ? (rows.length > 1 ? "合兵" : d.status) +
                 " · " +
@@ -331,7 +333,7 @@ export function SituationList({
       </div>
       <small>
         放大至 3
-        倍显示兵力。实线为已行路程，虚线为余程，红色虚线为预计来袭方向。点下方部队可定位，点地图军标看详情。
+        倍显示兵力。实线为已行路程，虚线为余程，红色虚线为敌军进攻方向。点下方部队可定位，点地图军标看详情。
       </small>
       {(
         [
@@ -500,7 +502,7 @@ export function SituationDetail({
                         {d.kind === "来袭" ? "预计" : " "}抵达 · 余{" "}
                         {d.route.arrival - s.day} 日
                       </small>
-                      {d.kind === "来袭" && (
+                      {d.status === "预计来袭" && (
                         <small>
                           斥候推测，来路、将领和目标可能随战局改变。
                         </small>

@@ -1,3 +1,5 @@
+import { EnemyOrders } from "./incursion.tsx";
+import { incoming, strengthOf } from "./invasions.ts";
 import { difficulties } from "./opposition.ts";
 import { Growth } from "./growth.tsx";
 import { Treasury } from "./treasury.tsx";
@@ -574,7 +576,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   function jump(v: string) {
     if (v === "军务")
       return military(
-        s.fronts.length || s.legions.length || s.moves.length ? 0 : 4,
+        s.invasions.length ||
+          s.fronts.length ||
+          s.legions.length ||
+          s.moves.length
+          ? 0
+          : 4,
       );
     if (v === "内政" && !own && our.length) focus(s.cities.indexOf(our[0]));
     open(v);
@@ -616,6 +623,38 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     { slot: Slot; json: string; version: number }[]
   >([]);
   const [manualError, manualWarning] = useState("");
+  const [backupDates, remember] = useState<
+    { slot: Slot; day: number; path: string }[]
+  >([]);
+  useEffect(() => {
+    if (!s.ending) return;
+    let live = true;
+    Promise.all(
+      (["checkpoint", "manual"] as const).map(async (slot) => {
+        const record = await read(slot).catch(() => null);
+        const g = record?.game;
+        return g && !g.ending ? [{ slot, day: g.day, path: g.path }] : [];
+      }),
+    ).then((rows) => {
+      if (live) remember(rows.flat());
+    });
+    return () => {
+      live = false;
+    };
+  }, [s.ending]);
+  async function restore(slot: Slot) {
+    try {
+      const g = (await read(slot))?.game;
+      if (!g || g.ending) {
+        say("没有可继续的进度");
+        return;
+      }
+      if (confirm("回到" + date(g.day) + "？将替换当前自动档，手动档不变。"))
+        load(g);
+    } catch (e) {
+      failed(e);
+    }
+  }
   useEffect(() => {
     read("manual").catch((e) => manualWarning(message(e)));
     Promise.all(
@@ -629,6 +668,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   }, []);
 
   useEffect(() => {
+    // Keep a playable position before a blocking event or battle. A loss
+    // may be saved in the auto slot, but never replaces this checkpoint.
+    if (!s.ending && !s.event && !s.battle && !s.defenses.length)
+      save(s, "checkpoint").catch(failed);
     if (s !== initial)
       save(s)
         .then(() => setWriteFailed(false))
@@ -753,6 +796,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     ] ?? "军";
   const targetFront = s.fronts.find((f) => f.target === city);
   const atRisk = s.fear >= 75;
+  const assault = incoming(s);
+  const defeat = ["奉诏解甲", "众叛亲离", "山河破碎"].includes(s.ending);
   return (
     <main>
       <header>
@@ -954,7 +999,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             </div>
           </div>
         </div>
-        {defense ? (
+        {atRisk ? (
+          <button className="objective risk-alert" onClick={() => open("朝堂")}>
+            猜忌 {s.fear}/100 · 朝堂
+          </button>
+        ) : defense ? (
           <button className="objective" onClick={() => military(4)}>
             <Flag size={16} />
             军区总览 · {bases(s).length}
@@ -967,28 +1016,38 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <ChevronRight size={15} />
           </button>
         )}
-        {(s.unread > 0 ||
+        {(s.invasions.length > 0 ||
+          s.unread > 0 ||
           s.fronts.length + s.legions.length > 0 ||
           s.moves.length > 0) && (
           <button
-            className={"courier " + (s.unread ? "urgent" : "")}
+            className={
+              "courier " + (s.unread || s.invasions.length ? "urgent" : "")
+            }
             onClick={() => military(s.unread ? 2 : 0)}
           >
             {s.unread ? <ScrollText size={16} /> : <Swords size={16} />}
             <b>
-              {s.unread
-                ? "军报 " + s.unread
-                : s.fronts.length +
-                  s.legions.length +
-                  s.moves.length +
-                  " 路在外"}
+              {s.invasions.length
+                ? s.invasions.length + " 路来袭"
+                : s.unread
+                  ? "军报 " + s.unread
+                  : s.fronts.length +
+                    s.legions.length +
+                    s.moves.length +
+                    " 路在外"}
             </b>
             <span>
-              {s.unread
-                ? s.reports[0].split("　").slice(1).join("　")
-                : imperialCommand(s)
-                  ? "亲征 · " + imperialCommand(s)
-                  : s.cities[s.hq].name + "坐镇 · 京师留守 " + fmt(army(s))}
+              {s.invasions.length
+                ? s.invasions.map((a) => s.cities[a.target].name).join("、") +
+                  " · " +
+                  Math.max(0, s.invasions[0].arrival - s.day) +
+                  " 日后"
+                : s.unread
+                  ? s.reports[0].split("　").slice(1).join("　")
+                  : imperialCommand(s)
+                    ? "亲征 · " + imperialCommand(s)
+                    : s.cities[s.hq].name + "坐镇 · 京师留守 " + fmt(army(s))}
             </span>
             <ChevronRight size={15} />
           </button>
@@ -1208,7 +1267,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           }}
         >
           <article
-            key={scene + audience}
+            key={
+              scene + audience + (s.event === "边关急报" ? "/" + s.ambush : "")
+            }
             className={
               b
                 ? "war"
@@ -1307,7 +1368,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         " 城，自立需领有 " +
                         goal(8) +
                         " 城。"}
-                    猜忌达到 100 或城池尽失即落败。
+                    没有年限。猜忌达到 100 或城池尽失即落败。
                   </p>
                   <Meter n={power(s)} label="军权" />
                   <Meter n={s.fear} label={court(s)} red />
@@ -1327,7 +1388,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 <>
                   <p>
                     右上角可切换「疆域」和「军区」。放大至 3
-                    倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是下一旬可能的来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
+                    倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是敌军来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
                   <h3>发展经济</h3>
                   <p>
@@ -1400,12 +1461,21 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     军报抵达会暂停推进。进「军务 →
                     军团」派另一名将领从多个军营合兵增援，或让整路人马撤往己方城池休整三日、转援另一战场。援军抵达后与主力会师。单场战斗点「调度」转为分路作战，再下达军令。边关急报可从「自选援军」多营选兵，任命主副将与随军将领，或派就绪军团整团驰援。先到先战，行程每差一日，晚两刻参战。撤军保留建制，转援并入友军须确认解散。要换战场并保留番号，请选「整军改派」。
                   </p>
+                  <h3>敌军与联军</h3>
+                  <p>
+                    敌国提前十日从相连州城抽兵，任命将领，集中攻打薄弱边城。休闲、标准、困难最多分别有一、二、三路进攻。标准和困难可能遇到多国联军。点「军务
+                    →
+                    军报」看各路主副将、兵源和目标。分别议和可拆散联军，攻下出发地能迫使该路撤回。
+                  </p>
+                  <p>
+                    同日遇袭先为各城派兵，再逐场指挥。已出动的将领和军队不能重复使用。若先攻下敌国全部城池，在外敌军也计入降卒。
+                  </p>
                   <h3>战争难度 · {difficulties[s.difficulty].name}</h3>
                   <p>
                     在「菜单」切换难度。标准、困难下，邻城可分别抽调四成、五成守军，每城至少留八百人。每战最多增援六千、一万人。交锋时才调兵，已被我军进攻的城池无法出援。可先攻邻城，牵制敌军。
                   </p>
                   <p>
-                    敌将统率影响反击。京师、行都守军反击额外增强四分之一。城门未破时，标准、困难分别只能展开六千五百、五千人的攻势。来袭兵力分别为休闲的两倍、三倍。休闲沿用原版规则。
+                    敌将统率影响反击。京师、行都守军反击额外增强四分之一。城门未破时，标准、困难分别只能展开六千五百、五千人的攻势。每路来袭兵力上限分别为休闲的两倍、三倍，受敌国可调兵力限制。
                   </p>
                   <h3>先打一场辽州之战</h3>
                   <p>
@@ -1662,6 +1732,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     军心、声望、亲军和忠诚至少 75 的将领决定军权。猜忌升至 100
                     将失去权力。{!s.path ? "陈桥接受拥立需军权 68。" : ""}
                   </p>
+                  <p className={atRisk ? "caution" : ""}>
+                    每月初猜忌 −2。每次大捷 +{s.side === 0 ? 7 : 2}，败退
+                    +9，弃城 +12。目前再增加 {100 - s.fear} 即落败。
+                  </p>
                   <button
                     className="wide teal"
                     onClick={() =>
@@ -1687,7 +1761,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.25　{cache}</p>
+                  <p>陈桥风云　V0.26　{cache}</p>
                   <section className="challenge">
                     <div className="row">
                       <b>战争难度</b>
@@ -1711,7 +1785,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </div>
                     <small>{difficulties[s.difficulty].description}</small>
                     <small>
-                      下次出征或遇袭时生效，已出发的部队沿用原难度。
+                      下次组军出征时生效，双方已出发的部队沿用原难度。
                     </small>
                   </section>
                   <button className="choice" onClick={() => open("玩法")}>
@@ -1800,15 +1874,38 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <h4>
                     {date(s.day)}　军权 {power(s)}　猜忌 {s.fear}
                   </h4>
+                  {assault && s.event === "边关急报" && (
+                    <EnemyOrders
+                      s={s}
+                      pick={(target) =>
+                        update((g) => {
+                          const r = g.invasions.find(
+                            (a) => a.target === target,
+                          );
+                          if (r && r.arrival <= g.day) {
+                            g.ambush = r.target;
+                            g.raidOwner = r.owner;
+                          }
+                        })
+                      }
+                    />
+                  )}
                   <p>
                     {s.event === "边关急报"
                       ? s.cities[s.ambush].name +
                         "烽火骤起，" +
                         (factions[s.raidOwner] || "敌") +
                         "军 " +
-                        fmt(raidStrength(s.day, s.difficulty)) +
+                        fmt(
+                          assault
+                            ? strengthOf(assault)
+                            : raidStrength(s.day, s.difficulty),
+                        ) +
                         " 人来袭！领兵者为" +
-                        enemyLabel(s, rivalFor(s, s.raidOwner, s.ambush)) +
+                        enemyLabel(
+                          s,
+                          assault?.leader ?? rivalFor(s, s.raidOwner, s.ambush),
+                        ) +
                         "。" +
                         district(s.ambush, s).name +
                         "可调 " +
@@ -1864,12 +1961,39 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     城，获胜 {s.wins} 场。
                   </p>
                   <p>
-                    {s.fear >= 100
-                      ? "猜忌已满，昔日权柄尽失。"
-                      : !our.length
-                        ? "最后一城失陷。"
-                        : "中原大局已定，此卷至此落笔。"}
+                    {s.ending === "山河破碎"
+                      ? "最后一城失陷，已无立足之地。"
+                      : s.fear >= 100
+                        ? court(s) +
+                          "达到 100，昔日权柄尽失。朝堂中可用一道政令和 1,200 贯降低 14 点猜忌。"
+                        : !our.length
+                          ? "最后一城失陷。"
+                          : "中原大局已定，此卷至此落笔。"}
                   </p>
+                  {defeat && (
+                    <>
+                      <p>
+                        本局没有年份限制。
+                        {backupDates.length
+                          ? "选择一份进度继续。"
+                          : "这台设备上未找到可恢复的事发前进度或手动档。"}
+                      </p>
+                      {backupDates.map((item) => (
+                        <button
+                          className="choice"
+                          key={item.slot}
+                          onClick={() => restore(item.slot)}
+                        >
+                          {item.slot === "manual"
+                            ? "读取手动存档"
+                            : "回到事发前"}
+                          <small>
+                            {date(item.day)} · {item.path || "陈桥风云"}
+                          </small>
+                        </button>
+                      ))}
+                    </>
+                  )}
                   {s.log.slice(0, 4).map((l, i) => (
                     <p className="log" key={i}>
                       {l}
@@ -1889,9 +2013,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <button onClick={download}>导出存档</button>
                     <button
                       className="teal"
-                      onClick={() => load(newCampaign(s.difficulty))}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "确定重回 959 年？会替换自动档和事发前进度，保留手动存档。",
+                          )
+                        )
+                          load(newCampaign(s.difficulty));
+                      }}
                     >
-                      再起风云
+                      重开 · 959年
                     </button>
                   </div>
                 </>
@@ -1915,6 +2046,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   {b.outcome ? (
                     <div className="report">
                       <h3>{b.outcome}</h3>
+                      {b.assault && (
+                        <p>
+                          {factions[b.assault.owner]} ·{" "}
+                          {s.cities[b.assault.origin].name}行营　另有{" "}
+                          {s.defenses.length} 路待战
+                        </p>
+                      )}
                       {b.rival && (
                         <strong>
                           {b.outcome === "大捷" ? "俘获敌将" : "敌方主将"} ·{" "}
@@ -1949,7 +2087,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           update(closeBattle);
                         }}
                       >
-                        回到舆图 · 结算至多 {3 + Math.ceil(b.duration / 5)} 日
+                        {s.ending
+                          ? "查看终章"
+                          : s.defenses.length
+                            ? "下一战 · " + s.cities[s.defenses[0].target].name
+                            : "回到舆图 · 结算至多 " +
+                              (3 + Math.ceil(b.duration / 5)) +
+                              " 日"}
                       </button>
                       {b.notes.map((n, i) => (
                         <p key={i} className="log">
@@ -1963,6 +2107,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         敌将 · {enemyLabel(s, b.rival)} ·{" "}
                         {difficulties[b.difficulty ?? 0].name}
                       </small>
+                      {b.assault && (
+                        <small>
+                          {factions[b.assault.owner]} ·{" "}
+                          {s.cities[b.assault.origin].name}行营
+                          {b.assault.deputy && " · 副将 " + b.assault.deputy}
+                        </small>
+                      )}
                       <small>{formation(battleCounts(s, b))}</small>
                       {isFront(b) && b.support.length > 0 && (
                         <small>

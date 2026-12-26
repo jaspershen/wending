@@ -1,3 +1,4 @@
+import { corpsName, officersOf, strengthOf } from "./invasions.ts";
 import {
   addUnit,
   battleCounts,
@@ -50,6 +51,7 @@ export function deployments(s: Game) {
       .join("、");
   const fronts = [
     ...s.fronts,
+    ...s.defenses,
     ...(s.battle && isFront(s.battle) && !s.battle.outcome ? [s.battle] : []),
   ];
   for (const [target, c] of s.cities.entries()) {
@@ -169,10 +171,28 @@ export function deployments(s: Game) {
       resting ? "休整" : "待会师",
     );
   }
-  // Enemy raiders spawn at contact. Their approach is a forecast, not a
-  // second garrison or a commitment to attack through a future truce.
+  for (const a of s.invasions)
+    result.push({
+      owner: a.owner,
+      target: a.target,
+      kind: "来袭",
+      name: factions[a.owner] + corpsName(s, a),
+      count: strengthOf(a),
+      commander: officersOf(a),
+      status: a.arrival > s.day ? "进军中" : "抵达",
+      ...(a.arrival > s.day
+        ? {
+            route: {
+              origin: a.origin,
+              departed: a.departed,
+              arrival: a.arrival,
+            },
+          }
+        : {}),
+    });
+  // Imminent attacks from pre-mobilization saves retain their forecast.
   const remaining = s.nextRaid - s.day;
-  if (remaining > 0 && remaining <= 10 && !s.ending) {
+  if (!s.invasions.length && remaining > 0 && remaining <= 10 && !s.ending) {
     const raid = raidRoute(s, s.nextRaid);
     if (raid)
       result.push({

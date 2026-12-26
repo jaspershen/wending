@@ -85,8 +85,9 @@ function firstMonth() {
 test("两项新政、五州市集和工坊按日完工，月初先竣工再收税，开支只扣一次", () => {
   firstMonth();
 });
-test("保持两成上缴，购粮、守边、建宋及夜市增收可连续运行八个月", () => {
+test("休闲难度保持两成上缴，购粮、守边、建宋及夜市增收可连续运行八个月", () => {
   const s = firstMonth();
+  s.difficulty = 0; // One paid border response per wave in this budget scenario.
   assert.ok(develop(s, reform(2)));
   for (let d = 31; d <= 240; d++) {
     if (s.event === "陈桥驿变") {
@@ -147,6 +148,7 @@ test("港口只在沿海州可建，与工坊、市集和夜市的加成按税�
 test("工程失守暂停，收复后续建，月底未完工不计入上缴", () => {
   const s = newCampaign();
   s.day = 24;
+  s.nextRaid = 999; // Isolate construction from military reports.
   s.story = 3;
   const c = s.cities[1];
   build(s, project(0, 1));

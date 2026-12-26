@@ -123,8 +123,9 @@ test("拒绝后每隔二十日再劝，读档不重掷，投敌后不能营救�
 });
 test("实际边关来袭由旧将带兵，可再俘并招回，原国不再派他作战", () => {
   const s = setup();
-  s.nextRaid = 12;
-  through(s, 12);
+  s.difficulty = 0;
+  s.nextRaid = 21; // The defection must precede the enemy muster on day 11.
+  through(s, 21);
   assert.equal(s.event, "边关急报");
   assert.equal(s.raidOwner, 1);
   assert.equal(choose(s, 0), "");
