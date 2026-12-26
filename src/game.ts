@@ -1,3 +1,9 @@
+import {
+  newChronicle,
+  chronicleTurn,
+  validChronicle,
+  reconcileStory,
+} from "./chronicle.ts";
 import { newHouse, houseTurn, validHouse } from "./dynasty.ts";
 import { newIntel, validIntel } from "./intel-state.ts";
 import { processIntel } from "./intelligence.ts";
@@ -300,7 +306,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 34;
+export const SAVE_VERSION = 35;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -311,6 +317,7 @@ export function fresh() {
     economy: newEconomy(),
     intel: newIntel(),
     house: newHouse(),
+    chronicle: newChronicle(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -1888,6 +1895,7 @@ export function check(s: Game) {
     withdrawEnemy(s, r);
     report(s, factions[r.owner] + corpsName(s, r) + "进军路线中断，撤回余部。");
   }
+  reconcileStory(s);
   if (!held(s).length) s.ending = "山河破碎";
   else if (s.side === 0 && s.fear >= 100) s.ending = "奉诏解甲";
   else if (s.extended && held(s).length === s.cities.length)
@@ -2222,6 +2230,7 @@ export function advance(
   s: Game,
   days: number,
   random: () => number = Math.random,
+  pauseForStory = false,
 ) {
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
     const housePrior = s.house.news[0],
@@ -2361,6 +2370,7 @@ export function advance(
         s.event = "边关急报";
       }
     }
+    if (chronicleTurn(s) && pauseForStory) break;
     if (
       housePrior !== s.house.news[0] ||
       intelPrior !== s.intel.reports[0] ||
@@ -4881,6 +4891,7 @@ export function valid(obj: unknown): obj is Game {
     economy,
     intel,
     house,
+    chronicle,
     ...fixed
   } = base;
   if (
@@ -4988,11 +4999,12 @@ export function valid(obj: unknown): obj is Game {
     !Array.isArray(s.moves) ||
     !validWorld(s) ||
     !validRecords(s) ||
+    !validHouse(s) ||
+    !validChronicle(s) ||
     !validCivil(s) ||
     !validCounsel(s) ||
     !validEconomy(s) ||
-    !validIntel(s) ||
-    !validHouse(s)
+    !validIntel(s)
   )
     return false;
   const districtsSeen = new Set<number>(),

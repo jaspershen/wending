@@ -1,3 +1,4 @@
+import { newChronicle } from "./chronicle.ts";
 import { newHouse } from "./dynasty.ts";
 import { newIntel } from "./intel-state.ts";
 import { newEconomy } from "./economy.ts";
@@ -283,6 +284,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  34: (old) => ({ ...old, version: 35, chronicle: newChronicle() }),
   33: (old) => ({ ...old, version: 34, house: newHouse() }),
   32: (old) => ({ ...old, version: 33, intel: newIntel() }),
   31: (old) => ({ ...old, version: 32, economy: newEconomy() }),

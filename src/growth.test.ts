@@ -48,7 +48,7 @@ function topFive(s: Game, index: number) {
     .map((x) => x.id);
 }
 function firstMonth() {
-  const s = newCampaign(),
+  const s = newCampaign(1, 959),
     money = s.money;
   build(s, reform(0));
   build(s, reform(1));
@@ -105,11 +105,16 @@ test("休闲难度保持两成上缴，购粮、守边、建宋及夜市增收�
       );
     if (s.grain < rations(s) * 3)
       assert.equal(buyGrain(s, Math.ceil((rations(s) * 10) / grainPrice)), "");
+    const expected = d === 210 ? monthlyTax(s) : 0;
     advance(s, 1);
     assert.equal(s.day, d);
     assert.equal(s.arrears, 0);
     assert.ok(s.grain > 0);
-    if (d === 210) assert.equal(s.taxTotal, 10758);
+    // A flood can change the tax base before the night market opens.
+    if (d === 210) {
+      assert.equal(s.taxTotal, expected);
+      assert.equal(expected, 10755);
+    }
   }
   assert.equal(s.reforms[2], -1);
   assert.ok(s.cities.every((c) => c.rate === 20));

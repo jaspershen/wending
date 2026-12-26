@@ -1,3 +1,4 @@
+import { newChronicle } from "./chronicle.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -81,7 +82,12 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
     "utf8",
   );
   const s = decode(raw);
-  assert.deepEqual(s, { ...JSON.parse(raw), version: 34, house: newHouse() });
+  assert.deepEqual(s, {
+    ...JSON.parse(raw),
+    version: 35,
+    chronicle: newChronicle(),
+    house: newHouse(),
+  });
   assert.ok(s.intel.orders.length);
   reload(s);
 });

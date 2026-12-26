@@ -89,6 +89,15 @@ export const ministers = [
   portrait("窦仪", 91, 82, 91, 98, 88, 42),
   portrait("范质", 96, 84, 92, 93, 70, 62),
 ];
+const visitors = [
+  portrait("沈伦", 88, 97, 92, 96, 84, 48),
+  portrait("吕余庆", 94, 84, 91, 95, 87, 45),
+];
+function admitted(s: Game, name: string) {
+  return (
+    !visitors.some((o) => o.name === name) || s.chronicle.joined.includes(name)
+  );
+}
 const names = [
   "子衡",
   "知远",
@@ -129,7 +138,9 @@ const clerks = Array.from("顾严陆孟姚秦冯周许苏何温谢段林叶贺�
       );
     }),
 );
-const pool = new Map([...ministers, ...clerks].map((o) => [o.name, o]));
+const pool = new Map(
+  [...ministers, ...visitors, ...clerks].map((o) => [o.name, o]),
+);
 export function profile(s: Game, name: string) {
   const p = pool.get(name)!;
   const shared = s.officers.find((o) => o.id === name);
@@ -148,7 +159,10 @@ const home = (s: Game, id: string) =>
 function free(s: Game, name: string) {
   const id = s.officers.findIndex((o) => o.id === name);
   return (
-    pool.has(name) && !civilOffice(s, name) && (id === -1 || available(s, id))
+    pool.has(name) &&
+    admitted(s, name) &&
+    !civilOffice(s, name) &&
+    (id === -1 || available(s, id))
   );
 }
 function merit(o: Scholar, seat: string) {
@@ -164,7 +178,9 @@ const localRank = [...clerks].sort(ranked(""));
 export function candidates(s: Game, seat: string) {
   const used = new Set(s.civil.posts.map((p) => p.name));
   return [
-    ...ministers.filter((o) => free(s, o.name)).map((o) => profile(s, o.name)),
+    ...[...visitors, ...ministers]
+      .filter((o) => free(s, o.name))
+      .map((o) => profile(s, o.name)),
     ...localRank
       .filter((o) => !used.has(o.name))
       .sort(ranked(seat))
@@ -605,6 +621,7 @@ export function validCivil(s: Game) {
       seats.has(p.seat) ||
       names.has(p.name) ||
       !pool.has(p.name) ||
+      !admitted(s, p.name) ||
       !(p.last === -1 || (nat(p.last) && p.last <= s.day)) ||
       typeof p.work !== "string" ||
       p.work.length > 120

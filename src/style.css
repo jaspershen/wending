@@ -5463,3 +5463,88 @@ details.spy-letter summary small {
 .house-study b {
   color: #205950;
 }
+
+/* 天下纪事 */
+.chronicles .tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.chronicles .row {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.story-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #bc9b61;
+  padding-bottom: 9px;
+}
+.story-head > span {
+  color: #fff3d2;
+  background: #993525;
+  border: 1px solid #8e3223;
+  box-shadow: inset 0 0 0 2px #fff3d2;
+  padding: 6px 9px;
+  font-weight: bold;
+  font-size: 16px;
+  letter-spacing: 0.13em;
+  writing-mode: vertical-rl;
+}
+.story-outcome .story-head > span {
+  background: #1f5c51;
+  border-color: #1f5c51;
+}
+.story-head h3 {
+  margin: 0 0 3px;
+  font-size: 22px;
+  letter-spacing: 0.12em;
+}
+.content .story-cause {
+  color: #1e594f;
+  font-weight: bold;
+}
+.chronicles .edict-box p {
+  margin: 0;
+  line-height: 1.6;
+  font-size: 16px;
+}
+.chronicles .story-option {
+  display: block;
+  text-align: left;
+  padding: 9px 10px;
+  border: 1px solid #b7985f;
+  border-radius: 4px;
+  background: #fffae9;
+  line-height: 1.4;
+  font-size: 16px;
+  color: #4d321c;
+}
+.story-option small {
+  display: block;
+  margin-top: 2px;
+}
+.chronicles .story-option[aria-pressed="true"] {
+  border-color: #1f5c51;
+  background: #e5ebd6;
+  box-shadow: inset 4px 0 #1f5c51;
+  color: #15493f;
+}
+.chronicles .story-option em {
+  color: #9c3924;
+  font-size: 14px;
+  float: right;
+  font-style: normal;
+}
+.story-record {
+  border-left: 3px solid #b69258;
+  padding: 5px 9px;
+  background: #efe2c080;
+}
+.story-record[open] {
+  border-color: #20645a;
+}
+.story-record p {
+  padding-top: 6px;
+}

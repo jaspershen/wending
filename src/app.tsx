@@ -1,3 +1,5 @@
+import { reconcileStory } from "./chronicle.ts";
+import { Chronicle, StoryLink } from "./chronicle-view.tsx";
 import { House, HouseLink } from "./house-view.tsx";
 import { rulerBio } from "./dynasty.ts";
 import { SpyDesk, SpyLink } from "./spy-desk.tsx";
@@ -503,9 +505,21 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       run([0, 1, 20][g.battle.mode]);
     }
     reconcile(g);
+    reconcileStory(g);
     set(g);
     if (ok) say(ok);
-    if (close || g.event || g.ending || g.battle) open("");
+    if (
+      close &&
+      g.chronicle.pending &&
+      g.chronicle.pending.day !== s.chronicle.pending?.day &&
+      !g.event &&
+      !g.ending &&
+      !g.battle &&
+      !g.conflicts.some((w) => w.notice) &&
+      !g.legions.some((l) => l.review)
+    )
+      open("天下纪事");
+    else if (close || g.event || g.ending || g.battle) open("");
   }
   const width = Math.max(350, size[0]) * zoom,
     height = Math.max(440, size[1]) * zoom;
@@ -1105,6 +1119,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <ScrollText size={16} />
             急奏待批 · {urgentCount}
           </button>
+        ) : !defense && s.chronicle.pending ? (
+          <button className="objective" onClick={() => open("天下纪事")}>
+            <BookOpen size={16} />
+            {s.chronicle.pending.kind} · 待裁定
+          </button>
         ) : !defense && s.civil.unread ? (
           <button className="objective" onClick={() => court(3)}>
             <ScrollText size={16} />
@@ -1355,7 +1374,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     pendingPapers.length > 0 ||
                     s.counsel.meeting)) ||
                 (n === "奏报" &&
-                  (s.intel.unread > 0 ||
+                  (s.chronicle.pending ||
+                    s.intel.unread > 0 ||
                     s.house.unread > 0 ||
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0)) ||
@@ -1376,7 +1396,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
           <button
             onClick={() => {
               tell("");
-              update((g) => advance(g, step), "", true);
+              update((g) => advance(g, step, Math.random, true), "", true);
             }}
           >
             推进{stepText}
@@ -1466,6 +1486,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
               {scene === "天下势力" && (
                 <RealmDirectory s={s} all={all} inspect={inspect} />
+              )}
+              {scene === "天下纪事" && (
+                <Chronicle
+                  s={s}
+                  update={update}
+                  court={() => court(1)}
+                  generals={() => {
+                    filter(0);
+                    open("将领");
+                  }}
+                  back={() => open("")}
+                />
               )}
               {scene === "皇室与继承" && (
                 <House s={s} records={houseRecords} update={update} />
@@ -1589,6 +1621,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     右上角可切换「疆域」和「军区」。放大至 3
                     倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是敌军来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
+                  </p>
+                  <h3>天下纪事</h3>
+                  <p>
+                    从「奏报」或「朝堂」看人物、灾情与时局。点选方案核对得失，再按「裁定」。可暂缓三十日，逾期按第三案办理。延揽的文官可以任职，救灾拨款可能引出后续。故事及数值均为本局推演。
                   </p>
                   <h3>皇室与继承</h3>
                   <p>
@@ -1760,6 +1796,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "奏报" && (
                 <>
                   <AudienceLinks s={s} open={hall} />
+                  <StoryLink s={s} open={() => open("天下纪事")} />
                   {s.house.news.length > 0 && (
                     <HouseLink s={s} records open={() => household(true)} />
                   )}
@@ -2017,6 +2054,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     </div>
                   </div>
                   <AudienceLinks s={s} open={hall} />
+                  <StoryLink s={s} open={() => open("天下纪事")} />
                   <HouseLink s={s} open={() => household()} />
                   <CourtLink s={s} open={() => court()} />
                   <Position s={s} city={city} update={update} />
@@ -2146,7 +2184,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.34　{cache}</p>
+                  <p>陈桥风云　V0.35　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
