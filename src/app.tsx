@@ -1,3 +1,4 @@
+import { Commerce } from "./commerce.tsx";
 import { Audience, AudienceLinks } from "./audience.tsx";
 import { due, reconcile } from "./deliberation.ts";
 import { Court, CourtLink } from "./court-view.tsx";
@@ -615,7 +616,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const [treasury, showTreasury] = useState({ tab: 0, city: -1 });
   function finance(tab: number, city = -1) {
     showTreasury({ tab, city });
-    open(tab === 3 ? "发展经济" : "府库");
+    open(tab >= 4 ? "商贸与民生" : tab === 3 ? "发展经济" : "府库");
   }
   function jump(v: string) {
     if (v === "军务")
@@ -1549,6 +1550,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <h3>发展经济</h3>
                   <p>
+                    在「发展经济 →
+                    商贸与民生」选择起点和终点，开通商路。商税与州税分别结算。进入「百业」可扶持一州产业。迁徙默认暂停，开放后可从「奏报
+                    → 商贸月报」查看百姓去向。
+                  </p>
+                  <p>
                     从「内政 →
                     发展经济」疏通漕运、劝课农桑。优先给税基大的州建市集，再建工坊。水利促进人口和富裕度增长，港口可开埠通商。建宋后可开放夜市。各项加成按原税基相加，仍按各州税令上缴。一个州同时只能建一项，失守期间停工。月初当天竣工也能赶上收税。
                   </p>
@@ -1699,6 +1705,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "奏报" && (
                 <>
                   <AudienceLinks s={s} open={hall} />
+                  {s.economy.reports.length > 0 && (
+                    <button
+                      className="choice court-link"
+                      onClick={() => finance(5)}
+                    >
+                      <ScrollText />
+                      商贸月报
+                      <small>
+                        {date(s.economy.reports[0].day)} · 商税、产业与人口去向
+                      </small>
+                    </button>
+                  )}
                   {(s.civil.budget > 0 || s.civil.reports.length > 0) && (
                     <button
                       className="choice court-link"
@@ -1719,8 +1737,22 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   ))}
                 </>
               )}
+              {scene === "商贸与民生" && (
+                <Commerce
+                  s={s}
+                  local={treasury.city}
+                  report={treasury.tab === 5}
+                  back={(i) => finance(3, i)}
+                  update={update}
+                />
+              )}
               {scene === "发展经济" && (
-                <Growth s={s} local={treasury.city} update={update} />
+                <Growth
+                  trade={() => finance(4, treasury.city)}
+                  s={s}
+                  local={treasury.city}
+                  update={update}
+                />
               )}
               {scene === "府库" && (
                 <Treasury
@@ -2045,7 +2077,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.31　{cache}</p>
+                  <p>陈桥风云　V0.32　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

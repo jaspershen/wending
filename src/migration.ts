@@ -1,3 +1,4 @@
+import { newEconomy } from "./economy.ts";
 import { newCounsel } from "./deliberation.ts";
 import { vacantCourt } from "./civil.ts";
 import { newWorld } from "./world.ts";
@@ -280,6 +281,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  31: (old) => ({ ...old, version: 32, economy: newEconomy() }),
   30: (old) => ({ ...old, version: 31, counsel: newCounsel() }),
   29: (old) => ({ ...old, version: 30, civil: vacantCourt() }),
   28: (old) => ({ ...old, version: 29 }),

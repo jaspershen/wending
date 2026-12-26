@@ -1,3 +1,4 @@
+import { capacity, markets, proposal, openLine } from "./economy.ts";
 import {
   type Game,
   buyGrain,
@@ -46,6 +47,7 @@ const choices = {
   边防军备: ["加固城防", "整训三军", "增储军粮", "小额购粮"],
   安民赈济: ["安置流民", "减半征收", "开垦屯田", "兴修水利"],
   兴业理财: [
+    "开辟商路",
     "开设市集",
     "兴办工坊",
     "疏通漕运",
@@ -66,6 +68,7 @@ const choices = {
 } as const;
 type Act = (typeof choices)[Topic][number];
 const local: Act[] = [
+  "开辟商路",
   "加固城防",
   "安置流民",
   "减半征收",
@@ -115,10 +118,17 @@ export function ministers(s: Game) {
 }
 export const author = (v: Voice) => titleOf(v.seat) + " " + v.name;
 export const subject = (m: Motion) =>
-  m.act === "调换知州" ? "改任" + m.city + "知州" : m.city + m.act;
+  m.act === "开辟商路"
+    ? "开辟商路 · " + m.city + "至" + m.after
+    : m.act === "调换知州"
+      ? "改任" + m.city + "知州"
+      : m.city + m.act;
 export const due = (s: Game) =>
   s.counsel.papers.filter((p) => p.defer <= s.day);
-const same = (a: Motion, b: Motion) => a.act === b.act && a.city === b.city;
+const same = (a: Motion, b: Motion) =>
+  a.act === b.act &&
+  a.city === b.city &&
+  (a.act !== "开辟商路" || a.after === b.after);
 const busy = (s: Game) =>
   s.event || s.battle || s.ending ? "请先处理当前事务" : "";
 const central = (seat: string) => ministries.includes(seat);
@@ -188,7 +198,19 @@ export function evaluate(s: Game, m: Motion) {
   let detail = "";
   const cost = grainCost(m.act),
     work = construction(s, m);
-  if (cost) {
+  if (m.act === "开辟商路") {
+    const q = proposal(s, { from: m.city, to: m.after });
+    error ||= q.error;
+    detail =
+      q.reason ||
+      "支出 " +
+        fmt(q.cost) +
+        " 贯，贩运" +
+        q.goods +
+        "，预计每月商税 " +
+        fmt(q.duty) +
+        " 贯";
+  } else if (cost) {
     detail =
       "支出 " + fmt(cost) + " 贯，入仓 " + fmt(cost * grainPrice) + " 石";
     error ||= grainError(s, cost);
@@ -295,6 +317,7 @@ function execute(s: Game, m: Motion) {
   if (no) return no;
   const cost = grainCost(m.act),
     work = construction(s, m);
+  if (m.act === "开辟商路") return openLine(s, { from: m.city, to: m.after });
   if (work) return develop(s, work);
   if (kind(m.act) >= 0) return enact(s, order(s, m));
   if (m.act === "试办州政" || m.act === "广施州政")
@@ -333,6 +356,13 @@ function ideas(s: Game, topic: Topic, seat: string) {
   const result: Motion[] = [];
   for (const act of choices[topic]) {
     const motion: Motion = { act, city: "", before: "", after: "" };
+    if (act === "开辟商路") {
+      if (s.economy.routes.length >= capacity) continue;
+      const start = central(seat) ? s.cities[s.hq].id : seat;
+      const best = markets(s, start).find((r) => r.cost <= s.money);
+      if (best) result.push({ ...motion, city: start, after: best.to });
+      continue;
+    }
     const cost = grainCost(act);
     if (cost && (!rations(s) || grainDays(s) >= (cost === 500 ? 45 : 60)))
       continue;
@@ -425,6 +455,7 @@ const preferences: Act[][] = [
   ["加固城防", "整训三军", "增储军粮", "兴办工坊", "开垦屯田", "充实府库"],
   [
     "试办州政",
+    "开辟商路",
     "开设市集",
     "充实府库",
     "节减经费",
@@ -468,6 +499,14 @@ function opinion(s: Game, p: Post, m: Motion): Voice {
   const c = s.cities[location(s, m)];
   let reason = "";
   switch (m.act) {
+    case "开辟商路":
+      reason =
+        "请准商旅自" +
+        m.city +
+        "往" +
+        m.after +
+        "贩货，按月收取商税。若沿线受阻，商税也会停收。";
+      break;
     case "小额购粮":
     case "增储军粮":
       reason =
@@ -910,7 +949,9 @@ export function validCounsel(s: Game) {
       !m ||
       !(choices[t] as readonly string[]).includes(m.act) ||
       !text(m.before, 48) ||
-      !text(m.after, 32)
+      !text(m.after, 32) ||
+      (m.act === "开辟商路" &&
+        (m.city === m.after || !s.cities.some((c) => c.id === m.after)))
     )
       return false;
     return local.includes(m.act)

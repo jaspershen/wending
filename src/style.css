@@ -5182,3 +5182,62 @@ details.edict-box summary b {
     font-size: 19px;
   }
 }
+
+/* 商贸与民生 */
+.commerce .tabs {
+  display: flex;
+}
+.commerce .tabs button {
+  flex: 1;
+}
+.commerce .row {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.commerce details[open] {
+  display: grid;
+  gap: 8px;
+}
+.silk-map {
+  background: #add0c9;
+  border: 1px solid #b89e68;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.silk-map svg {
+  display: block;
+  width: 100%;
+}
+.silk-map small {
+  background: #f6edcf;
+  display: block;
+  padding: 6px 9px;
+  color: #25473c;
+}
+.silk-sector {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  align-items: center;
+  border-top: 1px solid #b89e6888;
+  padding-top: 10px;
+}
+.silk-sector small {
+  grid-column: 1/-1;
+}
+.silk-sector b {
+  color: #245a52;
+}
+.silk-sector > div > div {
+  background: #deceb0;
+  margin-top: 6px;
+}
+.silk-sector i {
+  display: block;
+  background: #287268;
+  height: 6px;
+}
+.silk-sector button {
+  font-size: 15px;
+  min-height: 40px;
+}

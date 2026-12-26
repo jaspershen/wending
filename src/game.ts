@@ -1,3 +1,4 @@
+import { newEconomy, validEconomy, settleTrade } from "./economy.ts";
 import {
   newCounsel,
   validCounsel,
@@ -296,7 +297,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -304,6 +305,7 @@ export function fresh() {
     world: newWorld(),
     civil: vacantCourt(),
     counsel: newCounsel(),
+    economy: newEconomy(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -2222,6 +2224,7 @@ export function advance(
     s.day++;
     const completed = progress(s);
     if (completed.length) log(s, "兴业 · " + completed.join("，") + "。");
+    settleTrade(s);
     collectTax(s);
     settlePay(s);
     governance(s);
@@ -4857,6 +4860,7 @@ export function valid(obj: unknown): obj is Game {
     world,
     civil,
     counsel,
+    economy,
     ...fixed
   } = base;
   if (
@@ -4965,7 +4969,8 @@ export function valid(obj: unknown): obj is Game {
     !validWorld(s) ||
     !validRecords(s) ||
     !validCivil(s) ||
-    !validCounsel(s)
+    !validCounsel(s) ||
+    !validEconomy(s)
   )
     return false;
   const districtsSeen = new Set<number>(),

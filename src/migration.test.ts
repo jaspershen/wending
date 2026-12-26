@@ -53,6 +53,7 @@ for (const name of ["siege", "event", "campaign"]) {
       world,
       civil,
       counsel,
+      economy,
       conflicts,
       difficulty,
       invasions,

@@ -1,3 +1,4 @@
+import { customs } from "./economy.ts";
 import { bonus } from "./works.ts";
 import { useState } from "react";
 import { ChevronRight, Coins, Wheat } from "lucide-react";
@@ -47,7 +48,8 @@ export function Treasury({
   const [search, find] = useState("");
   const [sort, sortBy] = useState("预计上缴");
   const own = s.cities.flatMap((c, i) => (c.owner === s.side ? [i] : []));
-  const tax = monthlyTax(s),
+  const duties = customs(s),
+    tax = monthlyTax(s),
     daily = rations(s),
     days = daysToTax(s),
     pay = payroll(s);
@@ -120,6 +122,9 @@ export function Treasury({
               预计月税<b>+{fmt(tax)} 贯</b>
             </div>
             <div>
+              预计商税<b>+{fmt(duties)} 贯</b>
+            </div>
+            <div>
               三军月饷<b>−{fmt(pay * 30)} 贯</b>
             </div>
             <div>
@@ -127,8 +132,8 @@ export function Treasury({
             </div>
             <div>
               预计月结余
-              <b className={tax < cost ? "caution" : ""}>
-                {signed(tax - cost)} 贯
+              <b className={tax + duties < cost ? "caution" : ""}>
+                {signed(tax + duties - cost)} 贯
               </b>
             </div>
             <small>

@@ -65,9 +65,9 @@ test("旧档只增加空的奏折与朝议，无补扣、无追奏，原有中�
     new URL("./fixtures/v30-court.json", import.meta.url),
     "utf8",
   );
-  const { version, counsel, ...old } = decode(raw);
+  const { version, counsel, economy, ...old } = decode(raw);
   assert.deepEqual({ ...old, version: 30 }, JSON.parse(raw));
-  assert.equal(version, 31);
+  assert.equal(version, 32);
   assert.equal(counsel.papers.length, 0);
   const s = decode(raw);
   advance(s, 1);

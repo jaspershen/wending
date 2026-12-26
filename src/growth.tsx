@@ -1,3 +1,4 @@
+import { customs } from "./economy.ts";
 import { useState } from "react";
 import {
   Anchor,
@@ -31,6 +32,7 @@ import {
 } from "./works.ts";
 
 type Props = {
+  trade: () => void;
   s: Game;
   local: number;
   update: (f: (g: Game) => string, msg: string) => void;
@@ -40,7 +42,7 @@ const policies = [Sailboat, Sprout, MoonStar];
 const signed = (n: number) => (n >= 0 ? "+" : "") + fmt(n);
 const eta = (s: Game, n: number) =>
   n === -1 ? "已施行" : date(s.day + n).split("年")[1] + "生效";
-export function Growth({ s, local, update }: Props) {
+export function Growth({ s, local, update, trade }: Props) {
   const [tab, setTab] = useState(local < 0 ? 0 : 1);
   const [project, pick] = useState(0);
   const [filter, search] = useState("");
@@ -51,7 +53,9 @@ export function Growth({ s, local, update }: Props) {
   const income = monthlyTax(s),
     pay = payroll(s),
     daily = rations(s);
-  const balance = income - 30 * pay - Math.ceil((30 * daily) / grainPrice);
+  const duties = customs(s);
+  const balance =
+    duties + income - 30 * pay - Math.ceil((30 * daily) / grainPrice);
   const reserve =
     s.arrears +
     (daysToTax(s) - 1) * pay +
@@ -126,6 +130,11 @@ export function Growth({ s, local, update }: Props) {
           <strong>结余 {signed(balance)} 贯</strong>
         </div>
       </div>
+      <button className="choice court-link" onClick={trade}>
+        <Sailboat />
+        商贸与民生
+        <small>州府百业 · 人口迁徙 · 预计商税 +{fmt(duties)} 贯/月</small>
+      </button>
       <div className="tabs">
         {["全国新政", "州城建设", "建设进度"].map((x, i) => (
           <button
