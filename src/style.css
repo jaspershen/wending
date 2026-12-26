@@ -5016,3 +5016,169 @@ details.edict-box summary b {
     font-size: 14px;
   }
 }
+
+.audience-links button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.audience-links button svg {
+  flex-shrink: 0;
+}
+.scroll-paper,
+.paper-list,
+.topic-list {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.scroll-paper {
+  padding: 13px 14px 14px;
+  border: 1px solid #ad8952;
+  border-top: 4px double #96713c;
+  border-bottom: 4px double #96713c;
+  background: linear-gradient(106deg, #fff8e3, #fff9eb 54%, #f1e0ba);
+  border-radius: 3px;
+}
+.scroll-byline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+  color: #624c2e;
+}
+.scroll-byline b {
+  color: #174a43;
+}
+.scroll-paper h3 {
+  font-size: 21px;
+  letter-spacing: 0.055em;
+  padding-top: 10px;
+  border-top: 1px solid #af8b5255;
+}
+.scroll-paper h3 em {
+  display: inline-block;
+  border: 1px solid #9e3927;
+  line-height: 1.1;
+  font-style: normal;
+  font-size: 17px;
+  padding: 2px 3px;
+  margin-right: 7px;
+  transform: rotate(-5deg);
+}
+.motion-cost {
+  color: #174a43;
+  font-size: 15px;
+  padding: 8px 10px;
+  background: #e3e8d284;
+  border-left: 3px solid #3f7362;
+  line-height: 1.55;
+}
+.motion-cost small {
+  display: block;
+}
+.audience textarea {
+  display: block;
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  padding: 8px 9px;
+  background: #fffbf0;
+  color: var(--red);
+  border: 1px solid #b89961;
+  border-radius: 3px;
+}
+.audience .vermilion {
+  font-weight: bold;
+  color: #9a3220;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.topic-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.topic-list button:last-child {
+  grid-column: span 2;
+}
+.topic-list button,
+.court-option {
+  border: 1px solid #ad8952;
+  background: #fff8e3aa;
+  min-height: 42px;
+  border-radius: 4px;
+  font-size: 16px;
+}
+.audience .invite {
+  border-bottom: 1px solid #ac8f5855;
+  display: flex;
+  padding-bottom: 8px;
+  gap: 10px;
+  min-height: 36px;
+}
+.invite strong {
+  color: #174a43;
+  min-width: 5em;
+}
+.audience .court-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  text-align: left;
+  line-height: 1.45;
+  padding: 10px 13px;
+}
+.court-option strong {
+  font-size: 18px;
+  color: #793120;
+}
+.court-option span {
+  font-size: 14px;
+  color: #195954;
+}
+.audience .court-option small {
+  font-size: 15px;
+}
+.court-option .action-preview {
+  border-top: 1px solid #ac8f5855;
+  padding-top: 6px;
+}
+.audience .court-option.chosen {
+  background: #f4f1d9;
+  box-shadow: inset 4px 0 #286452;
+  border-color: #195954;
+}
+.chosen strong:before {
+  content: "拟准";
+  font-size: 13px;
+  color: #fff1c8;
+  background: #195954;
+  border-radius: 3px;
+  padding: 3px 6px;
+  margin-right: 8px;
+}
+@media (max-width: 380px) {
+  .audience-links button {
+    font-size: 14px;
+    gap: 4px;
+    padding: 6px 3px;
+  }
+  .scroll-paper {
+    padding: 10px;
+  }
+  .scroll-byline {
+    font-size: 14px;
+  }
+  .scroll-paper h3 {
+    font-size: 19px;
+  }
+  .audience h3 {
+    font-size: 19px;
+  }
+}

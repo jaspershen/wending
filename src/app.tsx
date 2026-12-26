@@ -1,3 +1,5 @@
+import { Audience, AudienceLinks } from "./audience.tsx";
+import { due, reconcile } from "./deliberation.ts";
 import { Court, CourtLink } from "./court-view.tsx";
 import { Guide, guideVisible } from "./guide.tsx";
 import { SharePanel } from "./sharing.tsx";
@@ -496,6 +498,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       pick(1);
       run([0, 1, 20][g.battle.mode]);
     }
+    reconcile(g);
     set(g);
     if (ok) say(ok);
     if (close || g.event || g.ending || g.battle) open("");
@@ -594,6 +597,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const [courtTab, chooseCourt] = useState(0),
     [guideHint, hint] = useState(guideVisible),
     [lesson, setLesson] = useState(0);
+  const [hallTab, chooseHall] = useState(0);
+  const pendingPapers = due(s);
+  const urgentCount = pendingPapers.filter((p) => p.urgent).length;
+  function hall(i: number) {
+    chooseHall(i);
+    open("奏折与早朝");
+  }
   function court(tab = 0) {
     chooseCourt(tab);
     open("文官与朝廷");
@@ -1068,10 +1078,20 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             {alert}
             <ChevronRight size={15} />
           </button>
+        ) : !defense && urgentCount ? (
+          <button className="objective risk-alert" onClick={() => hall(0)}>
+            <ScrollText size={16} />
+            急奏待批 · {urgentCount}
+          </button>
         ) : !defense && s.civil.unread ? (
           <button className="objective" onClick={() => court(3)}>
             <ScrollText size={16} />
             州政月报 · {s.civil.unread}
+          </button>
+        ) : !defense && pendingPapers.length ? (
+          <button className="objective" onClick={() => hall(0)}>
+            <ScrollText size={16} />
+            奏折待批 · {pendingPapers.length}
           </button>
         ) : !defense && guideHint && s.day === 0 ? (
           <button className="objective" onClick={() => open("新手引导")}>
@@ -1306,8 +1326,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               <Icon />
               {n}
               {((n === "军务" && s.unread > 0) ||
-                (n === "朝堂" && (atRisk || s.civil.unread > 0)) ||
-                (n === "奏报" && s.civil.unread > 0) ||
+                (n === "朝堂" &&
+                  (atRisk ||
+                    s.civil.unread > 0 ||
+                    pendingPapers.length > 0 ||
+                    s.counsel.meeting)) ||
+                (n === "奏报" &&
+                  (s.civil.unread > 0 || pendingPapers.length > 0)) ||
                 (n === "外交" &&
                   s.conflicts.some((w) => w.envoy || pending(w)))) && <i />}
             </button>
@@ -1424,6 +1449,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   locate={locate}
                 />
               )}
+              {scene === "奏折与早朝" && (
+                <Audience
+                  s={s}
+                  update={update}
+                  initial={hallTab}
+                  court={() => court(1)}
+                />
+              )}
               {scene === "文官与朝廷" && (
                 <Court s={s} initial={courtTab} city={city} update={update} />
               )}
@@ -1498,6 +1531,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   >
                     新手引导
                   </button>
+                  <h3>奏折与早朝</h3>
+                  <p>
+                    点「朝堂」或「奏报」查看待批奏折。中枢空缺时可以一次补齐。每旬择要呈折，粮危和敌袭可加急。照准消耗一道政令，留中十日再呈，驳回不耗政令。批复前核对钱粮与成效。
+                  </p>
+                  <p>
+                    「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
+                  </p>
                   <h3>文官与朝廷</h3>
                   <p>
                     在「朝堂 →
@@ -1658,6 +1698,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 ))}
               {scene === "奏报" && (
                 <>
+                  <AudienceLinks s={s} open={hall} />
                   {(s.civil.budget > 0 || s.civil.reports.length > 0) && (
                     <button
                       className="choice court-link"
@@ -1876,6 +1917,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       <p>{s.path || "后周 · 殿前都点检"}</p>
                     </div>
                   </div>
+                  <AudienceLinks s={s} open={hall} />
                   <CourtLink s={s} open={() => court()} />
                   <Position s={s} city={city} update={update} />
                   <div className="row">
@@ -2003,7 +2045,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.30　{cache}</p>
+                  <p>陈桥风云　V0.31　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

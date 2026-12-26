@@ -1,4 +1,10 @@
 import {
+  newCounsel,
+  validCounsel,
+  submitPapers,
+  reconcile,
+} from "./deliberation.ts";
+import {
   vacantCourt,
   civilOffice,
   validCivil,
@@ -290,13 +296,14 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
     world: newWorld(),
     civil: vacantCourt(),
+    counsel: newCounsel(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -1798,6 +1805,7 @@ export function reason(s: Game, id: number) {
 }
 export function check(s: Game) {
   purge(s);
+  reconcile(s);
   s.trust = clamp(s.trust);
   s.fear = s.side === 0 ? clamp(s.fear) : 0;
   s.glory = clamp(s.glory);
@@ -2322,6 +2330,7 @@ export function advance(
       );
     }
     check(s);
+    if (!s.ending && !s.battle) submitPapers(s);
     if (s.ending || s.battle) break;
     for (const w of s.conflicts) if (!w.result) approach(s, w);
     if (!s.path && s.day >= 180) s.event = "陈桥驿变";
@@ -4847,6 +4856,7 @@ export function valid(obj: unknown): obj is Game {
     defenses,
     world,
     civil,
+    counsel,
     ...fixed
   } = base;
   if (
@@ -4954,7 +4964,8 @@ export function valid(obj: unknown): obj is Game {
     !Array.isArray(s.moves) ||
     !validWorld(s) ||
     !validRecords(s) ||
-    !validCivil(s)
+    !validCivil(s) ||
+    !validCounsel(s)
   )
     return false;
   const districtsSeen = new Set<number>(),
