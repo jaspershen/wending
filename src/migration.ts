@@ -1,3 +1,4 @@
+import { newHouse } from "./dynasty.ts";
 import { newIntel } from "./intel-state.ts";
 import { newEconomy } from "./economy.ts";
 import { newCounsel } from "./deliberation.ts";
@@ -282,6 +283,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  33: (old) => ({ ...old, version: 34, house: newHouse() }),
   32: (old) => ({ ...old, version: 33, intel: newIntel() }),
   31: (old) => ({ ...old, version: 32, economy: newEconomy() }),
   30: (old) => ({ ...old, version: 31, counsel: newCounsel() }),
@@ -529,6 +531,14 @@ export function migrate(input: unknown): Game {
     model.cities.map((c) => c.id),
   );
   const legacy = input.version < 15;
+  // Only the sovereign changes display name. Stable IDs still bind all army orders.
+  if (input.version >= 34 && Array.isArray(data.officers)) {
+    const ruler = data.officers.find(
+      (o) => record(o) && o.id === model.officers[0].id,
+    );
+    if (record(ruler) && typeof ruler.name === "string")
+      model.officers[0].name = ruler.name;
+  }
   const officers = alignRoster(
     data.officers,
     model.officers,

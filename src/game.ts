@@ -1,3 +1,4 @@
+import { newHouse, houseTurn, validHouse } from "./dynasty.ts";
 import { newIntel, validIntel } from "./intel-state.ts";
 import { processIntel } from "./intelligence.ts";
 import { newEconomy, validEconomy, settleTrade } from "./economy.ts";
@@ -299,7 +300,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -309,6 +310,7 @@ export function fresh() {
     counsel: newCounsel(),
     economy: newEconomy(),
     intel: newIntel(),
+    house: newHouse(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -2222,10 +2224,12 @@ export function advance(
   random: () => number = Math.random,
 ) {
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
-    const intelPrior = s.intel.reports[0],
+    const housePrior = s.house.news[0],
+      intelPrior = s.intel.reports[0],
       prior = s.reports[0],
       civilPrior = s.civil.reports[0];
     s.day++;
+    houseTurn(s);
     const completed = progress(s);
     if (completed.length) log(s, "兴业 · " + completed.join("，") + "。");
     settleTrade(s);
@@ -2358,6 +2362,7 @@ export function advance(
       }
     }
     if (
+      housePrior !== s.house.news[0] ||
       intelPrior !== s.intel.reports[0] ||
       prior !== s.reports[0] ||
       civilPrior !== s.civil.reports[0]
@@ -4875,6 +4880,7 @@ export function valid(obj: unknown): obj is Game {
     counsel,
     economy,
     intel,
+    house,
     ...fixed
   } = base;
   if (
@@ -4930,7 +4936,7 @@ export function valid(obj: unknown): obj is Game {
     s.officers.some(
       (o, i) =>
         o.id !== base.officers[i].id ||
-        o.name !== base.officers[i].name ||
+        (i !== 0 && o.name !== base.officers[i].name) ||
         !styles[o.style] ||
         !validHonors(s, i) ||
         (o.honors.employer >= rebelBase && o.honors.employer !== rebelRealm(i)),
@@ -4985,7 +4991,8 @@ export function valid(obj: unknown): obj is Game {
     !validCivil(s) ||
     !validCounsel(s) ||
     !validEconomy(s) ||
-    !validIntel(s)
+    !validIntel(s) ||
+    !validHouse(s)
   )
     return false;
   const districtsSeen = new Set<number>(),

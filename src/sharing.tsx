@@ -107,7 +107,7 @@ function picture(s: Game, record: boolean) {
     ctx.stroke();
   }
   label(factions[s.side], 656, 343, 60, red);
-  label("赵匡胤", 657, 398, 34, green);
+  label(s.officers[0].name, 657, 398, 34, green);
   paint(657, 431, 226, 2, "#bd9f66");
   label("领有州城", 657, 506, 30, green);
   label(towns.length + " / " + s.cities.length, 655, 576, 49, red, "left", 244);

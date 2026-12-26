@@ -55,6 +55,7 @@ for (const name of ["siege", "event", "campaign"]) {
       counsel,
       economy,
       intel,
+      house,
       conflicts,
       difficulty,
       invasions,

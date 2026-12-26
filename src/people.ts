@@ -211,7 +211,7 @@ export const people: Record<string, [string, string]> = {
   ],
 };
 export function courtPeople(s: Game, id: number) {
-  const ruler = sovereigns[id];
+  const ruler = id === s.side && id !== 0 ? s.officers[0].name : sovereigns[id];
   const roster = s.officers
     .filter((o, i) => (id === s.side ? o.hired : service(s, i) === id))
     .map((o) => o.name);

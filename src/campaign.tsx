@@ -797,11 +797,11 @@ function StaffControls({
           aria-pressed={leader === 0}
           onClick={() => change(0)}
         >
-          {rulerTitle(s)} · 赵匡胤
+          {rulerTitle(s)} · {s.officers[0].name}
         </button>
       ) : (
         <small>
-          赵匡胤
+          {s.officers[0].name}
           {imperialCommand(s)
             ? "已随" + imperialCommand(s) + "出动"
             : "暂不可调"}
@@ -2052,7 +2052,7 @@ export function Deployment({
               order(0);
             }}
           >
-            {rulerTitle(s)} · 赵匡胤
+            {rulerTitle(s)} · {s.officers[0].name}
           </button>
         )}
         <details>
@@ -2257,7 +2257,7 @@ function StaffList({ s, a }: { s: Game; a: Legion | Front }) {
       <span>
         主将　
         {a.leader === 0
-          ? rulerTitle(s) + " · 赵匡胤"
+          ? rulerTitle(s) + " · " + s.officers[0].name
           : a.leader < 0
             ? "空缺，待任命"
             : names([a.leader])}

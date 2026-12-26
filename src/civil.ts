@@ -1,3 +1,4 @@
+import { statecraft } from "./dynasty.ts";
 import { available, clamp, fmt, log, type Game } from "./game.ts";
 import { captor } from "./captivity.ts";
 
@@ -386,6 +387,7 @@ export function governance(s: Game) {
         ];
       })
       .sort((a, b) => b.priority - a.priority || b.c.pop - a.c.pop);
+  const bonus = statecraft(s);
   const capacity = Math.min(
     jobs.length,
     Math.floor(Math.max(0, Math.min(z.budget, s.money - reserve)) / grant),
@@ -422,6 +424,7 @@ export function governance(s: Game) {
     );
     const power =
       ((cost - waste) / cost) *
+      (1 + bonus / 100) *
       (0.4 + (o.politics + o.loyal + score(pm, "politics")) / 400);
     let text = "";
     if (action === 1) {
@@ -503,7 +506,8 @@ export function governance(s: Game) {
       "），另入库 " +
       fmt(income) +
       " 贯。" +
-      (appointed ? "新任知州 " + appointed + " 人。" : ""),
+      (appointed ? "新任知州 " + appointed + " 人。" : "") +
+      (bonus ? "宗室助政，施政效力 +" + bonus + "%。" : ""),
     "安置 " +
       fmt(settled) +
       " 人，合计民心 +" +

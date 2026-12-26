@@ -1,3 +1,4 @@
+import { rulerBio } from "./dynasty.ts";
 import { ForeignTies } from "./world-view.tsx";
 import { EnemyOrders } from "./incursion.tsx";
 import { enemyField } from "./invasions.ts";
@@ -469,7 +470,7 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
   const { ruler, names } = courtPeople(s, id);
   const [expanded, expand] = useState(false);
   const [current, show] = useState("");
-  const [title, bio] = people[ruler];
+  const [title, bio] = people[ruler] ?? ["本朝君主", rulerBio(s)];
   const founder =
     id >= rebelBase ? s.officers.find((o) => o.id === ruler) : undefined;
   const reigning = founder
@@ -490,11 +491,13 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
           " · " +
           s.cities[courtSeat(s, id)].name;
   const story =
-    id === 7
-      ? "陈桥驿诸军拥戴赵匡胤，他受禅建宋，在开封登基。从殿前都点检到一国之君，昔日同袍如今分掌各军。"
-      : id === 8
-        ? "陈桥驿变后，赵匡胤带领归附的将士拥兵自立，与后周分治。此为本局推演。"
-        : bio;
+    id === s.side && s.side !== 0 && s.house.gen > 1
+      ? rulerBio(s)
+      : id === 7
+        ? "陈桥驿诸军拥戴赵匡胤，他受禅建宋，在开封登基。从殿前都点检到一国之君，昔日同袍如今分掌各军。"
+        : id === 8
+          ? "陈桥驿变后，赵匡胤带领归附的将士拥兵自立，与后周分治。此为本局推演。"
+          : bio;
   return (
     <section className="figures">
       <div className="ruler-bio">
@@ -521,7 +524,7 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
         </div>
       )}
       {(expanded ? names : names.slice(0, 4)).map((n) => {
-        const [role, text] = people[n],
+        const [role, text] = people[n] ?? ["宗室", rulerBio(s)],
           index = s.officers.findIndex((o) => o.name === n);
         const o = s.officers[index],
           post = posting(s, index),

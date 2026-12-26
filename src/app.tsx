@@ -1,3 +1,5 @@
+import { House, HouseLink } from "./house-view.tsx";
+import { rulerBio } from "./dynasty.ts";
 import { SpyDesk, SpyLink } from "./spy-desk.tsx";
 import { Commerce } from "./commerce.tsx";
 import { Audience, AudienceLinks } from "./audience.tsx";
@@ -611,6 +613,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       });
     open("情报与间谍");
   }
+  const [houseRecords, readHouse] = useState(false);
+  function household(records = false) {
+    readHouse(records);
+    if (records && s.house.unread)
+      update((g) => {
+        g.house.unread = 0;
+      });
+    open("皇室与继承");
+  }
   function hall(i: number) {
     chooseHall(i);
     open("奏折与早朝");
@@ -871,9 +882,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     <main>
       <header>
         <button className="identity" onClick={() => open("朝堂")}>
-          {image("zhao")}
+          {s.house.gen === 1 ? image("zhao") : <Crown className="house-seal" />}
           <span>
-            <strong>赵匡胤</strong>
+            <strong>{s.officers[0].name}</strong>
             <small>
               {factions[s.side]} ·{" "}
               {s.side === 0 ? "殿前都点检" : s.side === 7 ? "皇帝" : "节度使"}
@@ -1339,11 +1350,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {((n === "军务" && s.unread > 0) ||
                 (n === "朝堂" &&
                   (atRisk ||
+                    s.house.unread > 0 ||
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0 ||
                     s.counsel.meeting)) ||
                 (n === "奏报" &&
                   (s.intel.unread > 0 ||
+                    s.house.unread > 0 ||
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0)) ||
                 (n === "外交" &&
@@ -1453,6 +1466,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
               {scene === "天下势力" && (
                 <RealmDirectory s={s} all={all} inspect={inspect} />
+              )}
+              {scene === "皇室与继承" && (
+                <House s={s} records={houseRecords} update={update} />
               )}
               {scene === "情报与间谍" && (
                 <SpyDesk
@@ -1574,6 +1590,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     右上角可切换「疆域」和「军区」。放大至 3
                     倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是敌军来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
+                  <h3>皇室与继承</h3>
+                  <p>
+                    从「朝堂 →
+                    皇室与继承」教养子嗣、确立继承人。陈桥之后可以主动传位。年满
+                    45
+                    岁体力开始随季节下降，寿终时由指定子嗣接任，未立嗣则由长子接任。纪事与结课消息也可从「奏报」查看。
+                  </p>
                   <h3>情报与间谍</h3>
                   <p>
                     在「外交 →
@@ -1649,7 +1672,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <h3>整编与亲征</h3>
                   <p>
                     从「军务 →
-                    军团」展开「整编军团」，可换主将、任免副将和随军将领，分营调入或调出兵力。建宋后选择「御驾亲征」，赵匡胤亲任主将。亲征期间不能另行坐镇或领第二军，改任其他主将后可回朝。
+                    军团」展开「整编军团」，可换主将、任免副将和随军将领，分营调入或调出兵力。建宋后选择「御驾亲征」，由在位皇帝亲任主将。亲征期间不能另行坐镇或领第二军，改任其他主将后可回朝。
                   </p>
                   <h3>军团自主作战</h3>
                   <p>
@@ -1737,6 +1760,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "奏报" && (
                 <>
                   <AudienceLinks s={s} open={hall} />
+                  {s.house.news.length > 0 && (
+                    <HouseLink s={s} records open={() => household(true)} />
+                  )}
                   <SpyLink s={s} reports open={() => spies(-1, true)} />
                   {s.economy.reports.length > 0 && (
                     <button
@@ -1925,7 +1951,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               <summary aria-label={o.name + "小传"}>
                                 人物小传
                               </summary>
-                              <p>{people[o.name][1]}</p>
+                              <p>{people[o.name]?.[1] ?? rulerBio(s)}</p>
                             </details>
                             {roster && i > 0 && !captor(s, i) && (
                               <Honors
@@ -1976,13 +2002,22 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "朝堂" && (
                 <>
                   <div className="bio">
-                    {image("zhao")}
+                    {s.house.gen === 1 ? (
+                      image("zhao")
+                    ) : (
+                      <Crown className="house-seal" />
+                    )}
                     <div>
-                      <h3>赵匡胤</h3>
-                      <p>{s.path || "后周 · 殿前都点检"}</p>
+                      <h3>{s.officers[0].name}</h3>
+                      <p>
+                        {s.house.gen > 1
+                          ? "赵氏第 " + s.house.gen + " 代"
+                          : s.path || "后周 · 殿前都点检"}
+                      </p>
                     </div>
                   </div>
                   <AudienceLinks s={s} open={hall} />
+                  <HouseLink s={s} open={() => household()} />
                   <CourtLink s={s} open={() => court()} />
                   <Position s={s} city={city} update={update} />
                   <div className="row">
@@ -2111,7 +2146,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.33　{cache}</p>
+                  <p>陈桥风云　V0.34　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
