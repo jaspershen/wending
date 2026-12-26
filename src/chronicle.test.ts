@@ -1,3 +1,4 @@
+import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -39,7 +40,8 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 37,
+    version: 38,
+    desk: newDesk(),
     embassy: newEmbassy(),
     chronicle: newChronicle(),
   });

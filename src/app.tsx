@@ -1,3 +1,4 @@
+import { WatchLink, WatchDesk } from "./watch-view.tsx";
 import { SpecialCouncil } from "./special-view.tsx";
 import { gearNames } from "./supply.ts";
 import { reconcileStory } from "./chronicle.ts";
@@ -1163,7 +1164,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             className={
               "courier " + (s.unread || s.invasions.length ? "urgent" : "")
             }
-            onClick={() => military(s.unread ? 2 : 0)}
+            onClick={() =>
+              !s.invasions.length &&
+              s.desk.unread > 0 &&
+              s.unread &&
+              s.reports[0]?.includes("　督战")
+                ? open("御前督战")
+                : military(s.unread ? 2 : 0)
+            }
           >
             {s.unread ? <ScrollText size={16} /> : <Swords size={16} />}
             <b>
@@ -1377,7 +1385,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     pendingPapers.length > 0 ||
                     s.counsel.meeting)) ||
                 (n === "奏报" &&
-                  (s.chronicle.pending ||
+                  (s.desk.unread > 0 ||
+                    s.chronicle.pending ||
                     s.intel.unread > 0 ||
                     s.house.unread > 0 ||
                     s.civil.unread > 0 ||
@@ -1617,6 +1626,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
                   </p>
+                  <h3>御前督战</h3>
+                  <p>
+                    军务、朝堂或奏报可查看各路进攻。开启全军或单路督报，定时听报，折损、士气或营粮触及警戒线时暂停推进。每次告急可召集特别会议，核对援兵、粮队和撤退路线后再下令。停报不改变军令。军令与督报页可回看最近六十条记录。
+                  </p>
                   <h3>特别会议</h3>
                   <p>
                     从朝堂或外交选定议题，也可在出征、边关急报、天下纪事与议和时临时召集。先看各方代价，再采纳、修改或全部驳回。尚未任命的职位由参议列席。调兵时可以改选自己领军，需逐营点兵或加派副将时可散会后自行安排。
@@ -1818,8 +1831,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     {n === step ? " ✓" : ""}
                   </button>
                 ))}
+              {scene === "御前督战" && (
+                <WatchDesk
+                  s={s}
+                  update={update}
+                  locate={locate}
+                  raise={() => military(1)}
+                  go={(id) => military(0, id)}
+                />
+              )}
               {scene === "奏报" && (
                 <>
+                  <WatchLink s={s} open={() => open("御前督战")} />
                   <SpecialCouncil s={s} update={update} />
                   <AudienceLinks s={s} open={hall} />
                   <StoryLink s={s} open={() => open("天下纪事")} />
@@ -1915,6 +1938,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {scene === "军务" && (
                 <Command
+                  watch={() => open("御前督战")}
                   s={s}
                   update={update}
                   locate={locate}
@@ -2090,6 +2114,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       </p>
                     </div>
                   </div>
+                  <WatchLink s={s} open={() => open("御前督战")} />
                   <SpecialCouncil s={s} update={update} />
                   <AudienceLinks s={s} open={hall} />
                   <StoryLink s={s} open={() => open("天下纪事")} />
@@ -2222,7 +2247,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.37　{cache}</p>
+                  <p>陈桥风云　V0.38　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

@@ -1,4 +1,13 @@
 import {
+  type Watch,
+  newDesk,
+  beginWatch,
+  endWatch,
+  inspectFronts,
+  validDesk,
+  validWatch,
+} from "./watch.ts";
+import {
   newEmbassy,
   validEmbassy,
   prunePacts,
@@ -306,6 +315,7 @@ export const timings = ["会齐再战", "先到先战"] as const;
 export type Timing = (typeof timings)[number];
 type Wave = Route & { unit: Unit };
 export type Front = Battle & {
+  watch?: Watch;
   train?: Train;
   reliefDeputies?: number[];
   banner?: Banner;
@@ -326,7 +336,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 37;
+export const SAVE_VERSION = 38;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -339,6 +349,7 @@ export function fresh() {
     house: newHouse(),
     chronicle: newChronicle(),
     embassy: newEmbassy(),
+    desk: newDesk(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -2356,6 +2367,7 @@ export function advance(
     processIntel(s);
     if (!s.ending) runMissions(s);
     march(s);
+    inspectFronts(s);
     sendBriefs(s);
     if (
       s.regional &&
@@ -3377,6 +3389,7 @@ export function start(
       front.spent = 200;
     }
     if (legion && front.banner) delete front.banner.mission;
+    beginWatch(s, front, s.desk.defaults);
     s.fronts.push(front);
     log(
       s,
@@ -4567,6 +4580,7 @@ export function returnHome(s: Game, scope: RecallScope, withdraw = false) {
   if (withdraw) {
     for (const b of s.fronts) {
       disengage(s, b);
+      endWatch(s, b);
       returnStores(s, b);
     }
     s.fronts = [];
@@ -4632,6 +4646,7 @@ function divert(s: Game, m: Move) {
   );
 }
 function detach(s: Game, b: Front) {
+  endWatch(s, b);
   returnStores(s, b);
   const index = s.fronts.indexOf(b);
   if (index >= 0) s.fronts.splice(index, 1);
@@ -4966,6 +4981,7 @@ export function valid(obj: unknown): obj is Game {
     house,
     chronicle,
     embassy,
+    desk,
     ...fixed
   } = base;
   if (
@@ -5073,6 +5089,7 @@ export function valid(obj: unknown): obj is Game {
     !Array.isArray(s.moves) ||
     !validWorld(s) ||
     !validEmbassy(s) ||
+    !validDesk(s) ||
     !validRecords(s) ||
     !validHouse(s) ||
     !validChronicle(s) ||
@@ -5263,7 +5280,7 @@ export function valid(obj: unknown): obj is Game {
     );
   }
   function validFront(f: Front) {
-    if (!validTrain(s, f)) return false;
+    if (!validWatch(s, f) || !validTrain(s, f)) return false;
     if (f.defense) {
       if (
         (s.battle !== f && !s.defenses.includes(f)) ||

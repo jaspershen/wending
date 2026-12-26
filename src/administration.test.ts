@@ -1,3 +1,4 @@
+import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
 import { newChronicle } from "./chronicle.ts";
 import { newHouse } from "./dynasty.ts";
@@ -225,7 +226,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 37,
+    version: 38,
+    desk: newDesk(),
     embassy: newEmbassy(),
     chronicle: newChronicle(),
     house: newHouse(),

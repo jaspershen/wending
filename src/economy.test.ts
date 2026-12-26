@@ -1,3 +1,4 @@
+import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
 import { newChronicle } from "./chronicle.ts";
 import { newHouse } from "./dynasty.ts";
@@ -41,7 +42,8 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 37,
+    version: 38,
+    desk: newDesk(),
     embassy: newEmbassy(),
     chronicle: newChronicle(),
     house: newHouse(),

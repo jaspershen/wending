@@ -1,3 +1,9 @@
+import {
+  type FieldOrder,
+  aidLeaders,
+  councilAtFront,
+  retreats,
+} from "./field-council.ts";
 import { useState } from "react";
 import {
   type Game,
@@ -7,6 +13,7 @@ import {
   events,
   timings,
   corps,
+  stances,
 } from "./game.ts";
 import { briefing } from "./chronicle.ts";
 import { siegeOrders } from "./supply.ts";
@@ -33,6 +40,106 @@ type Props = {
   story?: boolean;
   foreign?: boolean;
 };
+function FieldEditor({
+  s,
+  o,
+  change,
+}: {
+  s: Game;
+  o: FieldOrder;
+  change: (o: Order) => void;
+}) {
+  const a = o.action;
+  const set = (action: FieldOrder["action"]) => change({ ...o, action });
+  switch (a.type) {
+    case "方略":
+      return (
+        <select
+          aria-label="督战方略"
+          value={a.stance}
+          onChange={(e) => set({ ...a, stance: +e.target.value })}
+        >
+          {stances.map((v, i) => (
+            <option key={i} value={i}>
+              {v}
+            </option>
+          ))}
+        </select>
+      );
+    case "撤军":
+      return (
+        <select
+          aria-label="撤军目的地"
+          value={a.dest}
+          onChange={(e) => set({ ...a, dest: +e.target.value })}
+        >
+          {retreats(s, o.target).map((i) => (
+            <option key={i} value={i}>
+              {s.cities[i].name}
+            </option>
+          ))}
+        </select>
+      );
+    case "运粮":
+      return (
+        <>
+          <select
+            aria-label="调粮方式"
+            value={+a.local}
+            onChange={(e) => set({ ...a, local: !!+e.target.value })}
+          >
+            <option value="0">京仓转运</option>
+            <option value="1">军区急运</option>
+          </select>
+          <label>
+            运粮石数
+            <input
+              type="number"
+              min={1}
+              max={100000}
+              inputMode="numeric"
+              value={a.load || ""}
+              onChange={(e) => set({ ...a, load: +e.target.value })}
+            />
+          </label>
+        </>
+      );
+    case "增援":
+      return (
+        <>
+          <select
+            aria-label="援军主将"
+            value={a.leader}
+            onChange={(e) => set({ ...a, leader: +e.target.value })}
+          >
+            {aidLeaders(s).map((i) => (
+              <option key={i} value={i}>
+                {s.officers[i].name} · 统 {s.officers[i].skill}
+              </option>
+            ))}
+          </select>
+          <label>
+            增援人数
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1000}
+              value={a.count || ""}
+              onChange={(e) => set({ ...a, count: +e.target.value })}
+            />
+          </label>
+          <select
+            aria-label="增援兵源"
+            value={+a.local}
+            onChange={(e) => set({ ...a, local: !!+e.target.value })}
+          >
+            <option value="1">就近调兵</option>
+            <option value="0">禁军优先</option>
+          </select>
+        </>
+      );
+  }
+}
 function Editor({
   s,
   o,
@@ -42,6 +149,7 @@ function Editor({
   o: Order;
   change: (o: Order) => void;
 }) {
+  if (o.kind === "督战") return <FieldEditor s={s} o={o} change={change} />;
   const count = "count" in o && (
     <label>
       {o.kind === "购粮" ? "购粮金额（贯）" : "人数"}
@@ -183,6 +291,7 @@ function Debate({
         agenda.title +
           "\n" +
           q.text +
+          ("detail" in q && q.detail ? "\n" + q.detail : "") +
           "\n" +
           (o.kind === "遣散" ? "遣散后须重新招募。" : "") +
           "确认下令？",
@@ -256,16 +365,20 @@ function Topics(props: Props & { close: () => void }) {
     foreign ? (targets[0] ?? -1) : warnings.length ? -2 : -1,
   );
   const warning = target === undefined ? warnings[-topic - 2] : undefined;
-  const id = target ?? (warning || targets.includes(topic) ? topic : -1);
+  const active = s.fronts.find((f) => f.target === (target ?? topic));
+  const id =
+    target ?? (active || warning || targets.includes(topic) ? topic : -1);
   const agenda = s.event
     ? eventCouncil(s)
     : story
       ? storyCouncil(s)
       : warning
         ? warningCouncil(s, warning)
-        : id >= 0
-          ? warCouncil(s, id, false)
-          : fiscalCouncil(s);
+        : active
+          ? councilAtFront(s, active)
+          : id >= 0
+            ? warCouncil(s, id, false)
+            : fiscalCouncil(s);
   return (
     <div className="edict-form">
       {target === undefined && !story && !s.event && (
@@ -276,6 +389,11 @@ function Topics(props: Props & { close: () => void }) {
             {warnings.map((r, i) => (
               <option key={-2 - i} value={-2 - i}>
                 备战 · {s.cities[r.target].name} · 余 {r.arrival - s.day} 日
+              </option>
+            ))}
+            {s.fronts.map((b) => (
+              <option key={b.target} value={b.target}>
+                督战 · {s.cities[b.target].name} · {s.officers[b.leader].name}
               </option>
             ))}
             {targets.map((i) => (

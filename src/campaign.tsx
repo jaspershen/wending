@@ -1,3 +1,4 @@
+import { WatchLink } from "./watch-view.tsx";
 import { SpecialCouncil } from "./special-view.tsx";
 import { Retirement } from "./retirement-view.tsx";
 import {
@@ -55,7 +56,7 @@ import {
   type Legion,
 } from "./game.ts";
 import { MusterRoll, CityTroops } from "./administration.tsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Flag, MapPin, Swords, ScrollText, ChevronRight } from "lucide-react";
 import {
   PERSONAL,
@@ -2643,7 +2644,7 @@ function FrontCard({
   const c = s.cities[b.target],
     groups = breakdown(s, b).length;
   return (
-    <section className="front-card">
+    <section className="front-card" id={"watch-target-" + b.target}>
       <div className="front-title">
         <button onClick={() => locate(b.target)}>
           <MapPin size={16} />
@@ -2762,6 +2763,7 @@ function FrontCard({
   );
 }
 export function Command({
+  watch,
   s,
   update,
   deploy,
@@ -2775,6 +2777,7 @@ export function Command({
   city: number;
   initial: number;
   featured: number;
+  watch: () => void;
   zone: (i: number) => void;
   enlist: () => void;
 } & Navigate) {
@@ -2785,6 +2788,12 @@ export function Command({
   const [tab, show] = useState(initial),
     [filter, setFilter] = useState(-1),
     [task, draftTask] = useState(false);
+  useEffect(() => {
+    if (featured >= 0 && initial === 0)
+      document
+        .getElementById("watch-target-" + featured)
+        ?.scrollIntoView({ block: "start" });
+  }, [featured, initial]);
   if (task)
     return (
       <NewTask
@@ -2870,6 +2879,7 @@ export function Command({
           </button>
         ))}
       </div>
+      <WatchLink s={s} open={watch} />
       {!!s.invasions.length && <SpecialCouncil s={s} update={update} />}
       <Retirement s={s} update={update} />
       <SupplyEntry

@@ -1,3 +1,4 @@
+import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
 import { newChronicle } from "./chronicle.ts";
 import { newHouse } from "./dynasty.ts";
@@ -285,6 +286,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  37: (old) => ({ ...old, version: 38, desk: newDesk() }),
   36: (old) => ({ ...old, version: 37, embassy: newEmbassy() }),
   35: (old) => ({ ...old, version: 36 }),
   34: (old) => ({ ...old, version: 35, chronicle: newChronicle() }),

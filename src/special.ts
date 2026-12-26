@@ -1,3 +1,4 @@
+import { type FieldOrder, fieldPreview, issueField } from "./field-council.ts";
 import {
   type Game,
   totalArmy,
@@ -50,6 +51,7 @@ export type March = {
   siege: number;
 };
 export type Order =
+  | FieldOrder
   | March
   | {
       kind: "集结";
@@ -372,6 +374,8 @@ export const reduction = (o: { count: number; tier: number }) => ({
 });
 export function enact(s: Game, o: Order) {
   switch (o.kind) {
+    case "督战":
+      return issueField(s, o);
     case "集结": {
       const raid = s.invasions.find(
         (r) =>
@@ -453,6 +457,8 @@ export function enact(s: Game, o: Order) {
 }
 export function preview(s: Game, o: Order) {
   switch (o.kind) {
+    case "督战":
+      return fieldPreview(s, o);
     case "集结": {
       const q = musterPlan(
         s,
