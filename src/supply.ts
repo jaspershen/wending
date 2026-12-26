@@ -38,7 +38,8 @@ export const siegeOrders = [0, 3, 6, 9];
 export const issue = (n: number) =>
   200 + Math.max(1000, 14 * Math.ceil(n / 185));
 export const strengthAtFront = (b: Front) => sum(b.ours) + pendingCount(b);
-export const demand = (b: Front) => 2 * Math.ceil(strengthAtFront(b) / 185);
+export const demand = (b: Front) =>
+  2 * Math.ceil((strengthAtFront(b) + (b.allied ?? 0)) / 185);
 export function provision(n: number): Train {
   return {
     stock: issue(n) - 200,
@@ -261,7 +262,10 @@ export const siegeCut = (b: Front) => Math.min(75, (b.train?.held ?? 0) * 8);
 export function blockade(s: Game, b: Front) {
   if (!besieging(b)) return false;
   const t = b.train!;
-  if (sum(b.ours) < Math.ceil(b.foes / 2) || t.stock < demand(b)) {
+  if (
+    sum(b.ours) + (b.allied ?? 0) < Math.ceil(b.foes / 2) ||
+    t.stock < demand(b)
+  ) {
     t.siege = 0;
     report(s, title(s, b) + "兵力不足守军一半或围粮不足，解围转攻。");
     return false;

@@ -160,7 +160,7 @@ export function exits(s: Game, id: number) {
 }
 function stormCourt(s: Game, w: Conflict, b: Battle) {
   if (w.enemy >= rebelBase || courtSeat(s, w.enemy) !== b.target) return;
-  const force = total(b.ours);
+  const force = total(b.ours) + ("allied" in b ? Number(b.allied ?? 0) : 0);
   // Only troops that reached the battlefield count. A strong assault seals
   // the gates. A weaker force can still prevent escape by cutting all roads.
   const escape = force >= b.foes ? -1 : (exits(s, b.target)[0] ?? -1);
@@ -201,7 +201,9 @@ export function recordBattle(
   );
   // A rout removes soldiers from the line, but not all are casualties.
   const removed = b.foes - survivors,
-    surrendered = win ? Math.floor(removed * 0.15) : 0;
+    surrendered = win
+      ? Math.floor(removed * ("allied" in b && b.allied ? 0.25 : 0.15))
+      : 0;
   w.theirs += removed - surrendered;
   w.prisoners +=
     surrendered +

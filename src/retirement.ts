@@ -22,6 +22,7 @@ export type Reduction = {
 };
 const idle = (s: Game, a: Legion) =>
   !a.routes.length &&
+  !a.wing &&
   a.ready <= s.day &&
   !a.retreat &&
   a.banner.mission?.status !== "执行中" &&

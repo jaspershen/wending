@@ -177,7 +177,9 @@ function Line({
         <i style={{ width: 100 - q.percent + "%" }} />
       </div>
       <small>
-        累计投入 {fmt(b.start)} · 折损 {fmt(q.lost)} 人（{q.percent}%）
+        累计投入 {fmt(q.troops + q.lost)}
+        {!!b.allied && " · 协同现有 " + fmt(b.allied)} · 折损 {fmt(q.lost)} 人（
+        {q.percent}%）
       </small>
       {!!(q.pending || q.aid) && (
         <small>

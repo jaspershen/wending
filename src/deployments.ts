@@ -1,6 +1,7 @@
 import { corpsName, officersOf, strengthOf } from "./invasions.ts";
 import {
   addUnit,
+  fieldCounts,
   battleCounts,
   cityTroops,
   factions,
@@ -135,6 +136,24 @@ export function deployments(s: Game) {
       );
   }
   for (const a of s.legions) {
+    if (a.wing) {
+      const w = a.wing;
+      add(
+        {
+          kind: "军团",
+          name: a.banner.name,
+          commander: names(leaders(a)),
+          target: s.cities.findIndex((c) => c.id === w.target),
+          status: w.joined ? "会战" : "合围",
+          ready: a.ready,
+        },
+        fieldCounts(a),
+        w.joined
+          ? undefined
+          : { origin: a.city, arrival: a.ready, departed: w.departed },
+      );
+      continue;
+    }
     columns(
       {
         kind: "军团",

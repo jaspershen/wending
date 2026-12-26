@@ -1,3 +1,4 @@
+import { member } from "./theaters.ts";
 import { issue, roadTo, demand, besieging } from "./supply.ts";
 import {
   type Game,
@@ -196,6 +197,7 @@ function active(s: Game, key: number) {
   return [...s.legions, ...s.fronts].find((a) => a.banner?.id === key);
 }
 export function setMission(s: Game, key: number, m: Mandate, enemy: number) {
+  if (member(s, key)) return "请先解除战区指挥";
   const a = active(s, key);
   if (
     !a?.banner ||
@@ -270,6 +272,7 @@ export function intervene(
     m.status === "完成"
   )
     return "当前没有可调整的任务";
+  if (action === "恢复" && member(s, key)) return "请先解除战区指挥";
   if (action === "接管") {
     if (!("target" in a)) return "军团尚未出击";
     stopMission(s, a, "由你接管本战");

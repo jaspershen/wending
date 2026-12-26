@@ -1,3 +1,4 @@
+import { Theaters, TheaterLink } from "./theater-view.tsx";
 import { WatchLink, WatchDesk } from "./watch-view.tsx";
 import { SpecialCouncil } from "./special-view.tsx";
 import { gearNames } from "./supply.ts";
@@ -1626,6 +1627,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
                   </p>
+                  <h3>战区与会战</h3>
+                  <p>
+                    在军务中选择接壤国家，主力主将兼任大元帅。合兵会战可等各路到齐，或让先锋先战；分路进击可同时攻取多州。援军抵达才分享营粮、分担折损、截击敌援。预备军可临时调入。守备边境不宣战，接敌时亲选援军。暂停只停止新调遣，撤销保留各军。
+                  </p>
                   <h3>御前督战</h3>
                   <p>
                     军务、朝堂或奏报可查看各路进攻。开启全军或单路督报，定时听报，折损、士气或营粮触及警戒线时暂停推进。每次告急可召集特别会议，核对援兵、粮队和撤退路线后再下令。停报不改变军令。军令与督报页可回看最近六十条记录。
@@ -1831,6 +1836,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     {n === step ? " ✓" : ""}
                   </button>
                 ))}
+              {scene === "战区与会战" && (
+                <Theaters
+                  s={s}
+                  update={update}
+                  watch={() => open("御前督战")}
+                />
+              )}
               {scene === "御前督战" && (
                 <WatchDesk
                   s={s}
@@ -1842,6 +1854,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {scene === "奏报" && (
                 <>
+                  <TheaterLink s={s} open={() => open("战区与会战")} />
                   <WatchLink s={s} open={() => open("御前督战")} />
                   <SpecialCouncil s={s} update={update} />
                   <AudienceLinks s={s} open={hall} />
@@ -1938,6 +1951,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {scene === "军务" && (
                 <Command
+                  theaters={() => open("战区与会战")}
                   watch={() => open("御前督战")}
                   s={s}
                   update={update}
@@ -2114,6 +2128,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       </p>
                     </div>
                   </div>
+                  <TheaterLink s={s} open={() => open("战区与会战")} />
                   <WatchLink s={s} open={() => open("御前督战")} />
                   <SpecialCouncil s={s} update={update} />
                   <AudienceLinks s={s} open={hall} />
@@ -2247,7 +2262,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.38　{cache}</p>
+                  <p>陈桥风云　V0.39　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2581,11 +2596,19 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                               : "战线收缩，余部撤回。"}
                       </p>
                       <div className="row">
-                        参战 {fmt(b.start)}　折损 {fmt(b.start - sum(b.ours))}
+                        {isFront(b) && b.combined ? "主攻" : "参战"}{" "}
+                        {fmt(b.start)}　折损 {fmt(b.start - sum(b.ours))}
                         {"　"}
                         余部 {fmt(sum(b.ours))}
                       </div>
                       <div className="row">
+                        {isFront(b) && !!b.jointStart && (
+                          <div>
+                            协同 {fmt(b.jointStart)}　折损{" "}
+                            {fmt(b.jointStart - (b.jointLeft ?? 0))}　余部{" "}
+                            {fmt(b.jointLeft ?? 0)}
+                          </div>
+                        )}
                         敌军参战 {fmt(b.foes)}　耗粮 {fmt(b.spent)} 石
                       </div>
                       <p>
@@ -2652,9 +2675,19 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             : ""}
                         </small>
                       )}
+                      {isFront(b) && !!b.allied && (
+                        <small className="wave-clock">
+                          合围 · 主攻 {fmt(sum(b.ours))} 人　协同{" "}
+                          {fmt(b.allied)} 人
+                        </small>
+                      )}
                       <div className="forces">
                         <b>
-                          我军 {fmt(sum(b.ours))} · 士气 {Math.max(0, b.morale)}
+                          我军{" "}
+                          {fmt(
+                            sum(b.ours) + (isFront(b) ? (b.allied ?? 0) : 0),
+                          )}{" "}
+                          · 士气 {Math.max(0, b.morale)}
                         </b>
                         <span>
                           {b.phase ? "城门 " + b.wall : "粮 " + fmt(s.grain)}

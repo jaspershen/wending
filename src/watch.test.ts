@@ -1,3 +1,4 @@
+import { newTheaters } from "./theaters.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -55,7 +56,8 @@ test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的�
   const raw = file("v37-envoy");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 38,
+    version: 39,
+    theaters: newTheaters(),
     desk: newDesk(),
   });
   const old = decode(file("v36-supply"));

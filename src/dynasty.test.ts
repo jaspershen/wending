@@ -1,3 +1,4 @@
+import { newTheaters } from "./theaters.ts";
 import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
 import { newChronicle } from "./chronicle.ts";
@@ -86,7 +87,8 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 38,
+    version: 39,
+    theaters: newTheaters(),
     desk: newDesk(),
     embassy: newEmbassy(),
     chronicle: newChronicle(),

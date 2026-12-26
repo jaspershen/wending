@@ -81,9 +81,17 @@ export function validDesk(s: Game) {
   );
 }
 export function observe(s: Game, b: Front, rules = b.watch?.rules ?? standard) {
-  const troops = sum(b.ours),
-    lost = Math.max(0, b.start - troops),
-    percent = Math.floor((100 * lost) / Math.max(1, b.start));
+  const initial =
+    b.start +
+    (b.jointStart ?? 0) +
+    sum(
+      s.legions
+        .filter((a) => a.wing?.joined && a.wing.main === b.banner?.id)
+        .map((a) => a.wing!.initial),
+    );
+  const troops = sum(b.ours) + (b.allied ?? 0),
+    lost = Math.max(0, initial - troops),
+    percent = Math.floor((100 * lost) / Math.max(1, initial));
   const food = b.train
     ? Math.floor(b.train.stock / Math.max(1, demand(b)))
     : null;

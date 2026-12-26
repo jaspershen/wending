@@ -1,3 +1,4 @@
+import { TheaterLink } from "./theater-view.tsx";
 import { WatchLink } from "./watch-view.tsx";
 import { SpecialCouncil } from "./special-view.tsx";
 import { Retirement } from "./retirement-view.tsx";
@@ -2536,6 +2537,19 @@ export function FieldCard({
   const k = a.banner;
   const waiting = a.ready > s.day,
     count = sum(fieldCounts(a));
+  if (a.wing)
+    return (
+      <section className="front-card">
+        <strong>
+          {k.name} · {a.wing.target}会战
+        </strong>
+        <p>
+          {s.officers[a.leader].name} · {fmt(count)} 人 ·{" "}
+          {a.wing.joined ? "已合围" : "还有 " + (a.ready - s.day) + " 日抵达"}
+        </p>
+        <small>随主攻军团同进退，可在战区查看军报。</small>
+      </section>
+    );
   return (
     <section className="front-card field-party">
       <div className="sector-heading">
@@ -2652,6 +2666,7 @@ function FrontCard({
         </button>
         <b>{stage(s, b)}</b>
       </div>
+      {!!b.allied && <small>另有协同军团 {fmt(b.allied)} 人参战</small>}
       <FieldStores b={b} open={supply} />
       {b.banner && <StaffList s={s} a={b} />}
       {b.banner && <MissionOrders s={s} update={update} a={b} />}
@@ -2700,7 +2715,13 @@ function FrontCard({
       />
       <div className="combatants">
         <span>
-          {b.pending.length ? (b.arrival > s.day ? "先锋" : "在战") : "我军"}{" "}
+          {b.allied
+            ? "主攻"
+            : b.pending.length
+              ? b.arrival > s.day
+                ? "先锋"
+                : "在战"
+              : "我军"}{" "}
           <b>{fmt(sum(b.ours))}</b>
         </span>
         <span>
@@ -2763,6 +2784,7 @@ function FrontCard({
   );
 }
 export function Command({
+  theaters,
   watch,
   s,
   update,
@@ -2777,6 +2799,7 @@ export function Command({
   city: number;
   initial: number;
   featured: number;
+  theaters: () => void;
   watch: () => void;
   zone: (i: number) => void;
   enlist: () => void;
@@ -2879,6 +2902,7 @@ export function Command({
           </button>
         ))}
       </div>
+      <TheaterLink s={s} open={theaters} />
       <WatchLink s={s} open={watch} />
       {!!s.invasions.length && <SpecialCouncil s={s} update={update} />}
       <Retirement s={s} update={update} />

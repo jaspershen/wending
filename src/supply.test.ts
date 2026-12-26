@@ -1,3 +1,4 @@
+import { newTheaters } from "./theaters.ts";
 import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
 import test from "node:test";
@@ -67,7 +68,8 @@ test("旧档维持原账，旧战役照常直供，新战役启用随军仓", ()
   const raw = file("v35-chronicle");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 38,
+    version: 39,
+    theaters: newTheaters(),
     desk: newDesk(),
     embassy: newEmbassy(),
   });
