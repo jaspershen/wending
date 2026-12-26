@@ -1,3 +1,4 @@
+import { vacantCourt } from "./civil.ts";
 import { newWorld } from "./world.ts";
 import { vacantWorks, vacantReforms } from "./works.ts";
 import { defaultRate } from "./finance.ts";
@@ -278,6 +279,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  29: (old) => ({ ...old, version: 30, civil: vacantCourt() }),
   28: (old) => ({ ...old, version: 29 }),
   27: (old) => ({ ...old, version: 28, world: newWorld() }),
   26: (old) => ({ ...old, version: 27 }),

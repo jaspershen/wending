@@ -1,4 +1,11 @@
 import {
+  vacantCourt,
+  civilOffice,
+  validCivil,
+  purge,
+  governance,
+} from "./civil.ts";
+import {
   type Mission,
   missionLoss,
   validMission,
@@ -283,12 +290,13 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
     world: newWorld(),
+    civil: vacantCourt(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -1789,6 +1797,7 @@ export function reason(s: Game, id: number) {
   return "";
 }
 export function check(s: Game) {
+  purge(s);
   s.trust = clamp(s.trust);
   s.fear = s.side === 0 ? clamp(s.fear) : 0;
   s.glory = clamp(s.glory);
@@ -2029,7 +2038,10 @@ function reviewLoyalty(s: Game, random: () => number) {
     if (h.warned < 0) {
       h.warned = s.day;
       const base = revoltPlan(s, i)?.base ?? -1;
-      const deferred = !available(s, i) && !assigned(s, i);
+      const deferred =
+        !available(s, i) &&
+        !assigned(s, i) &&
+        !civilOffice(s, s.officers[i].id);
       report(
         s,
         o.name +
@@ -2048,7 +2060,10 @@ function reviewLoyalty(s: Game, random: () => number) {
     // Never pull staff out of a live formation or an order in transit.
     if (
       s.day - h.warned < 10 ||
-      (!available(s, i) && !assigned(s, i) && !revoltPlan(s, i))
+      (!available(s, i) &&
+        !assigned(s, i) &&
+        !civilOffice(s, s.officers[i].id) &&
+        !revoltPlan(s, i))
     )
       continue;
     if (random() * 100 < review(o, s.day).risk) depart(s, i);
@@ -2194,12 +2209,14 @@ export function advance(
   random: () => number = Math.random,
 ) {
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
-    const prior = s.reports[0];
+    const prior = s.reports[0],
+      civilPrior = s.civil.reports[0];
     s.day++;
     const completed = progress(s);
     if (completed.length) log(s, "兴业 · " + completed.join("，") + "。");
     collectTax(s);
     settlePay(s);
+    governance(s);
     const daily = rations(s);
     const before = s.grain;
     s.grain -= daily;
@@ -2323,7 +2340,7 @@ export function advance(
         s.event = "边关急报";
       }
     }
-    if (prior !== s.reports[0]) break;
+    if (prior !== s.reports[0] || civilPrior !== s.civil.reports[0]) break;
   }
 }
 export const policies = [
@@ -3736,6 +3753,7 @@ export function available(s: Game, i: number) {
     !!s.officers[i]?.hired &&
     !captor(s, i) &&
     !assigned(s, i) &&
+    !civilOffice(s, s.officers[i].id) &&
     ![...active(s), ...s.legions].some((f) => leaders(f).includes(i)) &&
     !s.moves.some((m) => m.officers.includes(i))
   );
@@ -4828,6 +4846,7 @@ export function valid(obj: unknown): obj is Game {
     invasions,
     defenses,
     world,
+    civil,
     ...fixed
   } = base;
   if (
@@ -4931,7 +4950,12 @@ export function valid(obj: unknown): obj is Game {
     s.wars.some((w, i) => w && (s.side === i || s.truce[i] > s.day))
   )
     return false;
-  if (!Array.isArray(s.moves) || !validWorld(s) || !validRecords(s))
+  if (
+    !Array.isArray(s.moves) ||
+    !validWorld(s) ||
+    !validRecords(s) ||
+    !validCivil(s)
+  )
     return false;
   const districtsSeen = new Set<number>(),
     citySet = new Set<number>(),
@@ -4964,6 +4988,7 @@ export function valid(obj: unknown): obj is Game {
           !s.officers[i]?.hired ||
           captor(s, i) ||
           officerSet.has(i) ||
+          !!civilOffice(s, s.officers[i].id) ||
           !z.cities.some((j) => s.cities[j].owner === s.side)
         )
           return false;
@@ -4983,6 +5008,7 @@ export function valid(obj: unknown): obj is Game {
       !Number.isInteger(i) ||
       !s.officers[i]?.hired ||
       used.has(i) ||
+      (!historicalBattle && !!civilOffice(s, s.officers[i].id)) ||
       (!historicalBattle && captor(s, i))
     )
       return false;

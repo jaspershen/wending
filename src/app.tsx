@@ -1,3 +1,7 @@
+import { Court, CourtLink } from "./court-view.tsx";
+import { Guide, guideVisible } from "./guide.tsx";
+import { SharePanel } from "./sharing.tsx";
+import { civilOffice } from "./civil.ts";
 import { EnemyOrders } from "./incursion.tsx";
 import { incoming, strengthOf } from "./invasions.ts";
 import { difficulties } from "./opposition.ts";
@@ -283,7 +287,8 @@ function Honors({
   const plan = revoltPlan(s, i);
   const kinds = ["封官", "加爵"] as const;
   const cap = kinds.every((k) => !nextRank(o, k).rank);
-  const field = !plan && !available(s, i) && !assigned(s, i);
+  const field =
+    !plan && !available(s, i) && !assigned(s, i) && !civilOffice(s, o.id);
   return (
     <div className="honors">
       <div className="honor-line">
@@ -585,6 +590,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     select(i);
     show(true);
     requestAnimationFrame(() => center(i));
+  }
+  const [courtTab, chooseCourt] = useState(0),
+    [guideHint, hint] = useState(guideVisible),
+    [lesson, setLesson] = useState(0);
+  function court(tab = 0) {
+    chooseCourt(tab);
+    open("文官与朝廷");
+    if (tab === 3 && s.civil.unread)
+      update((g) => {
+        g.civil.unread = 0;
+      });
   }
   const [treasury, showTreasury] = useState({ tab: 0, city: -1 });
   function finance(tab: number, city = -1) {
@@ -1052,6 +1068,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             {alert}
             <ChevronRight size={15} />
           </button>
+        ) : !defense && s.civil.unread ? (
+          <button className="objective" onClick={() => court(3)}>
+            <ScrollText size={16} />
+            州政月报 · {s.civil.unread}
+          </button>
+        ) : !defense && guideHint && s.day === 0 ? (
+          <button className="objective" onClick={() => open("新手引导")}>
+            <BookOpen size={16} />
+            新手引导
+          </button>
         ) : defense ? (
           <button className="objective" onClick={() => military(4)}>
             <Flag size={16} />
@@ -1280,7 +1306,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               <Icon />
               {n}
               {((n === "军务" && s.unread > 0) ||
-                (n === "朝堂" && atRisk) ||
+                (n === "朝堂" && (atRisk || s.civil.unread > 0)) ||
+                (n === "奏报" && s.civil.unread > 0) ||
                 (n === "外交" &&
                   s.conflicts.some((w) => w.envoy || pending(w)))) && <i />}
             </button>
@@ -1397,6 +1424,32 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   locate={locate}
                 />
               )}
+              {scene === "文官与朝廷" && (
+                <Court s={s} initial={courtTab} city={city} update={update} />
+              )}
+              {scene === "新手引导" && (
+                <Guide
+                  s={s}
+                  i={lesson}
+                  set={setLesson}
+                  go={(v) =>
+                    v === "购粮"
+                      ? finance(2)
+                      : v === "组军"
+                        ? military(1)
+                        : v === "文官与朝廷"
+                          ? court()
+                          : jump(v)
+                  }
+                  finish={() => {
+                    hint(false);
+                    setLesson(0);
+                    open("");
+                  }}
+                />
+              )}
+              {scene === "分享游戏" && <SharePanel s={s} />}
+              {scene === "战绩分享" && <SharePanel s={s} record />}
               {scene === "局势" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
@@ -1439,6 +1492,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {scene === "玩法" && (
                 <>
+                  <button
+                    className="wide teal"
+                    onClick={() => open("新手引导")}
+                  >
+                    新手引导
+                  </button>
+                  <h3>文官与朝廷</h3>
+                  <p>
+                    在「朝堂 →
+                    文官与朝廷」先看拟任人选，在国策页核定方针和经费。每月初一收税发饷后，知州按经费轮办，月报列出施政收支和政绩。中枢可任免五位大臣，州府页可查知州或为一州另定方针。任文职者须先免职才能领兵。
+                  </p>
                   <p>
                     右上角可切换「疆域」和「军区」。放大至 3
                     倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是敌军来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
@@ -1594,6 +1658,19 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 ))}
               {scene === "奏报" && (
                 <>
+                  {(s.civil.budget > 0 || s.civil.reports.length > 0) && (
+                    <button
+                      className="choice court-link"
+                      onClick={() => court(3)}
+                    >
+                      <ScrollText />
+                      州政月报
+                      {s.civil.unread ? " · 未读 " + s.civil.unread : ""}
+                      <small>
+                        {s.civil.reports[0]?.title ?? "每月初一由宰相呈报"}
+                      </small>
+                    </button>
+                  )}
                   {s.log.map((l, i) => (
                     <p className="log" key={i}>
                       {l}
@@ -1614,15 +1691,21 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 />
               )}
               {(scene === "内政" || scene === "地方治理") && (
-                <Administration
-                  s={s}
-                  city={city}
-                  startLocal={scene === "地方治理"}
-                  finance={finance}
-                  enlist={(local) => enlist(local ? depot(s, city) : -1)}
-                  focus={focus}
-                  update={update}
-                />
+                <>
+                  <CourtLink
+                    s={s}
+                    open={() => court(scene === "地方治理" ? 2 : 0)}
+                  />
+                  <Administration
+                    s={s}
+                    city={city}
+                    startLocal={scene === "地方治理"}
+                    finance={finance}
+                    enlist={(local) => enlist(local ? depot(s, city) : -1)}
+                    focus={focus}
+                    update={update}
+                  />
+                </>
               )}
               {scene === "军团请旨" && request && (
                 <section className="command">
@@ -1702,6 +1785,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
                             <small>
                               {captor(s, i) && <b>{posting(s, i)} · </b>}
+                              {civilOffice(s, o.id) &&
+                                civilOffice(s, o.id) + " · "}
                               {assigned(s, i) &&
                                 assigned(s, i)!.name +
                                   (assigned(s, i)!.chief === i
@@ -1791,6 +1876,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       <p>{s.path || "后周 · 殿前都点检"}</p>
                     </div>
                   </div>
+                  <CourtLink s={s} open={() => court()} />
                   <Position s={s} city={city} update={update} />
                   <div className="row">
                     亲军 {fmt(rolls(s)[0].total)}　禁军 {fmt(rolls(s)[1].total)}
@@ -1917,7 +2003,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.29　{cache}</p>
+                  <p>陈桥风云　V0.30　{cache}</p>
+                  <div className="tabs">
+                    <button className="teal" onClick={() => open("分享游戏")}>
+                      分享游戏
+                    </button>
+                    <button onClick={() => open("战绩分享")}>战绩分享</button>
+                  </div>
+                  <button className="choice" onClick={() => open("新手引导")}>
+                    <BookOpen />
+                    新手引导
+                  </button>
                   <section className="challenge">
                     <div className="row">
                       <b>战争难度</b>
@@ -2131,6 +2227,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           ? "最后一城失陷。"
                           : "中原大局已定，此卷至此落笔。"}
                   </p>
+                  <details className="end-share">
+                    <summary>战绩分享</summary>
+                    <SharePanel s={s} record />
+                  </details>
                   {defeat && (
                     <>
                       <p>

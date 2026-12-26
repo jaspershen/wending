@@ -1,3 +1,4 @@
+import { civilOffice } from "./civil.ts";
 import {
   foreignStaff,
   service,
@@ -251,6 +252,8 @@ export function posting(s: Game, id: number) {
     const command = foreignStaff(s, enemy).find((x) => x.id === id);
     return command ? command.zone.name + command.role : "候命";
   }
+  const office = civilOffice(s, o.id);
+  if (office) return office;
   const z = assigned(s, id);
   if (z) return z.name + (z.chief === id ? "主将" : "副将");
   if (

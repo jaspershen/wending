@@ -51,6 +51,7 @@ for (const name of ["siege", "event", "campaign"]) {
     }: any) => other;
     const {
       world,
+      civil,
       conflicts,
       difficulty,
       invasions,

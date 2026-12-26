@@ -1,6 +1,12 @@
 import { build } from "esbuild";
 import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { createHash } from "node:crypto";
+import QRCode from "qrcode";
+const gameURL = "https://www.jaspershenlab.com/wending/";
+const matrix = QRCode.create(gameURL, { errorCorrectionLevel: "M" }).modules;
+const qrRows = Array.from({ length: matrix.size }, (_, i) =>
+  matrix.data.slice(i * matrix.size, (i + 1) * matrix.size).join(""),
+);
 const names = ["map", "zhao", "capital", "town", "relief"];
 const js = (
   await build({
@@ -10,7 +16,11 @@ const js = (
     write: false,
     bundle: true,
     target: "safari16",
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: {
+      GAME_URL: JSON.stringify(gameURL),
+      LINK_QR: JSON.stringify(qrRows),
+      "process.env.NODE_ENV": '"production"',
+    },
   })
 ).outputFiles[0].text;
 const css = read("src/style.css", "utf8");
@@ -24,7 +34,7 @@ function html(inline) {
         : n + ".webp",
     ]),
   );
-  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>问鼎 · 五代十国｜陈桥风云 V0.29</title><meta name="theme-color" content="#162c2b">${inline ? "" : '<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="陈桥风云"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">'}<style>${css}</style><body><div id="root"></div><script>const assets=${JSON.stringify(img)};\n${js.replaceAll("</script", "<\\/script")}</script></body></html>`;
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>问鼎 · 五代十国｜陈桥风云 V0.30</title><meta name="theme-color" content="#162c2b">${inline ? "" : '<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="陈桥风云"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">'}<style>${css}</style><body><div id="root"></div><script>const assets=${JSON.stringify(img)};\n${js.replaceAll("</script", "<\\/script")}</script></body></html>`;
 }
 write("play/index.html", html(false));
 write("陈桥风云.html", html(true));

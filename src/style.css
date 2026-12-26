@@ -4778,3 +4778,241 @@ input[type="range"] {
   padding: 6px 4px;
   font-size: 14px;
 }
+
+/* Court, dispatches and sharing */
+.court-view,
+.edict-box,
+.sharing,
+.slate,
+.court-seal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.court-view,
+.sharing {
+  font-size: 16px;
+}
+.court-view .row {
+  padding-bottom: 6px;
+}
+.court-link > svg:nth-of-type(2) {
+  float: right;
+  margin: 0;
+}
+.court-seal,
+.court-link {
+  background: linear-gradient(115deg, #123936, #256159);
+  color: #ffdf9a;
+  padding: 14px;
+  border: 1px solid #99703c;
+  border-radius: 5px;
+}
+.court-seal strong,
+.court-link {
+  font-size: 18px;
+}
+.content .court-seal small,
+.content .court-link small {
+  color: #fff1d0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.court-seal {
+  gap: 5px;
+}
+.court-seal .row {
+  border-color: #f1d29955;
+}
+.court-seal .row span {
+  font-size: 15px;
+}
+.court-tabs button,
+.mandates button,
+.ministry-grid button {
+  font-size: 15px;
+  padding: 5px 3px;
+  min-width: 0;
+}
+.edict-box {
+  border: 1px solid #b89961;
+  border-radius: 5px;
+  padding: 13px;
+  background: #fff8e3bc;
+}
+.edict-box h3 {
+  font-size: 20px;
+}
+.edict-box small,
+.sharing small {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.edict-box label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.edict-box select,
+.edict-box input[type="search"],
+.sharing input {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+  background: #fffaf0;
+  border: 1px solid #ae8a50;
+  color: #332518;
+  padding: 8px 6px;
+  border-radius: 4px;
+  min-height: 41px;
+  font-size: 16px;
+}
+.edict-box input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #195954;
+  flex-shrink: 0;
+  margin: 0;
+}
+.edict-box .recruit-auto {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.edict-box summary,
+.end-share summary {
+  cursor: pointer;
+  color: #195954;
+  font-weight: bold;
+  line-height: 1.6;
+}
+.edict-box details small,
+.edict-box summary small {
+  display: block;
+  font-weight: 400;
+}
+details.edict-box {
+  display: block;
+}
+details.edict-box p {
+  font-size: 15px;
+  margin-top: 7px;
+}
+details.edict-box p:nth-of-type(2) {
+  padding-bottom: 9px;
+  border-bottom: 1px solid #aa875e70;
+}
+.mandates,
+.ministry-grid,
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mandates button,
+.ministry-grid button {
+  border: 1px solid #b59862;
+  border-radius: 4px;
+  min-height: 42px;
+  background-color: #f9edce;
+}
+.ministry-grid button:nth-child(5) {
+  grid-column: span 2;
+}
+.ministry-grid button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.ministry-grid b {
+  display: block;
+}
+.civil-stats {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+}
+details.edict-box summary small {
+  display: inline;
+}
+details.edict-box summary b {
+  display: block;
+}
+.slate,
+.ratings {
+  padding: 9px 8px;
+  background: #eddebc99;
+  border-left: 3px solid #ad7731;
+}
+.ratings {
+  font-size: 14px;
+  gap: 8px 4px;
+  text-align: center;
+}
+.ratings b {
+  color: #195954;
+  font-size: 15px;
+}
+.sharing img {
+  width: 100%;
+  justify-self: center;
+  border-radius: 4px;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+  box-shadow: 0 3px 8px #75542929;
+}
+.sharing .game-code {
+  max-width: 218px;
+}
+.sharing .score-sheet {
+  max-width: min(100%, 41vh);
+}
+.sharing .tabs > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  padding: 5px 3px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.sharing a {
+  text-decoration: none;
+  color: var(--teal);
+}
+.sharing input {
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: 14px;
+}
+.sharing b {
+  color: var(--teal);
+}
+.end-share[open] summary {
+  margin-bottom: 10px;
+}
+@media (max-width: 380px) {
+  .edict-box,
+  .court-seal {
+    padding: 10px;
+  }
+  .court-tabs button,
+  .court-view .tabs button,
+  .mandates button,
+  .ministry-grid button,
+  .sharing .tabs > * {
+    font-size: 14px;
+    padding: 5px 2px;
+  }
+  .court-view .tabs,
+  .sharing .tabs {
+    gap: 5px;
+  }
+  .edict-box small,
+  .sharing small,
+  .edict-box label,
+  .edict-box .recruit-auto {
+    font-size: 14px;
+  }
+}
