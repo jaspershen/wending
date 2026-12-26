@@ -1,3 +1,4 @@
+import { ForeignTies, WorldDesk } from "./world-view.tsx";
 import {
   defectionChance,
   prestige,
@@ -72,9 +73,11 @@ const caption = (w: Conflict) =>
         : "举国投降"
       : w.result === "议和"
         ? "签订和约"
-        : w.result === "失国"
-          ? "我方失国"
-          : "交战中";
+        : w.result === "他国吞并"
+          ? "他国吞并"
+          : w.result === "失国"
+            ? "我方失国"
+            : "交战中";
 function Banner({ s, w }: { s: Game; w: Conflict }) {
   return (
     <div className="accord-banner">
@@ -484,6 +487,7 @@ function Throne({ s, w, update }: Props & { w: Conflict }) {
         </>
       )}
       {captive && w.result === "议和" && <p>和约生效，国主已送还。</p>}
+      {captive && w.result === "他国吞并" && <p>故国已亡，国主获释。</p>}
       {captive && w.result === "失国" && <p>我方失国，国主获释。</p>}
       {needsRuling(w) && (
         <>
@@ -541,7 +545,14 @@ function Summary({ s, w, update, back }: Detail) {
               ? w.enemy >= rebelBase
                 ? "叛军最后一州已收复，可在下方处置俘虏。"
                 : "敌国最后一州已攻克，其政权覆灭。"
-              : "我方最后一州失守。"}
+              : w.result === "他国吞并"
+                ? (factions[
+                    s.world.news.find(
+                      (e) => e.kind === "吞并" && e.b === w.enemy,
+                    )?.a ?? -1
+                  ] ?? "他国") +
+                  "取得敌国最后一州，我军结束作战。在押我将归队。"
+                : "我方最后一州失守。"}
         </p>
       )}
       {w.notice &&
@@ -785,11 +796,18 @@ function Parley({ s, w, update, back }: Detail) {
   );
 }
 export function Diplomacy({
+  locate,
+  inspect,
   s,
   update,
   notice = -1,
   captives = false,
-}: Props & { notice?: number; captives?: boolean }) {
+}: Props & {
+  notice?: number;
+  captives?: boolean;
+  locate: (id: number) => void;
+  inspect: (id: number) => void;
+}) {
   const [tab, select] = useState(captives ? 2 : 0),
     [index, show] = useState(-1);
   const w = s.conflicts[notice >= 0 ? notice : index];
@@ -842,6 +860,7 @@ export function Diplomacy({
           "邦交",
           "战史",
           "俘虏" + (queue.length ? " " + queue.length : ""),
+          "列国",
         ].map((label, i) => (
           <button
             key={i}
@@ -852,7 +871,9 @@ export function Diplomacy({
           </button>
         ))}
       </div>
-      {tab === 0 ? (
+      {tab === 3 ? (
+        <WorldDesk s={s} locate={locate} inspect={inspect} />
+      ) : tab === 0 ? (
         <>
           <small>
             交战后可谈判赔款、割地与停战期限。来使可还价、拒绝或暂缓答复。主动求和用一道政令。
@@ -876,6 +897,7 @@ export function Diplomacy({
                           ? "遣使" + w.envoy
                           : r.relation}
                     </small>
+                    <ForeignTies s={s} id={r.id} />
                   </div>
                   {w ? (
                     <button

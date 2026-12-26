@@ -31,7 +31,7 @@ export type Conflict = {
   partial: boolean;
   initial: number;
   ended: number;
-  result: "" | "议和" | "攻灭" | "受降" | "失国";
+  result: "" | "议和" | "攻灭" | "受降" | "他国吞并" | "失国";
   envoy: "" | "求和" | "投降";
   notice: boolean;
   next: number;
@@ -375,7 +375,7 @@ export function validRecords(s: Game) {
       ].every(nat) ||
       w.started > s.day ||
       remaining(w) < 0 ||
-      !["", "议和", "受降", "攻灭", "失国"].includes(w.result) ||
+      !["", "议和", "受降", "攻灭", "他国吞并", "失国"].includes(w.result) ||
       !["", "求和", "投降"].includes(w.envoy) ||
       !["", "我方", "敌方"].includes(w.initiator) ||
       !list(w.gained) ||

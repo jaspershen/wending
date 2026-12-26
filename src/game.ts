@@ -1,3 +1,4 @@
+import { newWorld, pruneWorld, validWorld, worldTurn } from "./world.ts";
 import {
   type Invasion,
   strengthOf,
@@ -273,11 +274,12 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    world: newWorld(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -451,8 +453,12 @@ export function organize(s: Game) {
 }
 // The old scenario is also used to reconstruct pre-district saves. Only a
 // genuinely new campaign receives the larger establishment and revenue scale.
-export function newCampaign(difficulty = normalDifficulty) {
+export function newCampaign(
+  difficulty = normalDifficulty,
+  seed = Math.floor(Math.random() * 4294967296),
+) {
   const s = fresh();
+  s.world = newWorld(seed);
   s.difficulty = difficulty;
   // Scenario ratings. Migrated campaigns keep their existing loyalties.
   const loyalties: Record<string, number> = {
@@ -1768,6 +1774,7 @@ export function check(s: Game) {
     }
   });
   const owners = new Set(s.cities.map((c) => c.owner));
+  pruneWorld(s, owners);
   s.wars.forEach((war, i) => {
     if (!war) return;
     if (i === s.side) {
@@ -1775,8 +1782,12 @@ export function check(s: Game) {
       return;
     }
     const w = theater(s, i);
-    if (!owners.has(i)) conclude(s, w, "攻灭");
-    else if (!owners.has(s.side)) conclude(s, w, "失国");
+    if (!owners.has(i)) {
+      const annexed = s.world.news.some(
+        (e) => e.day === s.day && e.kind === "吞并" && e.b === i,
+      );
+      conclude(s, w, annexed ? "他国吞并" : "攻灭");
+    } else if (!owners.has(s.side)) conclude(s, w, "失国");
   });
   if (s.regional) {
     for (const z of s.zones) {
@@ -2196,6 +2207,34 @@ export function advance(
     }
     approachCaptives(s, random);
     if (s.day % 10 === 0) reviewLoyalty(s, random);
+    if (s.regional && !s.ending && s.day % 30 === 0) {
+      worldTurn(s);
+      for (const e of s.world.news) {
+        if (e.day !== s.day) break;
+        if (e.kind === "吞并") {
+          report(
+            s,
+            factions[e.a] + "吞并" + factions[e.b] + "，详见「外交 → 列国」。",
+          );
+          // A previous treaty may have left our officers in foreign custody.
+          if (!s.wars[e.b])
+            for (const p of heldBy(s, e.b)) {
+              p.method = "获救";
+              report(s, s.officers[p.id].name + "获释归队，可重新任命。");
+            }
+        } else if (["结盟", "宣战", "议和"].includes(e.kind))
+          log(
+            s,
+            "列国 · " +
+              factions[e.a] +
+              "与" +
+              factions[e.b] +
+              (e.kind === "宣战" ? "开战" : e.kind) +
+              "。",
+          );
+      }
+      check(s);
+    }
     march(s);
     if (
       s.regional &&
@@ -3682,6 +3721,7 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   if (result === "攻灭" || result === "受降") capture(s, w);
   if (
     result === "攻灭" ||
+    result === "他国吞并" ||
     result === "受降" ||
     (result === "议和" && w.terms.returnAll)
   ) {
@@ -4713,8 +4753,16 @@ export function valid(obj: unknown): obj is Game {
     );
   }
   // Visiting companies have variable length, unlike the fixed city roster.
-  const { cities, legions, zones, conflicts, invasions, defenses, ...fixed } =
-    base;
+  const {
+    cities,
+    legions,
+    zones,
+    conflicts,
+    invasions,
+    defenses,
+    world,
+    ...fixed
+  } = base;
   if (
     !matches(fixed, s) ||
     !Array.isArray(s.invasions) ||
@@ -4816,7 +4864,8 @@ export function valid(obj: unknown): obj is Game {
     s.wars.some((w, i) => w && (s.side === i || s.truce[i] > s.day))
   )
     return false;
-  if (!Array.isArray(s.moves) || !validRecords(s)) return false;
+  if (!Array.isArray(s.moves) || !validWorld(s) || !validRecords(s))
+    return false;
   const districtsSeen = new Set<number>(),
     citySet = new Set<number>(),
     officerSet = new Set<number>(),

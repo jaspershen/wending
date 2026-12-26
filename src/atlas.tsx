@@ -1,3 +1,4 @@
+import { ForeignTies } from "./world-view.tsx";
 import { EnemyOrders } from "./incursion.tsx";
 import { enemyField } from "./invasions.ts";
 import { prestige, defectorRealm } from "./captivity.ts";
@@ -637,6 +638,7 @@ export function RealmProfile({
       <div className="realm-summary">
         平均城防 {defense}　平均民心 {love}　流民 {fmt(refugees)}
       </div>
+      <ForeignTies s={s} id={id} />
       {mobile === null && enemyField(s, id) > 0 && (
         <>
           <div className="realm-summary">

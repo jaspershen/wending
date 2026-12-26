@@ -862,7 +862,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   {name === "粮草" && s.grain < 8 * rations(s) ? "缺粮" : name}
                 </small>
                 <strong>
-                  {fmt(n)}
+                  {n >= 1000000 ? (
+                    <>
+                      <span className="full-amount">{fmt(n)}</span>
+                      <span className="small-amount" aria-label={fmt(n)}>
+                        {n >= 100000000
+                          ? Math.floor(n / 10000000) / 10 + "亿"
+                          : Math.floor(n / 10000) + "万"}
+                      </span>
+                    </>
+                  ) : (
+                    fmt(n)
+                  )}
                   {name === "政令" ? "/" + ORDERS_PER_TEN_DAYS : ""}
                 </strong>
               </span>
@@ -1455,6 +1466,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     从「势力」点国名，查看京师或行都。破城时参战余部不少于开战时守军，或敌方已无相邻州可退，就能俘获国主。若国主突围，可追击行都。俘君后，敌境守军不超过破城余部的四倍即可迫降。议和会送还国主，灭国后可安置故主或准其归隐。
                   </p>
+                  <h3>列国形势</h3>
+                  <p>
+                    每月初，其他国家会自主结盟、宣战、攻守和议和。盟约有效 180
+                    日，盟友可增援守城。议和后各守现境，停战 90
+                    日。攻克最后一州即吞并该国。到「外交 →
+                    列国」查看战损与条约，点国名查军情，点州名定位。列国间的战事不消耗我方政令。
+                  </p>
                   <h3>条约与战俘</h3>
                   <p>
                     在「外交」向交战国遣使求和，议定赔款、割地和停战期限。对方来使可以还价或拒绝。重创敌国可接受投降，攻取最后一州则直接灭国。结束后从「外交
@@ -1879,6 +1897,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
                 <Diplomacy
+                  locate={locate}
+                  inspect={inspect}
                   captives={scene === "营救将领"}
                   s={s}
                   update={update}
@@ -1888,7 +1908,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.27　{cache}</p>
+                  <p>陈桥风云　V0.28　{cache}</p>
                   <section className="challenge">
                     <div className="row">
                       <b>战争难度</b>

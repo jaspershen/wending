@@ -1,3 +1,4 @@
+import { newWorld } from "./world.ts";
 import { vacantWorks, vacantReforms } from "./works.ts";
 import { defaultRate } from "./finance.ts";
 import { honors } from "./loyalty.ts";
@@ -277,6 +278,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  27: (old) => ({ ...old, version: 28, world: newWorld() }),
   26: (old) => ({ ...old, version: 27 }),
   25: (old) => ({ ...old, version: 26, invasions: [], defenses: [] }),
   24: (old) => ({ ...old, version: 25, difficulty: 1 }),
@@ -702,8 +704,17 @@ export function migrate(input: unknown): Game {
       }),
     };
   });
+  if (!record(data.world) || !Array.isArray(data.world.news)) invalid();
+  const world = {
+    ...data.world,
+    news: data.world.news.map((e) => {
+      if (!record(e)) invalid();
+      return { ...e, city: e.city === -1 ? -1 : cities.index(e.city) };
+    }),
+  };
   const result = {
     ...data,
+    world,
     invasions,
     defenses,
     conflicts,

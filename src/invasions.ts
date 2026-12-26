@@ -1,3 +1,4 @@
+import { relation } from "./world.ts";
 import type { Game, Battle } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
 import { rivalFor, service } from "./command.ts";
@@ -82,11 +83,19 @@ export function mobilize(s: Game, arrival: number, limit: number) {
     const eligible = borders.filter(
       (b) =>
         (!i || joint || partners.has(b.owner)) &&
+        ![...partners].some(
+          (id) => relation(s, id, b.owner)?.kind === "交战",
+        ) &&
         !result.some((a) => a.target === b.target || a.origin === b.origin),
     );
     const rank = (owner: number) =>
       (joint && i === 1 && !partners.has(owner) ? 4 : 0) +
       (s.wars[owner] ? 2 : 0) +
+      (joint &&
+      i === 1 &&
+      [...partners].some((id) => relation(s, id, owner)?.kind === "结盟")
+        ? 2
+        : 0) +
       (i === 2 && owner === result[0].owner ? 1 : 0);
     // Favor a second axis far from the first, so one district cannot
     // cover every approach. Active enemies still have priority.

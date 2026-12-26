@@ -32,7 +32,7 @@ function reload(s: Game) {
   return copy;
 }
 function prepare(level = 2) {
-  const s = newCampaign(level);
+  const s = newCampaign(level, 959);
   s.story = 3;
   s.grain = 80000;
   advance(s, 32);
