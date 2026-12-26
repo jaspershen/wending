@@ -1,3 +1,4 @@
+import { issue, roadTo, demand, besieging } from "./supply.ts";
 import {
   type Game,
   type Legion,
@@ -267,7 +268,7 @@ export function intervene(
     a.direct = true;
     a.mode = 0;
     a.stance = 0;
-    if (a.arrival <= s.day) {
+    if (a.arrival <= s.day && !besieging(a)) {
       s.fronts.splice(s.fronts.indexOf(a), 1);
       s.battle = a;
     }
@@ -323,9 +324,10 @@ export function assess(s: Game, a: Legion) {
       Math.min(20, 10 / Math.max(0.1, ratio));
     return { id, guards, ratio, score, distance };
   });
-  return options
+  const viable = options
     .filter((t) => t.ratio >= (o.style === 1 ? 0.82 : o.style === 2 ? 1.25 : 1))
-    .sort((a, b) => b.score - a.score || a.id - b.id)[0];
+    .sort((a, b) => b.score - a.score || a.id - b.id);
+  return viable.find((t) => roadTo(s, t.id).days > 0) ?? viable[0];
 }
 function planAttack(s: Game, a: Legion, m: Mission) {
   const k = a.banner,
@@ -357,11 +359,12 @@ function planAttack(s: Game, a: Legion, m: Mission) {
       );
     return;
   }
-  if (
-    s.grain <
-    1200 + rations(s) * (t.distance + 1) + Math.ceil(force(a) / 185) * 2
-  ) {
+  if (s.grain < issue(force(a)) + rations(s) * (t.distance + 1)) {
     stopMission(s, a, "粮草不足以行军接战，请先购粮");
+    return;
+  }
+  if (!roadTo(s, t.id).days) {
+    stopMission(s, a, "京仓粮道受阻，请改派目标或亲自调度");
     return;
   }
   const err = sortie(s, k.id, t.id);
@@ -383,6 +386,11 @@ function planAttack(s: Game, a: Legion, m: Mission) {
   log(s, k.name + " · " + leader.name + " " + m.note);
 }
 
+function stranded(s: Game, a: Front) {
+  if (!a.train) return s.grain < Math.ceil(sum(a.ours) / 185);
+  const t = a.train;
+  return t.hungry >= 2 && (!t.convoy || t.convoy.left * 14 >= a.morale);
+}
 export function runMissions(s: Game) {
   for (const a of [...s.legions, ...s.fronts]) {
     const k = a.banner,
@@ -400,17 +408,14 @@ export function runMissions(s: Game) {
     if ("city" in a) planAttack(s, a, m);
     else if (
       !a.direct &&
-      a.duration &&
-      (a.morale < 28 ||
-        sum(a.ours) < a.start * 0.38 ||
-        s.grain < Math.ceil(sum(a.ours) / 185))
+      (a.duration || a.train?.hungry) &&
+      (a.morale < 28 || sum(a.ours) < a.start * 0.38 || stranded(s, a))
     ) {
       const base = s.cities
         .flatMap((c, i) => (c.owner === s.side ? [i] : []))
         .sort((i, j) => travel(i, a.target) - travel(j, a.target))[0];
       if (base !== undefined) {
-        const why =
-          s.grain < Math.ceil(sum(a.ours) / 185) ? "军粮告急" : "战损过重";
+        const why = stranded(s, a) ? "军粮告急" : "战损过重";
         stopMission(s, a, why + "，撤往" + s.cities[base].name + "休整");
         redirect(s, a.target, base, false);
       }
@@ -454,7 +459,15 @@ export function sendBriefs(s: Game) {
         a.morale +
         "，累计折损 " +
         fmt(missionLoss(a, m)) +
-        " 人，国粮 " +
+        " 人" +
+        ("target" in a && a.train
+          ? "，营粮 " +
+            fmt(a.train.stock) +
+            " 石（约 " +
+            Math.floor(a.train.stock / demand(a)) +
+            " 日）"
+          : "") +
+        "，国粮 " +
         fmt(s.grain) +
         " 石。",
     );

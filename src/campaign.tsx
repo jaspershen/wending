@@ -1,3 +1,10 @@
+import {
+  SupplyPreview,
+  SupplyEntry,
+  SupplyDesk,
+  FieldStores,
+} from "./supply-view.tsx";
+import { issue, strengthAtFront } from "./supply.ts";
 import { disrupted } from "./intel-state.ts";
 import { EnemyOrders } from "./incursion.tsx";
 import { difficulties, enemyRelief } from "./opposition.ts";
@@ -1172,12 +1179,6 @@ function Muster({
 }) {
   const relief = variant === "relief",
     supply = variant === "station" || variant === "front";
-  const expense =
-    aid || variant === "front"
-      ? 300
-      : variant || rally !== undefined
-        ? 0
-        : 1200;
   const ids = muster(s, target, 1);
   if (relief) {
     const local = depot(s, target);
@@ -1232,6 +1233,12 @@ function Muster({
     rows,
     aid || supply ? 1 : 1000,
   );
+  const expense =
+    aid || variant === "front"
+      ? 300
+      : variant || rally !== undefined
+        ? 0
+        : issue(total);
   const [timing, setTiming] = useState<Timing>("会齐再战");
   const latest = Math.max(s.day, ...routes.map((r) => r.arrival));
   const earliest = Math.min(latest, ...routes.map((r) => r.arrival));
@@ -1527,7 +1534,9 @@ function Muster({
               {strategic
                 ? "预计全国每日耗粮 " +
                   fmt(Math.ceil(rations(s) + counts[2] / 96)) +
-                  " 石，另计每次出击 1,200 石及交战消耗。"
+                  " 石，首次出击另拨 " +
+                  fmt(issue(total)) +
+                  " 石，按实际余兵调整。"
                 : "集结不耗出击粮。"}
             </span>
           ) : aid ? (
@@ -1543,6 +1552,12 @@ function Muster({
             </span>
           )}
         </div>
+      )}
+      {expense >= 1200 && total > 0 && !error && (
+        <SupplyPreview s={s} target={target} total={total} />
+      )}
+      {expense > 300 && s.grain < expense && (
+        <small>出征粮不足，请先购粮</small>
       )}
       {expense === 300 && s.grain < 300 && <small>增援需粮 300 石</small>}
       <button
@@ -1562,7 +1577,7 @@ function Muster({
                 ? "增援 · 300 石"
                 : rally !== undefined
                   ? "组建军团 · 赴" + name + "集结"
-                  : "组军出击 · 耗粮 1,200 石"}
+                  : "组军出击 · 拨粮 " + fmt(expense) + " 石"}
       </button>
     </section>
   );
@@ -1875,7 +1890,7 @@ export function Deployment({
     <button
       key={a.banner.id}
       className="choice"
-      disabled={s.grain < 1200}
+      disabled={s.grain < issue(sum(fieldCounts(a)))}
       onClick={() =>
         update(
           (g) => sortie(g, a.banner.id, city, a.leader === 0 ? 0 : 3),
@@ -1887,7 +1902,7 @@ export function Deployment({
       {a.banner.name} · 进攻{c.name}
       <small>
         从{s.cities[a.city].name}出发 · {fmt(sum(fieldCounts(a)))} 人 ·{" "}
-        {travel(a.city, city)} 日 · 耗粮 1,200 石
+        {travel(a.city, city)} 日 · 拨粮 {fmt(issue(sum(fieldCounts(a))))} 石
       </small>
     </button>
   ));
@@ -2308,6 +2323,9 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
     Math.max(...legionRoutes(s, a, i).map((r) => r.arrival)) - s.day;
   const ids = objectives(s, war).sort((i, j) => eta(i) - eta(j) || i - j);
   const target = ids.includes(dest) ? dest : ids[0];
+  const needed = issue(
+    "target" in a ? strengthAtFront(a) : sum(fieldCounts(a)),
+  );
   const redirecting = "target" in a || war !== k.enemy || a.routes.length > 0;
   const label = redirecting ? "改派进攻" : k.battles ? "继续进攻" : "出击";
   return (
@@ -2366,7 +2384,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
       )}
       <button
         className="wide red"
-        disabled={s.grain < 1200}
+        disabled={s.grain < needed}
         onClick={() => {
           if (
             redirecting &&
@@ -2379,7 +2397,9 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
                 factions[war] +
                 "的" +
                 s.cities[target].name +
-                "，耗粮 1,200 石。确认下令？",
+                "，拨粮 " +
+                fmt(needed) +
+                " 石。确认下令？",
             )
           )
             return;
@@ -2387,7 +2407,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
         }}
       >
         {label}
-        {s.cities[target].name} · 耗粮 1,200 石
+        {s.cities[target].name} · 拨粮 {fmt(needed)} 石
       </button>
     </>
   );
@@ -2609,11 +2629,15 @@ export function FieldCard({
 }
 
 function FrontCard({
+  supply,
   s,
   b,
   update,
   locate,
-}: Pick<Navigate, "s" | "update" | "locate"> & { b: Front }) {
+}: Pick<Navigate, "s" | "update" | "locate"> & {
+  b: Front;
+  supply: () => void;
+}) {
   const c = s.cities[b.target],
     groups = breakdown(s, b).length;
   return (
@@ -2625,6 +2649,7 @@ function FrontCard({
         </button>
         <b>{stage(s, b)}</b>
       </div>
+      <FieldStores b={b} open={supply} />
       {b.banner && <StaffList s={s} a={b} />}
       {b.banner && <MissionOrders s={s} update={update} a={b} />}
       <div className="front-name">
@@ -2754,6 +2779,7 @@ export function Command({
   const [base, setBase] = useState(
     s.cities[city].owner === s.side ? depot(s, city) : capital(s),
   );
+  const [focus, focusOn] = useState(featured);
   const [tab, show] = useState(initial),
     [filter, setFilter] = useState(-1),
     [task, draftTask] = useState(false);
@@ -2842,6 +2868,14 @@ export function Command({
           </button>
         ))}
       </div>
+      <SupplyEntry
+        s={s}
+        active={tab === 6}
+        open={() => show(tab === 6 ? 0 : 6)}
+      />
+      {tab === 6 && (
+        <SupplyDesk s={s} update={update} focus={focus} back={() => show(0)} />
+      )}
       {(tab === 0 || tab === 2) && <EnemyOrders s={s} locate={locate} />}
       {tab === 3 && <Logistics s={s} update={update} city={base} />}
       {tab === 4 && (
@@ -2875,6 +2909,10 @@ export function Command({
             )
             .map((b) => (
               <FrontCard
+                supply={() => {
+                  focusOn(b.target);
+                  show(6);
+                }}
                 key={b.target}
                 b={b}
                 s={s}

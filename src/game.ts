@@ -1,4 +1,17 @@
 import {
+  issue,
+  provision,
+  supplyDay,
+  returnStores,
+  strengthAtFront,
+  besieging,
+  blockade,
+  feed,
+  validTrain,
+  siegeCut,
+  type Train,
+} from "./supply.ts";
+import {
   newChronicle,
   chronicleTurn,
   validChronicle,
@@ -191,7 +204,7 @@ const major = new Set(
     " ",
   ),
 );
-const links = seats.map((_, i) =>
+export const links = seats.map((_, i) =>
   roads.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])),
 );
 export function goal(side: number) {
@@ -287,6 +300,7 @@ export const timings = ["会齐再战", "先到先战"] as const;
 export type Timing = (typeof timings)[number];
 type Wave = Route & { unit: Unit };
 export type Front = Battle & {
+  train?: Train;
   reliefDeputies?: number[];
   banner?: Banner;
   timing: Timing;
@@ -306,7 +320,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 35;
+export const SAVE_VERSION = 36;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -1185,10 +1199,10 @@ export function retask(s: Game, key: number, id: number, mode = 3) {
     !s.wars[enemy] ||
     !objectives(s, enemy).includes(id) ||
     ![0, 1, 2, 3].includes(mode) ||
-    s.grain < 1200 ||
+    s.grain < issue(strengthAtFront(b)) ||
     sum(b.ours) + pendingCount(b) < 1000
   )
-    return "请选可进攻的交战国州城，并备足千人和一千二百石粮";
+    return "请选可进攻的交战国州城，并备足兵力与出征粮";
   const routes = redirectPlan(s, b, id);
   if (routes.some((r) => r.origin === id))
     return "部队已在该城附近，请先撤往己方驻地";
@@ -3286,8 +3300,10 @@ export function start(
     foes = defense ? raidStrength(s.day, s.difficulty) : Math.max(1, c.guards);
   if (!defense) {
     if (!legion && reason(s, id)) return "无法发兵";
+    const required = s.regional ? issue(count) : 1200;
+    if (s.grain < required) return "出征需粮 " + fmt(required) + " 石";
     if (!s.wars[c.owner]) declareWar(s, c.owner);
-    s.grain -= 1200;
+    s.grain -= required;
   }
   const battle = makeBattle(s, id, leader, deputy, count, mode, defense, foes);
   if (!defense) {
@@ -3338,6 +3354,10 @@ export function start(
           : {}),
       stance: 0,
     };
+    if (s.regional) {
+      front.train = provision(count);
+      front.spent = 200;
+    }
     if (legion && front.banner) delete front.banner.mission;
     s.fronts.push(front);
     log(
@@ -3591,7 +3611,12 @@ export function tick(s: Game, b: Battle = s.battle!) {
   const o = s.officers[b.leader],
     c = s.cities[b.target];
   if (!b.duration && !b.defense && b.difficulty) {
-    const { total, sources } = enemyRelief(s, b.target, b.difficulty);
+    const { total, sources } = enemyRelief(
+      s,
+      b.target,
+      b.difficulty,
+      isFront(b) ? siegeCut(b) : 0,
+    );
     if (total) {
       for (const r of sources) s.cities[r.city].guards -= r.count;
       c.guards += total;
@@ -3616,13 +3641,18 @@ export function tick(s: Game, b: Battle = s.battle!) {
   b.tick++;
   b.duration++;
   const ration = Math.ceil(sum(b.ours) / 185);
-  if (s.grain < ration) {
+  const train = isFront(b) ? b.train : undefined;
+  const fed = isFront(b) && train ? feed(s, b, ration) : s.grain >= ration;
+  if (!fed) {
     b.morale -= 7;
     if (b.morale > 0) note(b, "军中缺粮，士气大跌。");
   }
-  b.spent += Math.min(ration, s.grain);
-  s.grain = Math.max(0, s.grain - ration);
-  const quality = combatRating(battleCounts(s, b)) / 100;
+  if (!train) {
+    b.spent += Math.min(ration, s.grain);
+    s.grain = Math.max(0, s.grain - ration);
+  }
+  const quality =
+    (combatRating(battleCounts(s, b)) / 100) * (train && !fed ? 0.65 : 1);
   // Command modifies enemy damage around a baseline of 80. Unnamed
   // captains fight at 60 when all regular staff are deployed or captured.
   const enemySkill =
@@ -3709,7 +3739,13 @@ export function tick(s: Game, b: Battle = s.battle!) {
       hit *= frontage;
       b.wall = Math.max(
         0,
-        b.wall - Math.ceil(hit * enemy.breach * (k === 5 ? 1.12 : 0.13)),
+        b.wall -
+          Math.ceil(
+            hit *
+              (train?.gear === 1 ? 1.8 : 1) *
+              enemy.breach *
+              (k === 5 ? 1.12 : 0.13),
+          ),
       );
       hit *= k === 4 ? 0.42 : 0.12;
     }
@@ -3721,7 +3757,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
         0.058 *
         (0.68 + b.will / 210) *
         risk *
-        (closed ? 1.6 : 1) *
+        (closed ? (train?.gear === 2 ? 1.2 : 1.6) : 1) *
         (b.defense ? 1 - c.wall / 220 : 1)) /
       wave;
     b.ours[i] = Math.max(0, a[i] - Math.ceil(hurt));
@@ -3763,6 +3799,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     b.line = [0, 0, 0];
     note(b, "野战告捷！弓手掩护，冲车破门。");
   }
+  if (isFront(b) && b.direct && b.duration % 2 === 0) supplyDay(s, b);
   if (isFront(b) && b.direct && b.pending.length && b.duration % 2 === 0) {
     b.ahead++;
     joinWaves(s, b);
@@ -4124,11 +4161,13 @@ function describe(s: Game, b: Front) {
 export function stage(s: Game, b: Front) {
   return b.arrival > s.day
     ? (b.routes.length ? "会师" : "行军") + " · " + (b.arrival - s.day) + " 日"
-    : !b.phase
-      ? "野战"
-      : b.wall
-        ? "攻城"
-        : "巷战";
+    : besieging(b)
+      ? "围城 " + b.train!.held + "/" + b.train!.siege + " 日"
+      : !b.phase
+        ? "野战"
+        : b.wall
+          ? "攻城"
+          : "巷战";
 }
 export const leaders = (b: Front | Legion) => [
   ...(b.leader < 0 ? [] : [b.leader]),
@@ -4508,7 +4547,10 @@ export function returnHome(s: Game, scope: RecallScope, withdraw = false) {
     c.guests = c.guests.filter((g) => !local.includes(g));
   }
   if (withdraw) {
-    for (const b of s.fronts) disengage(s, b);
+    for (const b of s.fronts) {
+      disengage(s, b);
+      returnStores(s, b);
+    }
     s.fronts = [];
     s.legions = [];
     s.moves = s.moves.filter((m) => !plan.replace.includes(m));
@@ -4572,6 +4614,7 @@ function divert(s: Game, m: Move) {
   );
 }
 function detach(s: Game, b: Front) {
+  returnStores(s, b);
   const index = s.fronts.indexOf(b);
   if (index >= 0) s.fronts.splice(index, 1);
   // An incoming column must not join a later expedition against the same city.
@@ -4765,6 +4808,7 @@ function moveColumns(s: Game) {
   }
 }
 function march(s: Game) {
+  const waiting = new Set<Front>();
   const joining = new Set(
     s.fronts.filter((f) => f.routes.length && f.arrival === s.day),
   );
@@ -4781,16 +4825,25 @@ function march(s: Game) {
       continue;
     }
 
+    supplyDay(s, b);
     if (s.day < b.arrival) continue;
     if (s.day === b.arrival && b.timing === "先到先战") {
       const msg =
         "先锋 " +
         fmt(sum(b.ours)) +
-        " 人抵达，立即交战。后军 " +
+        (besieging(b)
+          ? " 人抵达，奉令围城。后军 "
+          : " 人抵达，立即交战。后军 ") +
         fmt(pendingCount(b)) +
         " 人在途。";
       note(b, msg);
       report(s, title + " · " + msg);
+    }
+    if (besieging(b)) {
+      if (s.day === b.arrival || blockade(s, b)) {
+        waiting.add(b);
+        continue;
+      }
     }
     if (b.direct) continue;
     if (s.day === b.arrival && b.timing === "会齐再战") {
@@ -4834,7 +4887,9 @@ function march(s: Game) {
   }
   // Open at most one tactical view once every other front has moved.
   if (!s.ending) {
-    const ready = s.fronts.find((b) => b.direct && s.day >= b.arrival);
+    const ready = s.fronts.find(
+      (b) => b.direct && !waiting.has(b) && s.day >= b.arrival,
+    );
     if (ready) {
       s.fronts.splice(s.fronts.indexOf(ready), 1);
       s.battle = ready;
@@ -5188,6 +5243,7 @@ export function valid(obj: unknown): obj is Game {
     );
   }
   function validFront(f: Front) {
+    if (!validTrain(s, f)) return false;
     if (f.defense) {
       if (
         (s.battle !== f && !s.defenses.includes(f)) ||

@@ -1,3 +1,4 @@
+import { ConvoyMap } from "./supply-view.tsx";
 import {
   Flag,
   Shield,
@@ -146,7 +147,7 @@ export function placeForces(
     if (!d.route) marked.add(d.target);
     markers.push({ point: p, label: chosen, rows: group });
   }
-  return { boxes, markers, marked, tracks };
+  return { boxes, markers, marked, tracks, points: districts.map(pixel) };
 }
 
 type Layout = ReturnType<typeof placeForces>;
@@ -216,19 +217,21 @@ function Track({ track }: { track: Layout["tracks"][number] }) {
   );
 }
 export function ForceLayer({
+  supply,
   layout,
   s,
   select,
   selected,
 }: {
   layout: Layout;
+  supply: (city: number) => void;
   s: Game;
   select: (row: Deployment) => void;
   selected: number;
 }) {
   return (
     <>
-      <svg className="march-lines" aria-hidden="true">
+      <svg className="march-lines">
         {layout.markers.map(({ point: p, label: q }, i) => (
           <line
             key={i}
@@ -243,6 +246,12 @@ export function ForceLayer({
         {layout.tracks.map((t, i) => (
           <Track key={i} track={t} />
         ))}
+        <ConvoyMap
+          s={s}
+          points={layout.points}
+          boxes={layout.boxes}
+          open={supply}
+        />
       </svg>
       {layout.markers.map(({ label, rows }, i) => {
         const d = rows[0],
@@ -333,7 +342,7 @@ export function SituationList({
       </div>
       <small>
         放大至 3
-        倍显示兵力。实线为已行路程，虚线为余程，红色虚线为敌军进攻方向。点下方部队可定位，点地图军标看详情。
+        倍显示兵力。实线为已行路程，虚线为余程，红色虚线为敌军进攻方向，金色点线为粮道，点「粮」可调度后勤。点下方部队可定位，点地图军标看详情。
       </small>
       {(
         [

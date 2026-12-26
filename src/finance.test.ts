@@ -175,7 +175,8 @@ test("夺城钱粮与战史相符，战斗重复结算不增收，和约赔款�
   assert.equal(start(s, 4, 1, 10000, 3), "");
   const b = s.fronts[0],
     money = s.money,
-    grain = s.grain;
+    grain = s.grain + b.train!.stock;
+  assert.equal(b.spent, 200);
   finish(s, "大捷", b);
   finish(s, "大捷", b);
   assert.equal(s.money, money + 1500);

@@ -284,6 +284,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  35: (old) => ({ ...old, version: 36 }),
   34: (old) => ({ ...old, version: 35, chronicle: newChronicle() }),
   33: (old) => ({ ...old, version: 34, house: newHouse() }),
   32: (old) => ({ ...old, version: 33, intel: newIntel() }),
@@ -625,6 +626,19 @@ export function migrate(input: unknown): Game {
     if (!record(battle)) invalid();
     return {
       ...battle,
+      ...(record(battle.train) &&
+      record(battle.train.convoy) &&
+      Array.isArray(battle.train.convoy.path)
+        ? {
+            train: {
+              ...battle.train,
+              convoy: {
+                ...battle.train.convoy,
+                path: battle.train.convoy.path.map((i) => cities.index(i)),
+              },
+            },
+          }
+        : {}),
       ...("assault" in battle ? { assault: invasion(battle.assault) } : {}),
       ...(legacy ? { rival: "" } : {}),
       ...("banner" in battle ? { banner: banner(battle.banner) } : {}),

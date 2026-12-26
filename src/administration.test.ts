@@ -224,7 +224,7 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 35,
+    version: 36,
     chronicle: newChronicle(),
     house: newHouse(),
     intel: fresh().intel,

@@ -148,7 +148,7 @@ function Ledger({ s, w }: { s: Game; w: Conflict }) {
       <p>
         缴获 {fmt(w.loot)} 贯、{fmt(w.grain)} 石粮
         <br />
-        战场耗粮 {fmt(w.spent)} 石 · 固守用钱 {fmt(w.expense)} 贯
+        战场耗粮 {fmt(w.spent)} 石 · 守城与后勤用钱 {fmt(w.expense)} 贯
       </p>
       {w.result && (
         <p className="net">

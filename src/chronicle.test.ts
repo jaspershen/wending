@@ -38,7 +38,7 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 35,
+    version: 36,
     chronicle: newChronicle(),
   });
   assert.equal(story(s, 230), "新主初政");

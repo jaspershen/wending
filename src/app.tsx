@@ -1,3 +1,4 @@
+import { gearNames } from "./supply.ts";
 import { reconcileStory } from "./chronicle.ts";
 import { Chronicle, StoryLink } from "./chronicle-view.tsx";
 import { House, HouseLink } from "./house-view.tsx";
@@ -1009,6 +1010,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               />
               {layout && (
                 <ForceLayer
+                  supply={(i) => military(6, i)}
                   layout={layout}
                   s={s}
                   select={showDeployment}
@@ -1710,6 +1712,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     从「军务 →
                     军团」展开「整编军团」，可换主将、任免副将和随军将领，分营调入或调出兵力。建宋后选择「御驾亲征」，由在位皇帝亲任主将。亲征期间不能另行坐镇或领第二军，改任其他主将后可回朝。
                   </p>
+                  <h3>战争后勤</h3>
+                  <p>
+                    出征拨粮中 200
+                    石用于筹备，其余为随军战粮。全国日粮照常扣除。进「军务 →
+                    战争后勤」调粮，京仓自动运粮预留三日口粮。州城遇袭或失守会截断通路，可改走军区急运。断粮每刻士气减
+                    7、战力降低
+                    35%。单场战斗每两刻粮队走一日，点「调度」可回军务。
+                  </p>
+                  <p>
+                    接战前可围城 3、6 或 9
+                    日，配合密探破坏粮道削弱守军。围城每日消耗两刻战粮。攻门可造投石车或盾车，缴费后仅供本战。
+                  </p>
                   <h3>军团自主作战</h3>
                   <p>
                     在「军务 → 组军 →
@@ -1766,7 +1780,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     开战。两翼迂回，中军突击。攻城时两翼齐射，中路破门，城破后冲车队自动转突击。也可随时全权委任。
                   </p>
                   <p>
-                    ④ 每次出征预支 1,200 石。攻占一城可得 1,500 贯、2,600
+                    ④ 每次出征按人数拨粮，至少 1,200 石，余粮归仓。攻占一城可得
+                    1,500 贯、2,600
                     石。兵越多耗粮越快，粮尽会逃兵。点顶部资源查钱粮收支。
                   </p>
                   <p>
@@ -2184,7 +2199,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.35　{cache}</p>
+                  <p>陈桥风云　V0.36　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2571,6 +2586,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           {2 * (b.pending[0].arrival - s.day - b.ahead) -
                             (b.duration % 2)}{" "}
                           刻后参战
+                        </small>
+                      )}
+                      {isFront(b) && b.train && (
+                        <small className="wave-clock">
+                          {gearNames[b.train.gear]} · 营粮 {fmt(b.train.stock)}{" "}
+                          石{b.train.hungry ? " · 断粮，战力 −35%" : ""}
+                          {b.train.convoy
+                            ? " · 运粮余 " +
+                              (b.train.convoy.left * 2 - (b.duration % 2)) +
+                              " 刻"
+                            : ""}
                         </small>
                       )}
                       <div className="forces">

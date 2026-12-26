@@ -42,7 +42,12 @@ export function validDifficulty(level: number) {
 }
 // Only unengaged neighbors can lend soldiers. Re-evaluate at first contact,
 // so a second front can intercept the rescue before the assault begins.
-export function enemyRelief(s: Game, target: number, level = s.difficulty) {
+export function enemyRelief(
+  s: Game,
+  target: number,
+  level = s.difficulty,
+  cut = 0,
+) {
   const rule = difficulties[level];
   const sources: { city: number; count: number }[] = [];
   const owner = s.cities[target].owner;
@@ -66,6 +71,16 @@ export function enemyRelief(s: Game, target: number, level = s.difficulty) {
       if (total === rule.limit) break;
     }
   }
+  if (total && cut) {
+    let seen = 0;
+    total = 0;
+    for (const r of sources) {
+      seen += r.count;
+      const kept = Math.floor((seen * (100 - cut)) / 100);
+      r.count = kept - total;
+      total = kept;
+    }
+  }
   if (total && disrupted(s, target)) {
     total = 0;
     let carry = 0;
@@ -77,7 +92,7 @@ export function enemyRelief(s: Game, target: number, level = s.difficulty) {
     }
     return { total, sources: sources.filter((r) => r.count > 0) };
   }
-  return { total, sources };
+  return { total, sources: sources.filter((r) => r.count > 0) };
 }
 export function opposition(s: Game, b: Battle, skill: number) {
   const level = b.difficulty ?? 0;
