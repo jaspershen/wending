@@ -1,3 +1,4 @@
+import { activeIntel } from "./intel-state.ts";
 import { defectorRealm } from "./captivity.ts";
 import type { Conflict } from "./war.ts";
 import type { Game } from "./game.ts";
@@ -113,6 +114,7 @@ export function foreignStaff(s: Game, enemy: number) {
     z.cities.some((i) => s.cities[i].owner === enemy),
   );
   return ready(s, enemy)
+    .filter((i) => !activeIntel(s, "反间计", enemy, s.officers[i].id))
     .slice(0, zones.length * 2)
     .map((id, i) => ({
       id,
@@ -145,7 +147,11 @@ export function rivalFor(
     ...posts.filter((p) => p.zone === local).map((p) => p.id),
     ...ready(s, enemy),
   ];
-  const id = choices.find((i) => !busy.has(s.officers[i].id));
+  const id = choices.find(
+    (i) =>
+      !busy.has(s.officers[i].id) &&
+      !activeIntel(s, "反间计", enemy, s.officers[i].id),
+  );
   return id === undefined ? "" : s.officers[id].id;
 }
 export function enemyLabel(s: Game, name: string) {

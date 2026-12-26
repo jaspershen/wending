@@ -1,3 +1,4 @@
+import { newIntel } from "./intel-state.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -37,7 +38,8 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 32,
+    version: 33,
+    intel: newIntel(),
     economy: newEconomy(),
   });
   assert.ok(s.counsel.meeting);

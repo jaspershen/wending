@@ -1,3 +1,4 @@
+import { SpyDesk, SpyLink } from "./spy-desk.tsx";
 import { Commerce } from "./commerce.tsx";
 import { Audience, AudienceLinks } from "./audience.tsx";
 import { due, reconcile } from "./deliberation.ts";
@@ -601,6 +602,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const [hallTab, chooseHall] = useState(0);
   const pendingPapers = due(s);
   const urgentCount = pendingPapers.filter((p) => p.urgent).length;
+  const [spy, selectSpy] = useState({ enemy: -1, reports: false });
+  function spies(enemy = -1, reports = false) {
+    selectSpy({ enemy, reports });
+    if (reports && s.intel.unread)
+      update((g) => {
+        g.intel.unread = 0;
+      });
+    open("情报与间谍");
+  }
   function hall(i: number) {
     chooseHall(i);
     open("奏折与早朝");
@@ -1333,9 +1343,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     pendingPapers.length > 0 ||
                     s.counsel.meeting)) ||
                 (n === "奏报" &&
-                  (s.civil.unread > 0 || pendingPapers.length > 0)) ||
+                  (s.intel.unread > 0 ||
+                    s.civil.unread > 0 ||
+                    pendingPapers.length > 0)) ||
                 (n === "外交" &&
-                  s.conflicts.some((w) => w.envoy || pending(w)))) && <i />}
+                  (s.intel.unread > 0 ||
+                    s.conflicts.some((w) => w.envoy || pending(w))))) && <i />}
             </button>
           ))}
         </nav>
@@ -1441,14 +1454,27 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "天下势力" && (
                 <RealmDirectory s={s} all={all} inspect={inspect} />
               )}
-              {scene === "势力详情" && (
-                <RealmProfile
+              {scene === "情报与间谍" && (
+                <SpyDesk
                   s={s}
-                  info={all.find((r) => r.id === country)!}
-                  back={() => open("天下势力")}
-                  inspect={inspect}
-                  locate={locate}
+                  initial={spy.enemy}
+                  reports={spy.reports}
+                  update={update}
                 />
+              )}
+              {scene === "势力详情" && (
+                <>
+                  {country !== s.side && (
+                    <SpyLink s={s} open={() => spies(country)} />
+                  )}
+                  <RealmProfile
+                    s={s}
+                    info={all.find((r) => r.id === country)!}
+                    back={() => open("天下势力")}
+                    inspect={inspect}
+                    locate={locate}
+                  />
+                </>
               )}
               {scene === "奏折与早朝" && (
                 <Audience
@@ -1547,6 +1573,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     右上角可切换「疆域」和「军区」。放大至 3
                     倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是敌军来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
+                  </p>
+                  <h3>情报与间谍</h3>
+                  <p>
+                    在「外交 →
+                    情报与间谍」派遣密探，亦可从势力详情进入。先刺探可提高后续胜算。用反间计离间君臣，再尝试策反敌将。交战时可先破坏目标州粮道，再出兵。密报送达会暂停时间，从「奏报
+                    → 密报」查看。
                   </p>
                   <h3>发展经济</h3>
                   <p>
@@ -1705,6 +1737,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "奏报" && (
                 <>
                   <AudienceLinks s={s} open={hall} />
+                  <SpyLink s={s} reports open={() => spies(-1, true)} />
                   {s.economy.reports.length > 0 && (
                     <button
                       className="choice court-link"
@@ -2066,6 +2099,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
                 <Diplomacy
+                  spies={() => spies()}
                   locate={locate}
                   inspect={inspect}
                   captives={scene === "营救将领"}
@@ -2077,7 +2111,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.32　{cache}</p>
+                  <p>陈桥风云　V0.33　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

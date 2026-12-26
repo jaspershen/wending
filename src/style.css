@@ -5241,3 +5241,74 @@ details.edict-box summary b {
   font-size: 15px;
   min-height: 40px;
 }
+
+/* 密令与回报 */
+.spy-desk .tabs,
+.spy-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.spy-actions {
+  grid-template-columns: 1fr 1fr;
+}
+.spy-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 16px;
+  padding: 8px 2px;
+}
+.spy-actions svg {
+  margin: 0;
+}
+.spy-desk .row {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.spy-odds {
+  background: #ede6c87a;
+  border: 1px solid #cab889;
+  padding: 9px;
+  border-radius: 4px;
+  color: #194c44;
+}
+.spy-odds .row {
+  border: none;
+}
+.spy-odds > div:nth-child(2) {
+  background: #dacea8;
+}
+.spy-odds i {
+  display: block;
+  background: #257064;
+  height: 6px;
+}
+.spy-odds small {
+  margin-top: 6px;
+}
+.spy-desk progress {
+  accent-color: #235b52;
+  width: 100%;
+}
+details.spy-letter summary b {
+  display: inline-block;
+  color: #9d3825;
+  padding: 1px 3px;
+  border: 1px solid;
+  border-radius: 2px;
+  font-size: 15px;
+}
+.spy-letter summary b[data-state="得手"] {
+  color: #175e50;
+}
+details.spy-letter summary small {
+  display: block;
+  margin-top: 6px;
+}
+.spy-letter p {
+  margin-bottom: 10px;
+  white-space: pre-line;
+  line-height: 1.7;
+}

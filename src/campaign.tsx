@@ -1,3 +1,4 @@
+import { disrupted } from "./intel-state.ts";
 import { EnemyOrders } from "./incursion.tsx";
 import { difficulties, enemyRelief } from "./opposition.ts";
 import {
@@ -1793,9 +1794,16 @@ function ScoutReport({ s, city }: { s: Game; city: number }) {
   const { total, sources } = enemyRelief(s, city);
   const c = s.cities[city];
   const seat = courtSeat(s, c.owner) === city;
-  if (!s.difficulty) return <small>休闲 · 敌城独守</small>;
+  const cut = disrupted(s, city);
+  if (!s.difficulty)
+    return (
+      <small>休闲 · 敌城独守{cut ? " · 粮道已断，反击减弱 20%" : ""}</small>
+    );
   return (
     <div className="scout-report">
+      {cut && (
+        <small>粮道已断 · {date(cut.until)}前援军减半，反击减弱 20%</small>
+      )}
       <div className="row">
         <b>{difficulties[s.difficulty].name} · 敌情</b>
         <strong>预计迎战 {fmt(c.guards + total)} 人</strong>

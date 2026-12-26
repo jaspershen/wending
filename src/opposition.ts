@@ -1,3 +1,4 @@
+import { disrupted } from "./intel-state.ts";
 import type { Game, Battle } from "./game.ts";
 import { courtSeat, exits } from "./war.ts";
 
@@ -65,6 +66,17 @@ export function enemyRelief(s: Game, target: number, level = s.difficulty) {
       if (total === rule.limit) break;
     }
   }
+  if (total && disrupted(s, target)) {
+    total = 0;
+    let carry = 0;
+    for (const r of sources) {
+      const odd = (r.count + carry) % 2;
+      r.count = Math.floor((r.count + carry) / 2);
+      carry = odd;
+      total += r.count;
+    }
+    return { total, sources: sources.filter((r) => r.count > 0) };
+  }
   return { total, sources };
 }
 export function opposition(s: Game, b: Battle, skill: number) {
@@ -74,7 +86,11 @@ export function opposition(s: Game, b: Battle, skill: number) {
     !b.defense && b.target === courtSeat(s, s.cities[b.target].owner);
   const command = 1 + (skill - 80) / (level ? 80 : 320);
   return {
-    pressure: command * rules.pressure * (level && seat ? 1.25 : 1),
+    pressure:
+      (!b.defense && disrupted(s, b.target) ? 0.8 : 1) *
+      command *
+      rules.pressure *
+      (level && seat ? 1.25 : 1),
     breach: rules.breach,
     frontage: rules.frontage,
   };

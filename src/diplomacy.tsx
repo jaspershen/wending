@@ -1,3 +1,4 @@
+import { SpyLink } from "./spy-desk.tsx";
 import { ForeignTies, WorldDesk } from "./world-view.tsx";
 import {
   defectionChance,
@@ -796,6 +797,7 @@ function Parley({ s, w, update, back }: Detail) {
   );
 }
 export function Diplomacy({
+  spies,
   locate,
   inspect,
   s,
@@ -803,6 +805,7 @@ export function Diplomacy({
   notice = -1,
   captives = false,
 }: Props & {
+  spies: () => void;
   notice?: number;
   captives?: boolean;
   locate: (id: number) => void;
@@ -875,6 +878,7 @@ export function Diplomacy({
         <WorldDesk s={s} locate={locate} inspect={inspect} />
       ) : tab === 0 ? (
         <>
+          <SpyLink s={s} open={spies} />
           <small>
             交战后可谈判赔款、割地与停战期限。来使可还价、拒绝或暂缓答复。主动求和用一道政令。
           </small>

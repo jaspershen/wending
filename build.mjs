@@ -34,7 +34,7 @@ function html(inline) {
         : n + ".webp",
     ]),
   );
-  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>问鼎 · 五代十国｜陈桥风云 V0.32</title><meta name="theme-color" content="#162c2b">${inline ? "" : '<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="陈桥风云"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">'}<style>${css}</style><body><div id="root"></div><script>const assets=${JSON.stringify(img)};\n${js.replaceAll("</script", "<\\/script")}</script></body></html>`;
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>问鼎 · 五代十国｜陈桥风云 V0.33</title><meta name="theme-color" content="#162c2b">${inline ? "" : '<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="陈桥风云"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">'}<style>${css}</style><body><div id="root"></div><script>const assets=${JSON.stringify(img)};\n${js.replaceAll("</script", "<\\/script")}</script></body></html>`;
 }
 write("play/index.html", html(false));
 write("陈桥风云.html", html(true));

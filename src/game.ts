@@ -1,3 +1,5 @@
+import { newIntel, validIntel } from "./intel-state.ts";
+import { processIntel } from "./intelligence.ts";
 import { newEconomy, validEconomy, settleTrade } from "./economy.ts";
 import {
   newCounsel,
@@ -297,7 +299,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -306,6 +308,7 @@ export function fresh() {
     civil: vacantCourt(),
     counsel: newCounsel(),
     economy: newEconomy(),
+    intel: newIntel(),
     difficulty: 0,
     conflicts: [] as Conflict[],
     scaled: false,
@@ -2219,7 +2222,8 @@ export function advance(
   random: () => number = Math.random,
 ) {
   for (let i = 0; i < days && !s.event && !s.ending && !s.battle; i++) {
-    const prior = s.reports[0],
+    const intelPrior = s.intel.reports[0],
+      prior = s.reports[0],
       civilPrior = s.civil.reports[0];
     s.day++;
     const completed = progress(s);
@@ -2305,6 +2309,7 @@ export function advance(
       }
       check(s);
     }
+    processIntel(s);
     if (!s.ending) runMissions(s);
     march(s);
     sendBriefs(s);
@@ -2352,7 +2357,12 @@ export function advance(
         s.event = "边关急报";
       }
     }
-    if (prior !== s.reports[0] || civilPrior !== s.civil.reports[0]) break;
+    if (
+      intelPrior !== s.intel.reports[0] ||
+      prior !== s.reports[0] ||
+      civilPrior !== s.civil.reports[0]
+    )
+      break;
   }
 }
 export const policies = [
@@ -3802,6 +3812,9 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   w.envoy = "";
   w.notice = true;
   s.wars[w.enemy] = false;
+  s.intel.effects = s.intel.effects.filter(
+    (x) => x.enemy !== w.enemy || x.kind !== "破坏粮道",
+  );
   for (const a of s.legions)
     if (a.banner.enemy === w.enemy) {
       const reason = factions[w.enemy] + "战事结束 · " + result;
@@ -4861,6 +4874,7 @@ export function valid(obj: unknown): obj is Game {
     civil,
     counsel,
     economy,
+    intel,
     ...fixed
   } = base;
   if (
@@ -4970,7 +4984,8 @@ export function valid(obj: unknown): obj is Game {
     !validRecords(s) ||
     !validCivil(s) ||
     !validCounsel(s) ||
-    !validEconomy(s)
+    !validEconomy(s) ||
+    !validIntel(s)
   )
     return false;
   const districtsSeen = new Set<number>(),

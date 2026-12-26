@@ -1,3 +1,4 @@
+import { activeIntel } from "./intel-state.ts";
 import { civilOffice } from "./civil.ts";
 import {
   foreignStaff,
@@ -249,6 +250,7 @@ export function posting(s: Game, id: number) {
       return (
         s.cities[fight.target].name + (fight.defense ? "出征中" : "迎战中")
       );
+    if (activeIntel(s, "反间计", enemy, o.id)) return "受疑停职";
     const command = foreignStaff(s, enemy).find((x) => x.id === id);
     return command ? command.zone.name + command.role : "候命";
   }
