@@ -1,3 +1,4 @@
+import { KitLine } from "./arsenal-view.tsx";
 import { realmName } from "./foreign.ts";
 import { StaffEffect } from "./careers-view.tsx";
 import { useState } from "react";
@@ -205,6 +206,7 @@ export function BattleGround({
         enemy={b.arms.enemy}
         defense={b.defense && !b.sortie}
       />
+      <KitLine s={s} b={b} />
       <StaffEffect s={s} b={b} />
       <Roll row={row} />
       {b.arms.forage > 100 && (

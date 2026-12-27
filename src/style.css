@@ -7663,3 +7663,109 @@ details.spy-letter summary small {
 .league .league-buttons button {
   font-size: 15px;
 }
+
+.forge-desk .forge-stock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 10px 0 7px;
+  margin: 6px 0;
+  border-block: 1px solid #fce5ad47;
+  text-align: center;
+}
+.forge-stock svg {
+  display: block;
+  margin: 0 auto 3px;
+  color: #e4c582;
+}
+.forge-stock b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(13px, 4vw, 17px);
+  overflow-wrap: anywhere;
+}
+.forge-desk .tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.forge-desk .tabs button {
+  padding: 6px 1px;
+  min-height: 40px;
+  font-size: 15px;
+}
+.forge-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  background: #fffaf0bb;
+  border: 1px solid #ba9967;
+  border-radius: 5px;
+  padding: 12px;
+}
+.forge-card > div:first-child,
+.forge-card b,
+.forge-card label,
+.forge-sides,
+.forge-desk h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.forge-card > div:first-child,
+.forge-card label {
+  justify-content: space-between;
+}
+.forge-card > div:first-child {
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: #875527;
+}
+.forge-card b {
+  font-size: 17px;
+  color: #15534d;
+}
+.forge-card button,
+.forge-back {
+  min-height: 40px;
+  border: 1px solid #b8955d;
+  border-radius: 4px;
+  font-size: 15px;
+  padding: 7px;
+}
+.forge-card button.teal {
+  border-color: #164842;
+}
+.forge-card select,
+.forge-sides button {
+  min-width: 0;
+  flex: 1;
+}
+.forge-card select {
+  width: 0;
+  min-height: 40px;
+  font-size: 16px;
+}
+.forge-card progress {
+  width: 100%;
+  accent-color: #236659;
+  height: 10px;
+}
+.forge-quote,
+.kit-line {
+  display: block;
+  background: #e4ecda;
+  padding: 7px 9px;
+  border-left: 3px solid #457266;
+  color: #225350;
+}
+.forge-entry {
+  border-top: 1px solid #c4a77b;
+  padding: 7px 0;
+}
+.forge-card.underway {
+  background: #f6e7be;
+}
+.forge-desk h4 {
+  margin: 3px 0;
+  color: #7b3520;
+}

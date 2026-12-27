@@ -1,3 +1,4 @@
+import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
 import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
@@ -239,9 +240,10 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 55,
+    version: 56,
     schisms: newSchisms(),
     league: newLeague(),
+    arsenal: newArsenal(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

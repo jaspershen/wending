@@ -1,3 +1,4 @@
+import { Arsenal } from "./arsenal-view.tsx";
 import { VassalDesk, VassalLink } from "./vassal-view.tsx";
 import { SchismDesk, SchismLink } from "./schisms-view.tsx";
 import { CourtsLink, ForeignDesk } from "./foreign-view.tsx";
@@ -1881,6 +1882,11 @@ function App({
                   <p>
                     在「将领」中点将录，查看各国将领的专长、性格、师承和近事。战斗增长历练，同阵结交或结怨。师徒每十日均空闲且无伤时传授主修。可赐宴、调解、准许结义或延医治伤。致仕后仍可从将录起复，已辞世者只留生平。
                   </p>
+                  <h3>军器监</h3>
+                  <p>
+                    进入「军务 →
+                    军器监」研制精甲、强弩、云梯和战马技术。造械可排三单，工坊越多交付越快。辽、北汉、后蜀的马市遇战关闭，可改从京畿官牧调购。配发令决定各兵种接战时领用多少，重点战场可以提前领取。未用精良装备的部队保持原有战力。
+                  </p>
                   <h3>兵种与天时</h3>
                   <p>
                     军务中按军阶设置七兵种，合计须为
@@ -2125,6 +2131,9 @@ function App({
                     {n === step ? " ✓" : ""}
                   </button>
                 ))}
+              {scene === "军器监" && (
+                <Arsenal s={s} update={update} back={() => open("军务")} />
+              )}
               {scene === "兵种与天时" && (
                 <Armory s={s} city={city} update={update} />
               )}
@@ -2275,6 +2284,7 @@ function App({
               )}
               {scene === "军务" && (
                 <Command
+                  arsenal={() => open("军器监")}
                   armory={() => open("兵种与天时")}
                   theaters={() => open("战区与会战")}
                   watch={() => open("御前督战")}
@@ -2654,7 +2664,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.54　{cache}</p>
+                  <p>陈桥风云　V0.58　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>

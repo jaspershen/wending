@@ -1,3 +1,4 @@
+import type { Equipment } from "./arsenal.ts";
 import { seats } from "./prefectures.ts";
 import {
   type Game,
@@ -46,7 +47,12 @@ export function newArms() {
   ];
 }
 export type Table = number[][];
-export type Outfit = { table: Table; enemy: number; forage: number };
+export type Outfit = {
+  load?: Equipment;
+  table: Table;
+  enemy: number;
+  forage: number;
+};
 export const validKit = (i?: number) =>
   i === undefined || (Number.isInteger(i) && i >= 0 && i < kits.length);
 export const validTable = (a: Table) =>

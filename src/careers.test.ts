@@ -1,3 +1,4 @@
+import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
 import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
@@ -71,9 +72,10 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
     s = decode(json);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(json)),
-    version: 55,
+    version: 56,
     schisms: newSchisms(),
     league: newLeague(),
+    arsenal: newArsenal(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

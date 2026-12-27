@@ -1,3 +1,4 @@
+import { ArsenalLink } from "./arsenal-view.tsx";
 import { warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
 import { withheld } from "./authority.ts";
@@ -2895,6 +2896,7 @@ function FrontCard({
   );
 }
 export function Command({
+  arsenal,
   armory,
   theaters,
   watch,
@@ -2911,6 +2913,7 @@ export function Command({
   city: number;
   initial: number;
   featured: number;
+  arsenal: () => void;
   armory: () => void;
   theaters: () => void;
   watch: () => void;
@@ -3017,6 +3020,7 @@ export function Command({
       </div>
       {(tab === 0 || tab === 2) && <Maneuvers s={s} update={update} />}
       <TheaterLink s={s} open={theaters} />
+      <ArsenalLink s={s} open={arsenal} />
       <ArmsLink open={armory} />
       <WatchLink s={s} open={watch} />
       {!!s.invasions.length && <SpecialCouncil s={s} update={update} />}

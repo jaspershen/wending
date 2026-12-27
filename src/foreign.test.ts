@@ -41,7 +41,7 @@ test("V0.49 迁档只添列国朝廷，不追扣钱粮或补算政变", () => {
       "utf8",
     ),
   );
-  const { league, schisms, foreign, version, ...rest } = roundTrip(
+  const { arsenal, league, schisms, foreign, version, ...rest } = roundTrip(
     decode(JSON.stringify(old)),
   );
   assert.deepEqual(
@@ -53,7 +53,7 @@ test("V0.49 迁档只添列国朝廷，不追扣钱粮或补算政变", () => {
     },
     old,
   );
-  assert.equal(version, 55);
+  assert.equal(version, 56);
   assert.equal(foreign.courts.length, 8);
   assert.equal(foreign.news.length, 0);
 });

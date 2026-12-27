@@ -1,4 +1,14 @@
 import {
+  newArsenal,
+  arsenalDay,
+  provision as equipArmy,
+  returnKit,
+  bonus as kitBonus,
+  validLoad,
+  validArsenal,
+  manifest,
+} from "./arsenal.ts";
+import {
   newLeague,
   leagueDay,
   reviewLeague,
@@ -461,7 +471,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 55;
+export const SAVE_VERSION = 56;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -473,6 +483,7 @@ export function fresh() {
     foreign: newForeign(),
     schisms: newSchisms(),
     league: newLeague(),
+    arsenal: newArsenal(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -2805,6 +2816,7 @@ export function advance(
       civilPrior = s.civil.reports[0];
     if (!s.fiscal.current) beginYear(s);
     s.day++;
+    arsenalDay(s);
     if (beginYear(s))
       log(
         s,
@@ -4084,6 +4096,7 @@ export function finish(
   random: () => number = Math.random,
 ) {
   if (b.outcome) return;
+  returnKit(s, b, result === "大捷");
   const c = s.cities[b.target],
     o = s.officers[b.leader],
     win = result === "大捷";
@@ -4365,10 +4378,16 @@ export function tick(s: Game, b: Battle = s.battle!) {
       );
     }
   }
+  const troops = deployed(s, b);
+  if (!b.duration && troops) {
+    equipArmy(s, b, troops);
+    if (b.arms?.load)
+      note(b, "军器监配发" + manifest(b.arms.load.issued) + "。");
+  }
+  const equipment = kitBonus(troops ?? [], b.target, b.arms?.load);
   b.tick++;
   b.duration++;
   const team = fieldBonus(s, b);
-  const troops = deployed(s, b);
   const field =
     b.arms && troops
       ? effects(b.target, s.day, troops, b.arms.enemy, b.defense && !b.sortie)
@@ -4528,18 +4547,23 @@ export function tick(s: Game, b: Battle = s.battle!) {
             hit *
               (train?.gear === 1 ? 1.8 : 1) *
               enemy.breach *
+              (1 + equipment.breach / 100) *
               ((field?.breach ?? 100) / 100) *
               (k === 5 ? 1.12 : 0.13),
           ),
       );
       hit *= k === 4 ? 0.42 : 0.12;
     }
+    hit *=
+      1 +
+      (equipment.missiles + (closed || b.phase ? 0 : equipment.cavalry)) / 100;
     b.enemy[j] = Math.max(0, b.enemy[j] - Math.ceil(hit));
     const pressure = e[i] + flanking + sum(e) * 0.045;
     const hurt =
       (pressure *
         enemy.pressure *
         (1 - team.protection / 100) *
+        (1 - equipment.protection / 100) *
         ((field?.pressure ?? 100) / 100) *
         (k === 2 ? 1 - bonus / 100 : 1) *
         0.058 *
@@ -5541,6 +5565,7 @@ function release(s: Game, b: Front, retain = false) {
   }
 }
 function disengage(s: Game, b: Front) {
+  returnKit(s, b);
   recordBattle(s, s.cities[b.target].owner, b, "撤军");
   const c = s.cities[b.target];
   if (b.duration && c.owner !== s.side) {
@@ -5873,6 +5898,7 @@ export function valid(obj: unknown): obj is Game {
     foreign,
     schisms,
     league,
+    arsenal,
     ...fixed
   } = base;
   if (
@@ -5990,6 +6016,7 @@ export function valid(obj: unknown): obj is Game {
     !Array.isArray(s.moves) ||
     !validWorld(s) ||
     !validLeague(s) ||
+    !validArsenal(s) ||
     !validEmbassy(s) ||
     !validDesk(s) ||
     !validRecords(s) ||
@@ -6119,6 +6146,7 @@ export function valid(obj: unknown): obj is Game {
       b?.arms !== undefined &&
       (!b.arms ||
         !validTable(b.arms.table) ||
+        !validLoad(s, b) ||
         !Number.isInteger(b.arms.enemy) ||
         !factions[b.arms.enemy] ||
         !Number.isInteger(b.arms.forage) ||

@@ -49,7 +49,7 @@ test("V0.52 升级不追溯列国关系，首次议约后重读不改变局势",
     ),
   );
   const s = decode(JSON.stringify(old));
-  const { league, ...prior } = s;
+  const { arsenal, league, ...prior } = s;
   assert.deepEqual({ ...prior, version: 53 }, old);
   s.nextRaid = 90000;
   pass(s, 30);
