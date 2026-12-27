@@ -1,3 +1,5 @@
+import { beginYear } from "./accounts.ts";
+import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
@@ -91,7 +93,8 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 43,
+    version: 44,
+    fiscal: newFiscal(),
     politics: newPolitics(),
     patents: newPatents(),
     careers: newCareers(),
@@ -297,6 +300,7 @@ test("新君年满二十与二十四时产生下一代，生日不重复，长�
   s.world.relations = [];
   for (let i = 0; i < 45; i++) {
     s.day = s.house.birth + 60 * year;
+    beginYear(s); // This test skips the daily loop, including New Year.
     s.house.health = 1;
     houseTurn(s);
     assert.equal(s.house.gen, i + 3);

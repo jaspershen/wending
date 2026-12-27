@@ -1,3 +1,4 @@
+import { beginYear } from "./accounts.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -132,6 +133,7 @@ test("缺钱不挪用一千贯，停拨、停任、期满均停止施政", () =>
   s.day = 129;
   decree(s, { ...order, term: 360 }, true);
   s.day = 489;
+  beginYear(s); // This test skips the daily loop, including New Year.
   governance(s);
   assert.equal(s.civil.budget, 0);
   assert.match(s.civil.reports[0].title, /期满/);

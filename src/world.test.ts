@@ -1,3 +1,4 @@
+import { beginYear } from "./accounts.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -99,6 +100,7 @@ test("盟国实际出援承担损失，各方兵力守恒，停战、过期盟�
     const a = troops(g, 4),
       b = troops(g, 10);
     g.day = k === 2 ? 180 : 60;
+    beginYear(g); // This test skips the daily loop, including New Year.
     w.since = g.day - 30;
     worldTurn(g);
     assert.equal(w.lostA, a - troops(g, 4));

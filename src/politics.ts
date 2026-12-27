@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import {
   type Game,
   clamp,
@@ -385,7 +386,7 @@ export function adjudicate(s: Game, day: number, action: Verdict) {
   if (error) return error;
   if (action === "查证") {
     s.points--;
-    s.money -= 300;
+    postCash(s, "朝廷赏赐", 300);
     q.due = s.day + 5;
     archive(s, "奉旨查证" + q.target + "案，五日后呈报。");
     return "";
@@ -415,7 +416,7 @@ export function adjudicate(s: Game, day: number, action: Verdict) {
       s.glory = clamp(s.glory + 1);
       result += "，声望 +1";
     } else if (action === "调和") {
-      s.money -= 500;
+      postCash(s, "朝廷赏赐", 500);
       loyalty(s, q.target, 2);
       loyalty(s, q.accuser, 2);
       influence(s, q.source, -2);

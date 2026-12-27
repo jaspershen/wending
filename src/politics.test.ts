@@ -1,3 +1,4 @@
+import { newFiscal } from "./accounts.ts";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -57,7 +58,8 @@ test("V42 迁移只增加空白朝局，不追溯任期、不补造弹章", () =
     s = decode(json);
   assert.deepEqual(s, {
     ...JSON.parse(json),
-    version: 43,
+    version: 44,
+    fiscal: newFiscal(),
     politics: newPolitics(),
   });
   const before = structuredClone(s);

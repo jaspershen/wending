@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import {
   clamp,
   date,
@@ -156,7 +157,7 @@ export function dispatch(
   if (!operations.includes(r.kind)) return "无此计策";
   const { cost, days, chance, error } = estimate(s, r);
   if (error) return error;
-  s.money -= cost;
+  postCash(s, "外交军情", cost);
   s.points--;
   const { kind, enemy, target } = r;
   s.intel.orders.push({

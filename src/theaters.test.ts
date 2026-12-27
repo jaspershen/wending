@@ -1,3 +1,4 @@
+import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
@@ -78,7 +79,8 @@ test("战区迁移不重编旧档。拒绝重号、虚报兵力和重复携粮",
   const raw = file("v38-watch");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 43,
+    version: 44,
+    fiscal: newFiscal(),
     politics: newPolitics(),
     patents: newPatents(),
     careers: newCareers(),

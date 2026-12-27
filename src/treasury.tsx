@@ -1,3 +1,5 @@
+import { FiscalLink } from "./fiscal-view.tsx";
+import { dueBy } from "./accounts.ts";
 import { stipend } from "./patents.ts";
 import { expectedTribute } from "./embassy.ts";
 import { Retirement } from "./retirement-view.tsx";
@@ -45,7 +47,13 @@ export function Treasury({
   initial,
   local,
   growth,
-}: { initial: number; local: number; growth: () => void } & Props) {
+  budget,
+}: {
+  budget: () => void;
+  initial: number;
+  local: number;
+  growth: () => void;
+} & Props) {
   const [tab, pick] = useState(initial);
   const [city, select] = useState(local);
   const [search, find] = useState("");
@@ -58,7 +66,9 @@ export function Treasury({
     days = daysToTax(s),
     pay = payroll(s);
   const bill = stipend(s);
-  const cost = bill.total + pay * 30 + Math.ceil((daily * 30) / grainPrice);
+  const debt = dueBy(s, s.day + 30),
+    food = Math.ceil((daily * 30) / grainPrice);
+  const cost = bill.total + pay * 30 + food + debt + s.arrears;
   const ids = own.filter((i) => {
     const c = s.cities[i];
     return (
@@ -110,6 +120,7 @@ export function Treasury({
           <strong>{fmt(tax)} 贯</strong>
         </div>
       </div>
+      <FiscalLink s={s} open={budget} />
       {tab !== 1 && <Retirement s={s} update={update} />}
       {tab === 0 && (
         <>
@@ -139,13 +150,16 @@ export function Treasury({
               </div>
             )}
             <div>
-              三军月饷<b>−{fmt(pay * 30)} 贯</b>
+              三军月饷含欠饷<b>−{fmt(pay * 30 + s.arrears)} 贯</b>
             </div>
             <div>
               官俸与食邑<b>−{fmt(bill.total)} 贯</b>
             </div>
             <div>
-              购足 30 日军粮<b>−{fmt(cost - bill.total - pay * 30)} 贯</b>
+              到期本息含逾期<b>−{fmt(debt)} 贯</b>
+            </div>
+            <div>
+              购足 30 日军粮<b>−{fmt(food)} 贯</b>
             </div>
             <div>
               预计月结余
@@ -154,7 +168,10 @@ export function Treasury({
               </b>
             </div>
             <small>
-              按现有兵力和人口估算。购粮须亲自下令，未计战耗、缴获、赔款及其他开支。
+              按现有兵力、人口及购足整月用粮估算，未扣存粮，未计预算限制、战耗和临时收支。
+              {s.fiscal.plan.days
+                ? "月初自动补至 " + s.fiscal.plan.days + " 日粮。"
+                : "可在国家财政启用月初购粮。"}
             </small>
           </section>
           <div className="tabs">

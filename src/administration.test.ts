@@ -1,3 +1,4 @@
+import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
@@ -231,7 +232,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 43,
+    version: 44,
+    fiscal: newFiscal(),
     politics: newPolitics(),
     patents: newPatents(),
     careers: newCareers(),

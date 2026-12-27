@@ -1,3 +1,4 @@
+import { cash as postCash, ceilingError } from "./accounts.ts";
 import { bonus, hasWater } from "./works.ts";
 import type { Game } from "./game.ts";
 type City = Game["cities"][number];
@@ -75,7 +76,7 @@ export function collectTax(s: Game) {
     c.wealth = Math.max(1, Math.min(100, c.wealth + tax.wealth));
     c.taxOrder = "照常";
   }
-  s.money += amount;
+  postCash(s, "州税", amount);
   s.taxDay = s.day;
   s.taxTotal = amount;
 }
@@ -97,5 +98,5 @@ export function grainError(s: Game, cost: number) {
   if (!Number.isSafeInteger(cost) || cost <= 0) return "请输入正整数金额";
   if (cost > s.money) return "府库钱财不足";
   if (s.grain + cost * grainPrice >= 1e10) return "超出粮仓容量";
-  return "";
+  return ceilingError(s, "购粮", cost);
 }

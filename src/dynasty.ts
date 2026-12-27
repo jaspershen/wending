@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import { inactive } from "./careers.ts";
 import { type Game, clamp, log, date, imperialCommand } from "./game.ts";
 import { honors } from "./loyalty.ts";
@@ -117,7 +118,7 @@ export function teach(s: Game, name: string, k: number) {
   if (p.due) return "仍在修习";
   if (completed(p) >= lessons || traits(s, p)[k] >= 100) return "此课已修毕";
   if (s.money < tuition) return "库钱不足";
-  s.money -= tuition;
+  postCash(s, "朝廷赏赐", tuition);
   s.points--;
   p.course = k;
   p.due = s.day + 30;
@@ -154,7 +155,7 @@ export function treat(s: Game) {
   if (s.money < 1000) return "库钱不足";
   h.health = clamp(h.health + 4);
   h.care = s.day;
-  s.money -= 1000;
+  postCash(s, "朝廷赏赐", 1000);
   s.points--;
   log(s, "延医调养，体力恢复至 " + h.health + "。");
   return "";

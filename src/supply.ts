@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import { meal } from "./arms.ts";
 import {
   capital,
@@ -111,7 +112,7 @@ function send(s: Game, b: Front, load: number, local: boolean) {
   const { path, days, cost, waste, error } = freight(s, b, load, local);
   if (error) return error;
   s.grain -= load + waste;
-  s.money -= cost;
+  postCash(s, "军需", cost);
   b.spent += waste;
   if (cost) theater(s, s.cities[b.target].owner).expense += cost;
   b.train!.convoy = { path, days, left: days, load, local };
@@ -164,7 +165,7 @@ export function supplyOrder(s: Game, target: number, order: SupplyOrder) {
         return "当前无法增配军械";
       if (s.money < cost) return "库钱不足";
       t.gear = order.value;
-      s.money -= cost;
+      postCash(s, "军需", cost);
       theater(s, s.cities[b.target].owner).expense += cost;
       log(
         s,

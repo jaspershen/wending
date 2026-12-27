@@ -1,3 +1,4 @@
+import { cash as postCash, ceilingError } from "./accounts.ts";
 import type { Game } from "./game.ts";
 type City = Game["cities"][number];
 // Save order is stable. 0 = not started, positive = days remaining, -1 = complete.
@@ -123,7 +124,7 @@ export function constructionError(s: Game, order: Construction) {
   }
   if (s.points < 1) return "本旬政令已用尽";
   if (s.money < cost) return "库钱不足";
-  return "";
+  return ceilingError(s, "兴业", cost);
 }
 
 export function build(s: Game, order: Construction) {
@@ -133,11 +134,11 @@ export function build(s: Game, order: Construction) {
   s.points--;
   if (order.kind === "reform") {
     s.reforms[index] = reforms[index].days;
-    s.money -= reforms[index].cost;
+    postCash(s, "兴业", reforms[index].cost);
   } else {
     for (const id of order.ids)
       s.cities[id].works[index] = projects[index].days;
-    s.money -= projects[index].cost * order.ids.length;
+    postCash(s, "兴业", projects[index].cost * order.ids.length);
   }
   return "";
 }

@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import { type Game, clamp, log, report } from "./game.ts";
 import { civilOffice, profile, knownScholar } from "./civil.ts";
 import { inService, inactive, remember, promotePeers } from "./careers.ts";
@@ -268,7 +269,7 @@ export function issuePatent(s: Game, name: string, act: Patent, target = "") {
     book.fiefs = book.fiefs.filter((f) => f.name !== name);
   loyalty(s, name, p.delta);
   s.points--;
-  s.money -= p.cost;
+  postCash(s, "朝廷赏赐", p.cost);
   note(s, name, p.text + (p.delta ? "，忠诚 " + rankOf(s, name).loyal : ""));
   return "";
 }
@@ -296,7 +297,7 @@ export function settleStipends(s: Game) {
   book.last = s.day;
   book.paid = Math.min(s.money, bill.total);
   book.short = bill.total - book.paid;
-  s.money -= book.paid;
+  postCash(s, "官俸", book.paid);
   if (book.short) {
     for (const name of bill.recipients) loyalty(s, name, -3);
     report(

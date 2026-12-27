@@ -1,3 +1,13 @@
+import {
+  newFiscal,
+  validFiscal,
+  beginYear,
+  cash,
+  room,
+  ceilingError,
+  fiscalYear,
+} from "./accounts.ts";
+import { settleBonds, manageGrain } from "./fiscal.ts";
 import { newPolitics, validPolitics, politicsDay } from "./politics.ts";
 import {
   newPatents,
@@ -386,7 +396,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 43;
+export const SAVE_VERSION = 44;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -394,6 +404,7 @@ export function fresh() {
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
+    fiscal: newFiscal(),
     arms: newArms(),
     world: newWorld(),
     civil: vacantCourt(),
@@ -1640,9 +1651,11 @@ export function recruitPlan(s: Game, order: Recruitment) {
   const { tier, area, count } = order;
   const group = corps[tier] ?? corps[2];
   const source = selection(s, tier, area);
-  const room = tier === 1 ? guardSlots(s).room : Infinity;
-  const budget = Math.floor((s.money * group.levy) / group.cost);
-  const max = Math.min(source.eligible, room, budget);
+  const slots = tier === 1 ? guardSlots(s).room : Infinity;
+  const budget = Math.floor(
+    (Math.min(s.money, room(s, "募兵")) * group.levy) / group.cost,
+  );
+  const max = Math.min(source.eligible, slots, budget);
   const cost = Math.ceil((count * group.cost) / group.levy);
   let error = "";
   if (!s.regional || s.battle || s.event || s.ending)
@@ -1653,14 +1666,15 @@ export function recruitPlan(s: Game, order: Recruitment) {
   )
     error = "兵源无效";
   else if (!s.points) error = "本旬政令已用尽";
-  else if (!room) error = "禁军已满编，请先选拔亲军或调整禁军上限";
+  else if (!slots) error = "禁军已满编，请先选拔亲军或调整禁军上限";
   else if (!source.pool) error = "该范围没有可用兵源";
   else if (!source.eligible) error = "本旬选拔名额已用尽，推进至下一旬再试";
   else if (!Number.isSafeInteger(count) || count < 1)
     error = "请输入正整数人数";
   else if (count > source.eligible) error = "超过本旬可招人数";
-  else if (count > room) error = "禁军余缺不足";
-  else if (count > budget) error = "府库钱财不足";
+  else if (count > slots) error = "禁军余缺不足";
+  else if (count > budget)
+    error = ceilingError(s, "募兵", cost) || "府库钱财不足";
   const wage = Math.ceil(
     sum(
       rolls(s).map(
@@ -1678,7 +1692,7 @@ export function recruit(s: Game, order: Recruitment) {
   const { tier, count, area } = order;
   takeRecruits(s, tier, area, count);
   s.points--;
-  s.money -= p.cost;
+  cash(s, "募兵", p.cost);
   log(
     s,
     (area === -1 ? "全国" : district(area, s).name) +
@@ -1717,7 +1731,7 @@ export function guardDraft(s: Game, limit = s.guardLimit) {
             ? "京师人口不足五千"
             : s.money < cost
               ? "府库不足"
-              : "";
+              : ceilingError(s, "募兵", cost);
   return { count, cost, reason };
 }
 function replenish(s: Game) {
@@ -1732,7 +1746,7 @@ function replenish(s: Game) {
     s.cities[capital(s)].pop -= count;
     s.regular += count;
   }
-  s.money -= cost;
+  cash(s, "募兵", cost);
   log(s, "禁军自动补员 " + fmt(count) + " 人入京，耗钱 " + fmt(cost) + " 贯。");
 }
 export function payroll(s: Game, additional = 0, tier = 2) {
@@ -1747,7 +1761,7 @@ export function payroll(s: Game, additional = 0, tier = 2) {
 function settlePay(s: Game) {
   const due = s.arrears + payroll(s);
   const paid = Math.min(s.money, due);
-  s.money -= paid;
+  cash(s, "军饷", paid);
   const prior = s.arrears;
   s.arrears = due - paid;
   if (s.arrears) {
@@ -1847,7 +1861,7 @@ export function setTax(s: Game, id: number, rate: number, order: TaxOrder) {
 export function buyGrain(s: Game, cost: number) {
   const error = grainError(s, cost);
   if (error) return error;
-  s.money -= cost;
+  cash(s, "购粮", cost);
   s.grain += cost * grainPrice;
   log(
     s,
@@ -2350,7 +2364,13 @@ export function advance(
       intelPrior = s.intel.reports[0],
       prior = s.reports[0],
       civilPrior = s.civil.reports[0];
+    if (!s.fiscal.current) beginYear(s);
     s.day++;
+    if (beginYear(s))
+      log(
+        s,
+        fiscalYear(s.day) - 1 + "年决算已入册，年度额度重置，沿用原预算。",
+      );
     houseTurn(s);
     careerDay(s);
     const completed = progress(s);
@@ -2359,9 +2379,11 @@ export function advance(
     collectTax(s);
     settlePay(s);
     settleStipends(s);
+    settleBonds(s);
     governance(s);
     politicsDay(s);
     const daily = rations(s);
+    manageGrain(s, daily);
     const before = s.grain;
     s.grain -= daily;
     if (daily && before > daily * 7 && s.grain <= daily * 7)
@@ -2566,20 +2588,22 @@ export function plan(s: Game, order: Order) {
   }
   eligible.sort((a, b) => priority(b) - priority(a));
   const imperial = k === 3 && tier === 1;
-  const room = imperial ? guardSlots(s).room : Infinity;
+  const slots = imperial ? guardSlots(s).room : Infinity;
   // A final short levy is allowed only to fill the last vacancies.
+  const funds = Math.min(
+    s.money,
+    k === 3 ? room(s, "募兵") : k === 1 || k === 5 ? room(s, "兴业") : Infinity,
+  );
   const budget = imperial
     ? Math.min(
-        Math.ceil(room / group.levy),
-        guardCost(room) <= s.money
-          ? Infinity
-          : Math.floor(s.money / group.cost),
+        Math.ceil(slots / group.levy),
+        guardCost(slots) <= funds ? Infinity : Math.floor(funds / group.cost),
       )
     : Infinity;
   const max = Math.min(
     budget,
     k === 4 ? 1 : eligible.length,
-    !imperial && money < 0 ? Math.floor(s.money / -money) : Infinity,
+    !imperial && money < 0 ? Math.floor(funds / -money) : Infinity,
     grain < 0 ? Math.floor(s.grain / -grain) : Infinity,
     eligible.length,
   );
@@ -2591,7 +2615,7 @@ export function plan(s: Game, order: Order) {
   const gain =
     k === 0 ? sum(ids.map((i) => Math.min(s.cities[i].refugees, 1200))) : 0;
   const recruits =
-    k === 3 ? Math.min(room, n * group.levy) : k === 5 ? n * 500 : 0;
+    k === 3 ? Math.min(slots, n * group.levy) : k === 5 ? n * 500 : 0;
   const fear = !s.side && k === 3 ? 3 * Math.ceil(n / 5) : 0;
   const drill = k === 3 ? -4 * Math.ceil(n / 5) : k === 4 ? 9 : 0;
   const glory = k === 0 ? 3 * Math.ceil(n / 5) : 0;
@@ -2621,8 +2645,9 @@ export function plan(s: Game, order: Order) {
       "训练和军心已满",
       "人丁不足",
     ][k];
-  else if (!room) error = "禁军已满编，可在军务 → 调防调整上限";
-  else if (!n) error = "钱粮不足";
+  else if (!slots) error = "禁军已满编，可在军务 → 调防调整上限";
+  else if (!n)
+    error = funds < s.money ? "年度预算不足，请到国家财政追加额度" : "钱粮不足";
   else if (!single && s.fear + fear >= 100)
     error = "猜忌将升至一百，请减少城数或先上表";
   return {
@@ -2644,7 +2669,7 @@ export function enact(s: Game, order: Order) {
   const p = plan(s, order);
   if (p.error) return p.error;
   const { kind: k, tier } = order;
-  s.money += p.money;
+  cash(s, k === 3 ? "募兵" : "兴业", -p.money);
   s.grain += p.grain;
   s.points--;
   s.drill += p.drill;
@@ -2759,7 +2784,7 @@ export function council(s: Game, kind: string, i = 0) {
     remember(s, i, "应召来投");
     log(s, o.name + "来投，愿听调遣。");
   }
-  s.money -= price;
+  cash(s, kind === "和谈" ? "外交军情" : "朝廷赏赐", price);
   s.points--;
   check(s);
   return "";
@@ -2905,7 +2930,7 @@ export function choose(s: Game, i: number) {
       return "";
     }
     if (i === 1 && s.money >= 1800) {
-      s.money -= 1800;
+      cash(s, "军需", 1800);
       if (s.wars[s.raidOwner]) theater(s, s.raidOwner).expense += 1800;
       if (r) withdrawEnemy(s, r);
       log(s, c.name + "募兵固守，敌军退却。");
@@ -2946,7 +2971,7 @@ export function choose(s: Game, i: number) {
     }
     if (event === "诸将夜宴") {
       if (!i) {
-        s.money -= 1500;
+        cash(s, "朝廷赏赐", 1500);
         s.officers.forEach((o, k) => {
           if (o.hired && !captor(s, k)) {
             o.loyal = clamp(o.loyal + 10);
@@ -3610,7 +3635,7 @@ export function finish(
       c.wall = Math.max(15, Math.floor(c.wall / 2));
       c.love = 45;
       c.refugees += 900;
-      s.money += 1500;
+      cash(s, "缴获", 1500);
       s.grain += 2600;
     }
   } else {
@@ -4144,7 +4169,7 @@ export function settleWar(s: Game, enemy: number, terms: Terms | null) {
     if (s.cities[b.target].owner === enemy) recall(s, b, "双方" + result);
   if (terms) {
     w.terms = structuredClone({ ...terms, cash: terms.cash || 0 });
-    s.money += terms.cash;
+    cash(s, terms.cash >= 0 ? "外交收入" : "外交军情", Math.abs(terms.cash));
     s.truce[enemy] = s.day + terms.days;
     const refuge = s.cities.find(
       (c, i) => c.owner === enemy && !terms.take.includes(i),
@@ -4289,7 +4314,7 @@ export function recoverOfficer(
   } else if (method === "赎回") {
     const price = ransom(s, p.id);
     if (s.money < price) return "府库不足以支付赎金";
-    s.money -= price;
+    cash(s, "外交军情", price);
     p.paid = price;
     detail = "支出 " + fmt(price) + " 贯，";
   } else if (method === "换俘") {
@@ -5166,6 +5191,7 @@ export function valid(obj: unknown): obj is Game {
     careers,
     patents,
     politics,
+    fiscal,
     ...fixed
   } = base;
   if (
@@ -5656,7 +5682,8 @@ export function valid(obj: unknown): obj is Game {
     !validInvasions(s) ||
     !validCareers(s) ||
     !validPatents(s) ||
-    !validPolitics(s)
+    !validPolitics(s) ||
+    !validFiscal(s)
   )
     return false;
   return s.moves.every(

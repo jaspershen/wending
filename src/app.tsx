@@ -1,3 +1,4 @@
+import { FiscalDesk, FiscalLink } from "./fiscal-view.tsx";
 import { PoliticsLink, Politics } from "./politics-view.tsx";
 import { PatentLink, Patents } from "./patents-view.tsx";
 import { rankOf, proposal, commands } from "./patents.ts";
@@ -1685,6 +1686,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
                   </p>
+                  <h3>国家财政与年度预算</h3>
+                  <p>
+                    点库钱或内政进入国家财政。可给州政、兴业、募兵和购粮分别定全年限额。每年元旦结算，沿用上年限额，重新累计支出。军饷、官俸和到期债务照常支付。借债救急须留意到期日，封存款需手动启用。可按月购粮，或让储备粮自动补足当日缺口。
+                  </p>
                   <h3>官职与封爵</h3>
                   <p>
                     从「将领」或「朝堂」进入。战功与政绩合计，依次升官加爵。文官履职按月记功。军印只强化本人领军的相应战场。受爵后可选一州为食邑，按实缴州税分成，不转移州政与兵权。月初收税发饷后支付官俸和食邑，领俸不足会损及忠诚。
@@ -1987,8 +1992,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   update={update}
                 />
               )}
+              {scene === "国家财政" && (
+                <FiscalDesk s={s} update={update} back={() => finance(0)} />
+              )}
               {scene === "府库" && (
                 <Treasury
+                  budget={() => open("国家财政")}
                   s={s}
                   growth={() => finance(3)}
                   initial={treasury.tab}
@@ -1998,6 +2007,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {(scene === "内政" || scene === "地方治理") && (
                 <>
+                  <FiscalLink s={s} open={() => open("国家财政")} />
                   <CourtLink
                     s={s}
                     open={() => court(scene === "地方治理" ? 2 : 0)}
@@ -2382,7 +2392,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.43　{cache}</p>
+                  <p>陈桥风云　V0.44　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

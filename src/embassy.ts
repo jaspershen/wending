@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import {
   capital,
   clamp,
@@ -185,7 +186,7 @@ export function sendEnvoy(s: Game, r: Request, random = Math.random) {
   const roll = Math.floor(random() * 100);
   if (!Number.isInteger(roll) || roll < 0 || roll >= 100)
     return "请重新拟定国书";
-  s.money -= q.fee;
+  postCash(s, "外交军情", q.fee);
   s.points--;
   s.embassy.missions.push({
     ...r,
@@ -238,7 +239,7 @@ function resolve(s: Game, r: Envoy) {
     return "两国解除盟约，不再依约互援。";
   }
   if (k === "威逼纳款") {
-    s.money += 900;
+    postCash(s, "外交收入", 900);
     s.truce[i] = s.day + 90;
     return "缴纳 900 贯，互不侵犯 90 日。";
   }
@@ -277,7 +278,7 @@ export function embassyTurn(s: Game) {
     for (const p of z.pacts)
       if (p.kind === "附庸" && p.since < s.day && p.until >= s.day) {
         const n = tribute(s, p.realm);
-        s.money += n;
+        postCash(s, "朝贡", n);
         z.received += n;
         log(s, factions[p.realm] + "进贡 " + fmt(n) + " 贯。");
       }

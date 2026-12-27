@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import { commissionBonus, auditPatents } from "./patents.ts";
 import {
   type Game,
@@ -453,7 +454,7 @@ export function edict(s: Game, act: Edict, i: number, j = -1, subject = 0) {
   remember(s, i, detail);
   log(s, name + " · " + detail);
   s.points--;
-  s.money -= prices[act];
+  postCash(s, "朝廷赏赐", prices[act]);
   return "";
 }
 export function careerDay(s: Game) {

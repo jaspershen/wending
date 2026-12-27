@@ -1,3 +1,4 @@
+import { cash as postCash, ceilingError } from "./accounts.ts";
 import { type Game, log, clamp } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
 import { assessment } from "./finance.ts";
@@ -69,10 +70,12 @@ export function invest(s: Game, city: string, sector: Sector) {
   if (s.cities[id(city)]?.owner !== s.side || !sectors.includes(sector))
     return "请核对州府和产业";
   if (s.money < grant) return "库钱不足";
+  const cap = ceilingError(s, "兴业", grant);
+  if (cap) return cap;
   const old = s.economy.focus.find((f) => f.city === city);
   if (old?.sector === sector) return "该州已扶持此业";
   s.points--;
-  s.money -= grant;
+  postCash(s, "兴业", grant);
   if (old) old.sector = sector;
   else s.economy.focus.push({ city, sector });
   log(s, "拨 " + grant + " 贯，扶持" + city + sector + "。");
@@ -160,13 +163,13 @@ export function proposal(s: Game, r: Line) {
         ? "商路已满"
         : s.money < q.cost
           ? "库钱不足"
-          : "");
+          : ceilingError(s, "兴业", q.cost));
   return { ...q, error };
 }
 export function openLine(s: Game, r: Line) {
   const q = proposal(s, r);
   if (q.error) return q.error;
-  s.money -= q.cost;
+  postCash(s, "兴业", q.cost);
   s.points--;
   s.economy.routes.push({ from: r.from, to: r.to });
   log(s, "开通" + r.from + "至" + r.to + "商路，支出 " + q.cost + " 贯。");
@@ -280,7 +283,7 @@ export function settleTrade(s: Game) {
       b.workshops++;
     }
   }
-  s.money += totalDuty(b);
+  postCash(s, "商税", totalDuty(b));
   e.reports.unshift(b);
   e.reports.length = Math.min(e.reports.length, 12);
   log(

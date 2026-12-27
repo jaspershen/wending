@@ -1,3 +1,4 @@
+import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
@@ -291,6 +292,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  43: (old) => ({ ...old, version: 44, fiscal: newFiscal() }),
   42: (old) => ({ ...old, version: 43, politics: newPolitics() }),
   41: (old) => ({ ...old, version: 42, patents: newPatents() }),
   40: (old) => ({ ...old, version: 41, careers: newCareers() }),

@@ -1,3 +1,4 @@
+import { cash as postCash } from "./accounts.ts";
 import { inactive } from "./careers.ts";
 import { clamp, date, factions, fmt, log, type Game } from "./game.ts";
 import { captor, rejoin } from "./captivity.ts";
@@ -401,7 +402,7 @@ function effects(s: Game, e: Episode, choice: Choice, apply: boolean) {
   }
   if (f.cash) {
     changes.push("支出 " + fmt(f.cash) + " 贯");
-    if (apply) s.money -= f.cash;
+    if (apply) postCash(s, "赈济杂支", f.cash);
   }
   if (f.food) {
     changes.push("耗粮 " + fmt(f.food) + " 石");

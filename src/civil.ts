@@ -1,3 +1,4 @@
+import { cash as postCash, room } from "./accounts.ts";
 import { commend, auditPatents } from "./patents.ts";
 import { statecraft } from "./dynasty.ts";
 import { available, clamp, fmt, log, type Game } from "./game.ts";
@@ -426,7 +427,10 @@ export function governance(s: Game) {
   const bonus = statecraft(s);
   const capacity = Math.min(
     jobs.length,
-    Math.floor(Math.max(0, Math.min(z.budget, s.money - reserve)) / grant),
+    Math.floor(
+      Math.max(0, Math.min(z.budget, s.money - reserve, room(s, "州政"))) /
+        grant,
+    ),
   );
   let income = 0,
     settled = 0,
@@ -530,7 +534,8 @@ export function governance(s: Game) {
   }
 
   if (processed) for (const o of officers) if (o) commend(s, o.name);
-  s.money += income - spent;
+  postCash(s, "查税", income);
+  postCash(s, "州政", spent);
   const drill =
     processed && military && s.drill < 100 && score(military, "politics") >= 40
       ? 1
@@ -571,7 +576,9 @@ export function governance(s: Game) {
     lines.push("仍有 " + (towns.length - jobs.length) + " 州缺知州。");
   if (skipped) lines.push(skipped + " 州免征或稽核不足抵费，未拨款。");
   const waiting = jobs.length - processed - skipped;
-  if (waiting)
+  if (waiting && room(s, "州政") < grant)
+    lines.push("州政年度预算不足，" + waiting + " 州轮候。可在国家财政追加。");
+  else if (waiting)
     lines.push(
       (capacity * grant < Math.min(jobs.length * grant, z.budget)
         ? "府库须留一千贯，"
