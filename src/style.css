@@ -7769,3 +7769,119 @@ details.spy-letter summary small {
   margin: 3px 0;
   color: #7b3520;
 }
+.service-roll {
+  background: #fff8e9;
+  border: 1px solid #b69963;
+  border-radius: 5px;
+  overflow: hidden;
+  min-width: 0;
+  margin: 7px 0;
+}
+.service-roll summary,
+.service-roll header div,
+.service-roll label,
+.roll-heading,
+.service-roll summary span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.service-roll summary,
+.service-roll header div,
+.service-roll label {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.service-roll summary {
+  padding: 10px 8px;
+  cursor: pointer;
+  background: #eee1bf;
+  color: #655235;
+  font-size: 14px;
+}
+.service-roll summary span:first-child,
+.roll-heading {
+  font-weight: bold;
+  color: #14574e;
+}
+.service-roll summary span:last-child:after {
+  content: "＋";
+}
+.service-roll[open] summary span:last-child:after {
+  content: "−";
+}
+.roll-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px;
+  gap: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.service-roll header {
+  display: grid;
+  gap: 6px;
+  background: linear-gradient(120deg, #143f3c, #266054);
+  color: #fff4d4;
+  border-radius: 4px;
+  padding: 10px;
+}
+.service-roll header strong,
+.service-roll header small,
+.service-roll header b {
+  color: #fff4d4;
+  margin: 0;
+}
+.service-roll progress {
+  accent-color: #d7a95d;
+  width: 100%;
+  height: 8px;
+}
+.service-roll table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.service-roll th,
+.service-roll td {
+  text-align: right;
+  border-bottom: 1px solid #d8c7a2;
+  padding: 4px 0;
+}
+.service-roll th:first-child,
+.service-roll td:first-child {
+  text-align: left;
+}
+.service-roll .short {
+  color: #9b3b24;
+}
+.roll-buttons {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.service-roll button {
+  min-height: 40px;
+  border: 1px solid #b59561;
+  border-radius: 4px;
+  padding: 5px;
+  font-size: 14px;
+}
+.service-roll input,
+.service-roll select {
+  flex: 1;
+  min-width: 0;
+  width: 90px;
+  min-height: 38px;
+  font-size: 16px;
+  padding: 5px;
+}
+.roll-heading,
+.roll-entry {
+  padding-top: 6px;
+  border-top: 1px solid #cfb886;
+}
+.roll-entry small {
+  display: block;
+}

@@ -1,3 +1,4 @@
+import { defendersLeft } from "./game.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -68,7 +69,7 @@ test("V0.54 反宋盟约、军情和财政逐项保留，旧档不追补军器�
     ),
   );
   const { arsenal, version, ...rest } = reload(decode(JSON.stringify(old)));
-  assert.equal(version, 56);
+  assert.equal(version, 57);
   assert.deepEqual(arsenal, newArsenal());
   assert.deepEqual({ ...rest, version: 55 }, old);
 });
@@ -164,7 +165,7 @@ test("库存、政令或钱不足时拒绝下令，禁止负数、非整批和�
   assert.ok(forge(s, 0, 1));
   assert.ok(trade(s, 1, 500));
 });
-test("同批军器不可重复调拨，优先配发覆盖留库，未交锋议和全数归库", () => {
+test("同批军器不可重复调拨，优先配发覆盖留库，未交锋议和全数随军", () => {
   const s = game();
   assert.equal(policy(s, [0, 0, 0, 0]), "");
   const f = march(s);
@@ -176,7 +177,11 @@ test("同批军器不可重复调拨，优先配发覆盖留库，未交锋议�
   assert.deepEqual(s.arsenal.stock, [0, 0, 0, 0]);
   reload(s);
   assert.equal(settleWar(s, 1, { ...whitePeace(), cash: -1800 }), "");
-  assert.deepEqual(s.arsenal.stock, [500, 500, 1, 500]);
+  assert.deepEqual(s.arsenal.stock, [0, 0, 0, 0]);
+  assert.deepEqual(
+    s.legions.find((a) => a.banner.id === f.banner!.id)!.banner.roll!.gear,
+    [500, 500, 1, 500],
+  );
   reload(s);
 });
 test("接战时按各军种比例实发，技术和用量锁定，胜负分别计损且只结算一次", () => {
@@ -208,8 +213,15 @@ test("接战时按各军种比例实发，技术和用量锁定，胜负分别�
     finish(s, result, b, () => 0.999);
     finish(s, result, b, () => 0.999);
     assert.deepEqual(
-      s.arsenal.stock,
-      stock.map((n, i) => n - Math.ceil((t.issued[i] * (win ? 5 : 15)) / 100)),
+      s.arsenal.stock.map((n, i) => n + s.legions[0].banner.roll!.gear[i]),
+      stock.map(
+        (n, i) =>
+          n -
+          Math.ceil((t.issued[i] * (win ? 5 : 15)) / 100) +
+          (win && i !== 2
+            ? Math.floor((b.foes - defendersLeft(b)) / [40, 50, 1, 80][i])
+            : 0),
+      ),
     );
     assert.ok(!b.arms!.load);
     reload(s);

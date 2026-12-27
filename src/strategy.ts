@@ -1,3 +1,4 @@
+import { profile, limits, rank } from "./service-roll.ts";
 import { realmName } from "./foreign.ts";
 import { routeDays, suitability } from "./arms.ts";
 import { member } from "./theaters.ts";
@@ -319,7 +320,8 @@ export function assess(s: Game, a: Legion) {
     sum(counts) *
     Math.sqrt(combatRating(counts) / 100) *
     (0.6 + a.morale / 200) *
-    (0.7 + o.skill / 240);
+    (0.7 + o.skill / 240) *
+    Math.sqrt(1 + limits[rank(profile(s, a).xp)] / 100);
   const options = objectives(s, enemy).map((id) => {
     const c = s.cities[id],
       distance = routeDays(s, a, id);

@@ -1,3 +1,5 @@
+import { ServiceRoll } from "./service-view.tsx";
+import { profile } from "./service-roll.ts";
 import { ArsenalLink } from "./arsenal-view.tsx";
 import { warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
@@ -1618,9 +1620,11 @@ function Muster({
           ) : rally !== undefined ? (
             <span>
               各部在{name}会齐{strategic ? "后自主作战" : "待命"}，
-              {s.wars[rally]
-                ? "已与" + realmName(s, rally) + "交战"
-                : "组军即向" + realmName(s, rally) + "宣战"}
+              {rally === -1
+                ? "不向任何势力宣战"
+                : s.wars[rally]
+                  ? "已与" + realmName(s, rally) + "交战"
+                  : "组军即向" + realmName(s, rally) + "宣战"}
               。
               {strategic
                 ? "预计全国每日耗粮 " +
@@ -1944,8 +1948,14 @@ export function Deployment({
   update,
   city,
   rally = false,
+  peace = false,
   strategic = false,
-}: { city: number; rally?: boolean; strategic?: boolean } & Props) {
+}: {
+  city: number;
+  rally?: boolean;
+  peace?: boolean;
+  strategic?: boolean;
+} & Props) {
   const c = s.cities[city],
     free = generals(s, -1);
   const [mode, order] = useState(free.length ? 3 : 0);
@@ -1961,9 +1971,13 @@ export function Deployment({
     [staging, stageAt] = useState(rally);
   const seat = strategic ? courtSeat(s, c.owner) : -1;
   const dest = seat < 0 ? city : seat;
-  const sites = stagingSites(s, c.owner).sort(
-    (a, b) => travel(a, dest) - travel(b, dest),
-  );
+  const sites = peace
+    ? s.cities
+        .flatMap((v, i) => (v.owner === s.side ? [i] : []))
+        .sort((a, b) => Number(b === city) - Number(a === city))
+    : stagingSites(s, c.owner).sort(
+        (a, b) => travel(a, dest) - travel(b, dest),
+      );
   const [site, chooseSite] = useState(sites[0]);
   const staff = {
     name: title,
@@ -2013,7 +2027,8 @@ export function Deployment({
     <section className="mobilize">
       <div className="row">
         <b style={{ color: inks[c.owner] }}>
-          {realmName(s, c.owner)} · {staging ? "前线" : c.name}
+          {realmName(s, c.owner)} ·{" "}
+          {peace ? "常备军" : staging ? "前线" : c.name}
         </b>
         <span>
           {staging
@@ -2050,7 +2065,11 @@ export function Deployment({
           <strong>另组新军团</strong>
         </>
       )}
-      {strategic ? (
+      {peace ? (
+        <small>
+          可在任一己方州城集结。组军不宣战，驻定后可从军团档案核编、赐号、调拨装备。
+        </small>
+      ) : strategic ? (
         <StrategyConfig spec={spec} change={setSpec} />
       ) : (
         <div className="tabs">
@@ -2216,14 +2235,18 @@ export function Deployment({
         team={[leader, ...staff.deputies, ...staff.generals]}
       />
       {staffIssue && <small className="caution">{staffIssue}</small>}
-      <small>胜后留驻前线。议和或灭国后请旨，未经确认不会解散。</small>
+      <small>
+        {peace
+          ? "从现有大营调兵，集结后驻守所选州城，未奉旨不会解散。"
+          : "胜后留驻前线。议和或灭国后请旨，未经确认不会解散。"}
+      </small>
       <Muster
         s={s}
         key={strategic ? site : "manual"}
         strategic={strategic}
         target={staging ? site : city}
         mode={mode}
-        rally={staging ? c.owner : undefined}
+        rally={peace ? -1 : staging ? c.owner : undefined}
         disabled={!!staffIssue}
         submit={(rows, timing) =>
           update(
@@ -2231,7 +2254,15 @@ export function Deployment({
               strategic
                 ? commissionMission(g, c.owner, site, leader, staff, rows, spec)
                 : staging
-                  ? assemble(g, c.owner, site, leader, staff, rows)
+                  ? assemble(
+                      g,
+                      peace ? -1 : c.owner,
+                      site,
+                      leader,
+                      staff,
+                      rows,
+                      peace,
+                    )
                   : start(
                       g,
                       city,
@@ -2399,7 +2430,7 @@ function Disband({
           confirm(
             "确认解散「" +
               b.name +
-              "」？番号将撤销，余部按原军区分路归建。取消可保留军团。",
+              "」？番号及战史将撤销，余装归库，余部按原军区分路归建。取消可保留军团。",
           )
         )
           update((g) => standDown(g, b.id), "已下令归建");
@@ -2535,6 +2566,7 @@ function StationOrders({ s, a, update }: Props & { a: Legion }) {
   const dest = candidates.includes(city) ? city : candidates[0];
   const sources = muster(s, a.city, 1);
   const source = sources.includes(camp) ? camp : sources[0];
+  const gap = profile(s, a).target - sum(fieldCounts(a));
   const commander = idle.includes(leader) ? leader : idle[0];
   return (
     <>
@@ -2568,6 +2600,16 @@ function StationOrders({ s, a, update }: Props & { a: Legion }) {
           {sources.length > 0 && (
             <details className="supply-order">
               <summary>从大营补兵</summary>
+              {gap > 0 && (
+                <button
+                  className="wide"
+                  onClick={() =>
+                    setAmount(String(Math.min(gap, strength(s, source))))
+                  }
+                >
+                  按缺额填入 · {fmt(Math.min(gap, strength(s, source)))} 人
+                </button>
+              )}
               <div className="field-action">
                 调出
                 <select
@@ -2653,6 +2695,7 @@ export function FieldCard({
           {s.officers[a.leader].name} · {fmt(count)} 人 ·{" "}
           {a.wing.joined ? "已合围" : "还有 " + (a.ready - s.day) + " 日抵达"}
         </p>
+        <ServiceRoll s={s} a={a} update={update} />
         <small>随主攻军团同进退，可在战区查看军报。</small>
       </section>
     );
@@ -2661,12 +2704,15 @@ export function FieldCard({
       <div className="sector-heading">
         <strong>{k.name}</strong>
         <span>
-          {s.wars[k.enemy]
-            ? realmName(s, k.enemy) + "战线"
-            : "原属" + realmName(s, k.enemy) + "战线"}{" "}
+          {k.enemy === -1
+            ? "常备军"
+            : s.wars[k.enemy]
+              ? realmName(s, k.enemy) + "战线"
+              : "原属" + realmName(s, k.enemy) + "战线"}{" "}
           · {k.battles} 战 {k.victories} 胜
         </span>
       </div>
+      <ServiceRoll key={k.id} s={s} a={a} update={update} />
       {a.review && (
         <div className="order-request">
           <strong>{a.review}</strong>
@@ -2697,7 +2743,9 @@ export function FieldCard({
               " · 余 " +
               (a.ready - s.day) +
               " 日"
-            : "前线待命"}
+            : k.enemy === -1
+              ? "驻地待命"
+              : "前线待命"}
         </b>
       </div>
       <StaffList s={s} a={a} />
@@ -2779,6 +2827,9 @@ function FrontCard({
       </div>
       {!!b.allied && <small>另有协同军团 {fmt(b.allied)} 人参战</small>}
       <FieldStores b={b} open={supply} />
+      {b.banner && (
+        <ServiceRoll key={b.banner.id} s={s} a={b} update={update} />
+      )}{" "}
       {b.banner && <StaffList s={s} a={b} />}
       {b.banner && <MissionOrders s={s} update={update} a={b} />}
       <div className="front-name">
@@ -2926,13 +2977,23 @@ export function Command({
   const [focus, focusOn] = useState(featured);
   const [tab, show] = useState(initial),
     [filter, setFilter] = useState(-1),
-    [task, draftTask] = useState(false);
+    [task, draftTask] = useState(false),
+    [peace, form] = useState(false);
   useEffect(() => {
     if (featured >= 0 && initial === 0)
       document
         .getElementById("watch-target-" + featured)
         ?.scrollIntoView({ block: "start" });
   }, [featured, initial]);
+  if (peace)
+    return (
+      <>
+        <button className="wide" onClick={() => form(false)}>
+          返回军务
+        </button>
+        <Deployment s={s} update={update} city={capital(s)} rally peace />
+      </>
+    );
   if (task)
     return (
       <NewTask
@@ -3094,6 +3155,9 @@ export function Command({
       )}
       {tab === 1 && (
         <>
+          <button className="wide teal" onClick={() => form(true)}>
+            组建常备军 · 不宣战
+          </button>
           <button className="wide teal" onClick={() => draftTask(true)}>
             <ScrollText size={16} />
             下达战略任务

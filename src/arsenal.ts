@@ -1,3 +1,5 @@
+import { isFront } from "./game.ts";
+import { carried, settleCorps } from "./service-roll.ts";
 import { type Game, type Battle, date, fmt, log, report } from "./game.ts";
 import { deployed, terrain } from "./arms.ts";
 import { cash } from "./accounts.ts";
@@ -347,24 +349,44 @@ function issue(s: Game, b: Battle, t: Equipment) {
   t.issued.forEach((n, i) => (s.arsenal.stock[i] -= n));
   news(s, s.cities[b.target].name + "领用" + manifest(t.issued) + "。");
 }
+export function allocation(s: Game, b: Battle, row: number[], full = false) {
+  const q = plan(s, row, b.defense, full),
+    held = carried(s, b);
+  const manual = isFront(b) && b.banner?.roll?.mode === 3;
+  q.issued = q.required.map((n, i) =>
+    Math.min(
+      s.arsenal.stock[i],
+      Math.max(
+        0,
+        (full ? n : manual ? 0 : Math.ceil((n * s.arsenal.rates[i]) / 100)) -
+          held[i],
+      ),
+    ),
+  );
+  return q;
+}
 export function equip(s: Game, target: number) {
   const f = s.fronts.find((b) => b.target === target);
   const err = enabled(s);
   if (err) return err;
   if (!f?.arms || f.arms.load || f.duration || f.outcome)
     return "仅可提前配发给尚未接战、未领装备的出征部队";
-  const t = plan(s, deployed(s, f)!, false, true);
+  const t = allocation(s, f, deployed(s, f)!, true);
   if (!t.issued.some(Boolean)) return "无可配发的库存";
   issue(s, f, t);
   s.points--;
   return "";
 }
 export function provision(s: Game, b: Battle, row: number[]) {
-  if (!b.duration && b.arms && !b.arms.load)
-    issue(s, b, plan(s, row, b.defense));
+  if (!b.duration && b.arms && !b.arms.load) issue(s, b, allocation(s, b, row));
 }
-export function returnKit(s: Game, b: Battle, win = false) {
+export function returnKit(s: Game, b: Battle, win = false, result = "撤军") {
   const t = b.arms?.load;
+  if (isFront(b) && b.banner) {
+    settleCorps(s, b, b, result, b.start, t?.issued);
+    if (t) delete b.arms!.load;
+    return;
+  }
   if (!t) return;
   const wear = b.duration === 0 ? 0 : win ? 5 : 15;
   const lost = t.issued.map((n) => Math.ceil((n * wear) / 100));

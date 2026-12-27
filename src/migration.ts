@@ -303,6 +303,8 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
+  56: (old) => ({ ...old, version: 57 }),
   55: (old) => ({ ...old, version: 56, arsenal: newArsenal() }),
   // Existing relations carry over. Foreign protectorates arise only on future turns.
   54: (old) => ({ ...old, version: 55, league: newLeague() }),

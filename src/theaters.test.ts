@@ -88,7 +88,7 @@ test("战区迁移不重编旧档。拒绝重号、虚报兵力和重复携粮",
   const raw = file("v38-watch");
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 56,
+    version: 57,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -158,6 +158,13 @@ test("合兵按路程会合，战损计入督报、战争和战区，夺都后�
   assert.equal(totalArmy(s) + losses(s, p), 280000);
   step(s, 2);
   assert.equal(p.wins, 1);
+  for (const a of s.legions) {
+    const r = a.banner.roll!;
+    if (a.banner.victories) {
+      assert.ok(r.xp > 0);
+      assert.equal(r.history.length, 1);
+    } else assert.equal(r.xp, 0);
+  }
   assert.equal(p.state, "结束");
   assert.equal(p.losses, ongoing(s, 3)!.ours);
   assert.equal(totalArmy(s) + p.losses, 280000);

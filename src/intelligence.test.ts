@@ -66,7 +66,7 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
   );
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 56,
+    version: 57,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),

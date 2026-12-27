@@ -1,3 +1,4 @@
+import { settleCorps } from "./service-roll.ts";
 import {
   type Table,
   routeDays,
@@ -450,6 +451,7 @@ export function releaseWings(s: Game, b: Front) {
     if (w.joined && b.combined) {
       b.jointStart = (b.jointStart ?? 0) + w.initial;
       b.jointLeft = (b.jointLeft ?? 0) + count(a);
+      settleCorps(s, a, b, win ? "大捷" : b.outcome || "撤军", w.initial);
       a.banner.battles++;
       if (win) a.banner.victories++;
       a.morale = clamp(a.morale + (win ? 5 : -15), 35);
@@ -552,6 +554,7 @@ export function wingDamage(s: Game, b: Front, units: Legion[], n: number) {
     if (war) war.ours += take;
     if (!a.units.length) {
       b.jointStart = (b.jointStart ?? 0) + a.wing!.initial;
+      settleCorps(s, a, b, "败退", a.wing!.initial);
       delete a.wing;
       a.banner.battles++;
       a.review = "会战兵力耗尽，请补兵";

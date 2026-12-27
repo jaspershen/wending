@@ -1,3 +1,4 @@
+import { experience, fitted } from "./service-roll.ts";
 import { useState } from "react";
 import {
   Anvil,
@@ -24,7 +25,7 @@ import {
   pattern,
   offer,
   policy,
-  plan,
+  allocation,
   manifest,
   bonus,
   describe,
@@ -48,12 +49,26 @@ export function ArsenalLink({ s, open }: { s: Game; open: () => void }) {
 export function KitLine({ s, b }: { s: Game; b: Battle }) {
   const row = deployed(s, b);
   if (!row || b.outcome) return null;
-  const t = b.arms?.load ?? (!b.duration ? plan(s, row, b.defense) : null);
-  if (!t || !t.issued.some(Boolean)) return null;
+  const t = fitted(
+      s,
+      b,
+      b.arms?.load ?? (!b.duration ? allocation(s, b, row) : undefined),
+    ),
+    xp = experience(s, b);
+  if (!t || !t.issued.some(Boolean))
+    return xp ? (
+      <small className="kit-line">军团经验 · 进攻 +{+xp.toFixed(1)}%</small>
+    ) : null;
   const p = bonus(row, b.target, t);
   return (
     <small className="kit-line">
-      {b.arms?.load ? "已配发" : "预计接战配发"} · {manifest(t.issued)}
+      {xp > 0 && (
+        <>
+          经验加成 +{+xp.toFixed(1)}%<br />
+        </>
+      )}
+      {b.arms?.load || b.duration ? "已配发" : "预计接战配发"} ·{" "}
+      {manifest(t.issued)}
       <br />
       {[
         [p.protection, "减伤"],
@@ -381,20 +396,19 @@ export function Arsenal({ s, back, update }: Props) {
             </button>
             <small>
               第一刻交战时按到场兵种领用，库存不足则发完为止。取胜损耗
-              5%，败退或交战后撤回损耗 15%，向上取整。未接战撤回不损耗。
+              5%，败退或交战后撤回损耗
+              15%，向上取整。未接战撤回不损耗。军团战后保留余装，需调拨时在军团档案缴回。
             </small>
           </section>
           <h4>优先配发 · 出征各路</h4>
-          <small>
-            提前按足额配发会立即锁定装备及技术等级，覆盖自动比例。已经领用的部队不再重复领取。
-          </small>
+          <small>提前补足随军缺额，锁定本战技术等级，覆盖自动比例。</small>
           {!s.fronts.length && (
             <small>暂无出征军团。守城与截击按自动配发令领用。</small>
           )}
           {s.fronts.map((f) => {
             const row = deployed(s, f),
               t = f.arms?.load,
-              full = row ? plan(s, row, false, true) : null;
+              full = row ? allocation(s, f, row, true) : null;
             const desc = full ? manifest(full.issued) : "";
             return (
               <section className="forge-card" key={f.target}>
