@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import {
   BookOpen,
@@ -8,14 +9,7 @@ import {
   UsersRound,
   HeartHandshake,
 } from "lucide-react";
-import {
-  type Game,
-  type Battle,
-  fmt,
-  date,
-  available,
-  factions,
-} from "./game.ts";
+import { type Game, type Battle, fmt, date, available } from "./game.ts";
 import { people, posting } from "./people.ts";
 import { service } from "./command.ts";
 import {
@@ -135,8 +129,9 @@ export function StaffEffect({ s, b }: { s: Game; b: Battle }) {
 function place(s: Game, i: number) {
   const v = service(s, i);
   return (
-    [v >= 0 ? factions[v] : "", posting(s, i)].filter(Boolean).join(" · ") ||
-    "在野"
+    [v >= 0 ? realmName(s, v) : "", posting(s, i)]
+      .filter(Boolean)
+      .join(" · ") || "在野"
   );
 }
 export function Careers({

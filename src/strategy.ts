@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { routeDays, suitability } from "./arms.ts";
 import { member } from "./theaters.ts";
 import { issue, roadTo, demand, besieging } from "./supply.ts";
@@ -19,7 +20,6 @@ import {
   travel,
   stage,
   fmt,
-  factions,
   date,
   sum,
   pendingCount,
@@ -89,12 +89,12 @@ export function validMission(s: Game, a: Unit, done: boolean) {
         !("target" in a ? a.direct || a.defense : a.review)))
   );
 }
-export const title = (enemy: number, m: Mandate) =>
+export const title = (s: Game, enemy: number, m: Mandate) =>
   m.goal === "攻灭"
-    ? "攻灭" + factions[enemy]
+    ? "攻灭" + realmName(s, enemy)
     : m.goal === "夺都"
-      ? "夺取" + factions[enemy] + "京师"
-      : "攻取" + factions[enemy] + "三州";
+      ? "夺取" + realmName(s, enemy) + "京师"
+      : "攻取" + realmName(s, enemy) + "三州";
 export const force = (a: Unit) =>
   "target" in a ? sum(a.ours) + pendingCount(a) : sum(fieldCounts(a));
 export function autoMuster(
@@ -141,7 +141,7 @@ function message(s: Game, a: Unit, text: string) {
       " · " +
       (s.officers[a.leader]?.name ?? "主将空缺") +
       " · " +
-      title(k.enemy, m) +
+      title(s, k.enemy, m) +
       " · " +
       text,
   );
@@ -455,7 +455,7 @@ export function sendBriefs(s: Game) {
         " · " +
         s.officers[a.leader].name +
         "奏报 · " +
-        title(k.enemy, m) +
+        title(s, k.enemy, m) +
         "第 " +
         (s.day - m.since) +
         " 日 · " +

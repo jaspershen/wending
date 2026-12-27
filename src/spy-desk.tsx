@@ -1,6 +1,7 @@
+import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import { Eye, ScrollText, Flame, Mail, UserRoundPlus } from "lucide-react";
-import { type Game, fmt, date, factions } from "./game.ts";
+import { type Game, fmt, date } from "./game.ts";
 import { courtSeat } from "./war.ts";
 import { posting } from "./people.ts";
 import { prestige } from "./captivity.ts";
@@ -140,7 +141,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
               >
                 {states.map((i) => (
                   <option key={i} value={i}>
-                    {factions[i]} ·{" "}
+                    {realmName(s, i)} ·{" "}
                     {s.wars[i] ? "交战" : s.truce[i] > s.day ? "停战" : "和平"}{" "}
                     · 声望 {prestige(s, i)}
                   </option>
@@ -247,7 +248,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
           {z.orders.map((o) => (
             <section key={o.kind + o.enemy + o.target} className="edict-box">
               <h3>
-                {o.kind} · {factions[o.enemy]}
+                {o.kind} · {realmName(s, o.enemy)}
                 {o.target}
               </h3>
               <div className="row">
@@ -280,13 +281,13 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
               <h3>当前局势</h3>
               {z.effects.map((x) => (
                 <small key={x.kind + x.target}>
-                  {factions[x.enemy]} · {x.target} · {x.kind}　余{" "}
+                  {realmName(s, x.enemy)} · {x.target} · {x.kind}　余{" "}
                   {x.until - s.day} 日
                 </small>
               ))}
               {z.alerts.map((x) => (
                 <small key={x.enemy}>
-                  {factions[x.enemy]} · 加强戒备　余 {x.until - s.day} 日
+                  {realmName(s, x.enemy)} · 加强戒备　余 {x.until - s.day} 日
                 </small>
               ))}
             </section>
@@ -308,7 +309,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
               <summary>
                 <b data-state={o.outcome}>{o.outcome}</b> {o.kind} · {o.target}
                 <small>
-                  {date(o.day)}　{factions[o.enemy]}
+                  {date(o.day)}　{realmName(s, o.enemy)}
                 </small>
               </summary>
               <p>{o.detail}</p>
@@ -328,7 +329,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
                     )
                   }
                 >
-                  再议{factions[o.enemy]}情势
+                  再议{realmName(s, o.enemy)}情势
                 </button>
               )}
             </details>

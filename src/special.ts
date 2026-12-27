@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { nominate, opinions, reaction } from "./debate.ts";
 import { type FieldOrder, fieldPreview, issueField } from "./field-council.ts";
@@ -19,7 +20,6 @@ import {
   choose,
   start,
   relieve,
-  factions,
   fmt,
   log,
   events,
@@ -163,7 +163,7 @@ export function warningCouncil(s: Game, r: Invasion) {
     },
   ];
   return {
-    title: s.cities[r.target].name + "备战 · " + factions[r.owner] + "将至",
+    title: s.cities[r.target].name + "备战 · " + realmName(s, r.owner) + "将至",
     situation: "来敌 " + brief(s, r).range + " 人 · 还有 " + left + " 日抵达",
     options,
   };
@@ -273,9 +273,9 @@ export function warCouncil(s: Game, target: number, help: boolean) {
   }
   return {
     title: help
-      ? "救援" + c.name + " · " + factions[owner] + "来袭"
+      ? "救援" + c.name + " · " + realmName(s, owner) + "来袭"
       : (s.wars[owner] ? "进攻" : "宣战并进攻") +
-        factions[owner] +
+        realmName(s, owner) +
         " · " +
         c.name,
     situation:
@@ -562,7 +562,9 @@ export function preview(s: Game, o: Order) {
               " · 拨粮 " +
               fmt(food) +
               " 石" +
-              (!s.wars[o.owner] ? " · 向" + factions[o.owner] + "宣战" : "")),
+              (!s.wars[o.owner]
+                ? " · 向" + realmName(s, o.owner) + "宣战"
+                : "")),
         error,
         detail: error
           ? ""

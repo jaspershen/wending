@@ -1,6 +1,7 @@
+import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { pressure, rescueFor, awaitingOrders } from "./blockade.ts";
-import { date, factions, fmt, type Game } from "./game.ts";
+import { date, fmt, type Game } from "./game.ts";
 import { corpsName, incoming } from "./invasions.ts";
 
 export function EnemyOrders({
@@ -50,7 +51,8 @@ export function EnemyOrders({
       </div>
       {allied.length > 1 && (
         <small>
-          {allied.map((i) => factions[i]).join("、")}联合进攻，各国可分别议和。
+          {allied.map((i) => realmName(s, i)).join("、")}
+          联合进攻，各国可分别议和。
         </small>
       )}
       {rows.map((r) => {
@@ -65,7 +67,7 @@ export function EnemyOrders({
           >
             <div>
               <b>
-                {factions[r.owner]} · {corpsName(s, r)}
+                {realmName(s, r.owner)} · {corpsName(s, r)}
               </b>
               <strong>{intel.range} 人</strong>
             </div>

@@ -1,9 +1,9 @@
+import { realmName } from "./foreign.ts";
 import { cash as postCash } from "./accounts.ts";
 import {
   clamp,
   date,
   fmt,
-  factions,
   log,
   raidStrength,
   travel,
@@ -174,7 +174,7 @@ export function dispatch(
     "密令 · " +
       kind +
       "，目标" +
-      factions[enemy] +
+      realmName(s, enemy) +
       target +
       "，支出 " +
       cost +
@@ -316,7 +316,7 @@ function record(
   log(
     s,
     "密报 · " +
-      factions[enemy] +
+      realmName(s, enemy) +
       " · " +
       target +
       " · " +

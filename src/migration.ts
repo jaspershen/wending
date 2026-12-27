@@ -1,3 +1,4 @@
+import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
 import { newAuthority } from "./authority.ts";
 import { newMarch } from "./maneuvers.ts";
@@ -298,6 +299,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  50: (old) => ({ ...old, version: 51, foreign: newForeign() }),
   49: (old) => ({ ...old, version: 50, annals: newAnnals() }),
   48: (old) => {
     if (!Array.isArray(old.wars) || !Array.isArray(old.truce)) invalid();

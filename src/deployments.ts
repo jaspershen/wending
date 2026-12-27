@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { corpsName, strengthOf } from "./invasions.ts";
 import {
@@ -5,7 +6,6 @@ import {
   fieldCounts,
   battleCounts,
   cityTroops,
-  factions,
   isFront,
   leaders,
   raidRoute,
@@ -72,7 +72,9 @@ export function deployments(s: Game) {
       owner: c.owner,
       count,
       counts: own ? counts : undefined,
-      name: own ? z.name + "大营" : factions[c.owner] + " · " + c.name + "守军",
+      name: own
+        ? z.name + "大营"
+        : realmName(s, c.owner) + " · " + c.name + "守军",
       commander: own ? names([z.chief, z.deputy]) : (f?.rival ?? ""),
       status: f ? (s.day >= f.arrival ? "迎战" : "备战") : "驻防",
     });
@@ -227,7 +229,7 @@ export function deployments(s: Game) {
       owner: a.owner,
       target: a.target,
       kind: "来袭",
-      name: factions[a.owner] + corpsName(s, a),
+      name: realmName(s, a.owner) + corpsName(s, a),
       count: strengthOf(a),
       commander: intel.leader,
       estimate: intel.exact ? undefined : intel.range,
@@ -252,7 +254,7 @@ export function deployments(s: Game) {
         kind: "来袭",
         owner: raid.owner,
         target: raid.target,
-        name: factions[raid.owner] + "来军",
+        name: realmName(s, raid.owner) + "来军",
         commander: rivalFor(s, raid.owner, raid.target),
         status: "预计来袭",
         count: raidStrength(s.nextRaid, s.difficulty),

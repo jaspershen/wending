@@ -1,4 +1,5 @@
-import { successor } from "./annals.ts";
+import { realmName } from "./foreign.ts";
+import { onThrone } from "./foreign-state.ts";
 import { inactive } from "./careers.ts";
 import { activeIntel } from "./intel-state.ts";
 import { civilOffice } from "./civil.ts";
@@ -11,7 +12,7 @@ import {
   onParole,
 } from "./command.ts";
 export { sovereigns };
-import { factions, type Game } from "./game.ts";
+import { type Game } from "./game.ts";
 import { captor } from "./captivity.ts";
 import { assigned } from "./regions.ts";
 
@@ -226,7 +227,7 @@ export function courtPeople(s: Game, id: number) {
   const ruler =
     id === s.side && id !== 0
       ? s.officers[0].name
-      : (successor(s, id)?.name ?? sovereigns[id]);
+      : onThrone(s, id, sovereigns[id]);
   const roster = s.officers
     .filter((o, i) =>
       id === s.side ? o.hired && !inactive(s, i) : service(s, i) === id,
@@ -243,7 +244,7 @@ export function posting(s: Game, id: number) {
   if (inactive(s, id))
     return s.careers.files.find((p) => p.id === o.id)!.status;
   const jailer = captor(s, id);
-  if (jailer) return "被" + factions[jailer.enemy] + "扣押";
+  if (jailer) return "被" + realmName(s, jailer.enemy) + "扣押";
   const ruling = s.conflicts
     .flatMap((w) => w.generals)
     .find((g) => g.id === id && (g.action === "处决" || g.action === "流放"));

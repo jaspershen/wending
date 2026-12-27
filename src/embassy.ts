@@ -1,3 +1,5 @@
+import { realmName } from "./foreign.ts";
+import { modifiers } from "./foreign-state.ts";
 import { record as inscribe } from "./annals.ts";
 import { cash as postCash } from "./accounts.ts";
 import {
@@ -154,7 +156,11 @@ export function proposal(s: Game, r: Request) {
     k === "联合出兵" && p?.kind === "附庸"
       ? 100
       : clamp(
-          base + edge + Math.round((s.glory - prestige(s, i)) * 0.5) + backing,
+          base +
+            edge +
+            modifiers(s, i).envoy +
+            Math.round((s.glory - prestige(s, i)) * 0.5) +
+            backing,
           5,
           95,
         );
@@ -176,11 +182,11 @@ export function proposal(s: Game, r: Request) {
                 : "");
   return { chance, fee, days, force, error };
 }
-export const subject = (r: Request) =>
-  factions[r.realm] +
+export const subject = (s: Game, r: Request) =>
+  realmName(s, r.realm) +
   " · " +
   r.kind +
-  (r.other >= 0 ? " · " + factions[r.other] : "");
+  (r.other >= 0 ? " · " + realmName(s, r.other) : "");
 export function sendEnvoy(s: Game, r: Request, random = Math.random) {
   const q = proposal(s, r);
   if (q.error) return q.error;
@@ -199,7 +205,7 @@ export function sendEnvoy(s: Game, r: Request, random = Math.random) {
   log(
     s,
     "遣使 · " +
-      subject(r) +
+      subject(s, r) +
       "，支出 " +
       fmt(q.fee) +
       " 贯，预计" +
@@ -263,7 +269,7 @@ function resolve(s: Game, r: Envoy) {
 export function prunePacts(s: Game) {
   s.embassy.pacts = s.embassy.pacts.filter((p) => {
     if (!state(s, p.realm)) {
-      record(s, factions[p.realm] + "已失国，旧约终止。");
+      record(s, realmName(s, p.realm) + "已失国，旧约终止。");
       return false;
     }
     return true;
@@ -282,15 +288,15 @@ export function embassyTurn(s: Game) {
         const n = tribute(s, p.realm);
         postCash(s, "朝贡", n);
         z.received += n;
-        log(s, factions[p.realm] + "进贡 " + fmt(n) + " 贯。");
+        log(s, realmName(s, p.realm) + "进贡 " + fmt(n) + " 贯。");
       }
   }
   for (const p of z.pacts)
     if (p.until <= s.day)
-      record(s, factions[p.realm] + " · " + p.kind + "之约期满。");
+      record(s, realmName(s, p.realm) + " · " + p.kind + "之约期满。");
   z.pacts = z.pacts.filter((p) => p.until > s.day);
   for (const r of z.missions)
-    if (r.due <= s.day) record(s, subject(r) + " · " + resolve(s, r));
+    if (r.due <= s.day) record(s, subject(s, r) + " · " + resolve(s, r));
   z.missions = z.missions.filter((r) => r.due > s.day);
 }
 export function validEmbassy(s: Game) {

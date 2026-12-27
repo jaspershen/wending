@@ -1,5 +1,6 @@
+import { realmName } from "./foreign.ts";
 import { useState } from "react";
-import { type Game, fmt, date, factions } from "./game.ts";
+import { type Game, fmt, date } from "./game.ts";
 import {
   mandates,
   courts,
@@ -41,12 +42,12 @@ export function Embassy({
       <h3>鸿胪寺 · 在途 {z.missions.length}/2</h3>
       {z.missions.map((m) => (
         <div key={m.realm}>
-          {subject(m)} · 余 {m.due - s.day} 日
+          {subject(s, m)} · 余 {m.due - s.day} 日
         </div>
       ))}
       {z.pacts.map((p) => (
         <div key={p.realm}>
-          {factions[p.realm]} · {p.kind} · 余 {p.until - s.day} 日
+          {realmName(s, p.realm)} · {p.kind} · 余 {p.until - s.day} 日
           {p.kind === "附庸" && " · 月贡 " + fmt(tribute(s, p.realm)) + " 贯"}
         </div>
       ))}
@@ -61,7 +62,7 @@ export function Embassy({
             >
               {ids.map((i) => (
                 <option key={i} value={i}>
-                  {factions[i]}
+                  {realmName(s, i)}
                   {s.wars[i] ? " · 交战" : ""}
                 </option>
               ))}
@@ -84,7 +85,7 @@ export function Embassy({
               <select value={other} onChange={(e) => select(+e.target.value)}>
                 {available.map((i) => (
                   <option key={i} value={i}>
-                    {factions[i]}
+                    {realmName(s, i)}
                   </option>
                 ))}
               </select>
@@ -100,7 +101,7 @@ export function Embassy({
             加赠 600 贯国礼以增胜算
           </label>
           <div className="edict-quote">
-            <b>{subject(request)}</b>
+            <b>{subject(s, request)}</b>
             <div>
               预估成功 {q.chance}% · {q.days} 日回报
             </div>
@@ -115,7 +116,7 @@ export function Embassy({
             onClick={() => {
               if (
                 confirm(
-                  subject(request) +
+                  subject(s, request) +
                     "，支出 " +
                     fmt(q.fee) +
                     " 贯与一道政令？\n" +

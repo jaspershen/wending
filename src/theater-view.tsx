@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { Compatibility } from "./careers-view.tsx";
 import { Kit, BattleGround, Weather } from "./arms-view.tsx";
@@ -10,7 +11,6 @@ import {
   type Game,
   defendersLeft,
   fmt,
-  factions,
   stagingSites,
   fieldCounts,
   sum,
@@ -147,7 +147,7 @@ function initial(s: Game, enemy: number): Order {
   return {
     ...standard,
     enemy,
-    name: factions[enemy] + "战区",
+    name: realmName(s, enemy) + "战区",
     goal: "攻灭敌国",
     roster,
   };
@@ -198,7 +198,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
           >
             {enemies.map((i) => (
               <option key={i} value={i}>
-                {factions[i]}
+                {realmName(s, i)}
                 {s.wars[i] ? " · 交战" : ""}
               </option>
             ))}
@@ -408,7 +408,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
         <div>
           库粮 {fmt(s.grain)} 石 · 库钱 {fmt(s.money)} 贯
         </div>
-        {declare && <strong>确认后立即向{factions[enemy]}宣战。</strong>}
+        {declare && <strong>确认后立即向{realmName(s, enemy)}宣战。</strong>}
       </div>
       <button
         className="wide teal"
@@ -420,7 +420,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
                 "，共 " +
                 roster.length +
                 " 路。" +
-                (declare ? "将向" + factions[enemy] + "宣战。" : "") +
+                (declare ? "将向" + realmName(s, enemy) + "宣战。" : "") +
                 "确认调兵？",
             )
           ) {
@@ -472,7 +472,7 @@ function Card({
           </span>
         </div>
         <div>
-          {factions[p.enemy]} · {p.goal} ·{" "}
+          {realmName(s, p.enemy)} · {p.goal} ·{" "}
           {p.goal === "守备边境" ? "边军待命" : p.strategy}
         </div>
         {live && (

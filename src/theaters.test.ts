@@ -1,3 +1,4 @@
+import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
 import { newAuthority } from "./authority.ts";
@@ -84,7 +85,8 @@ test("战区迁移不重编旧档。拒绝重号、虚报兵力和重复携粮",
   const raw = file("v38-watch");
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 50,
+    version: 51,
+    foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),
     startDay: 0,

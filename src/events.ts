@@ -1,3 +1,5 @@
+import { court } from "./foreign-state.ts";
+import { historicalAccession } from "./foreign.ts";
 import {
   type Game,
   factions as places,
@@ -159,6 +161,8 @@ function nextRuler(s: Game) {
     if (
       s.day < 180 + h.after ||
       successor(s, h.id) ||
+      court(s, h.id)?.generation ||
+      court(s, h.id)?.crisis ||
       !holds(s, h.id) ||
       rulerHeld(s, h.id)
     )
@@ -171,6 +175,7 @@ function nextRuler(s: Game) {
       "即位。" +
       (h.regent ? "幼主临朝，军府辅政一年。" : "新朝未稳，九十日内威望下降。");
     record(s, "列国", text);
+    historicalAccession(s, h.id, text);
     log(s, text);
     break;
   }
@@ -178,6 +183,16 @@ function nextRuler(s: Game) {
 export function stale(s: Game, p: Brief) {
   const k = p.key;
   if (s.side !== 7) return "国号已变";
+  const realms: Partial<Record<Incident, number[]>> = {
+    借道荆南: [6, 10],
+    江陵变局: [6, 10],
+    西川内乱: [4],
+    南唐称臣: [3],
+    吴越纳土: [5],
+    淮南密约: [3],
+    辽廷易主: [2],
+  };
+  if (realms[k]?.some((id) => court(s, id)?.dynasty)) return "旧朝已亡";
   if (["昭义密报", "御前议潞", "李筠回奏"].includes(k) && !governor(s, "李筠"))
     return "李筠已不再掌镇";
   if (

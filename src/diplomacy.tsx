@@ -1,5 +1,7 @@
+import { CourtsLink } from "./foreign-view.tsx";
+import { realmName } from "./foreign.ts";
 import { punish } from "./events.ts";
-import { successor } from "./annals.ts";
+import { onThrone } from "./foreign-state.ts";
 import { pendingTowns, indexOfTown } from "./recovery.ts";
 import { tiesToCourt } from "./careers.ts";
 import { speakers } from "./special.ts";
@@ -97,7 +99,7 @@ function Banner({ s, w }: { s: Game; w: Conflict }) {
         <strong>
           {w.enemy >= rebelBase
             ? "平叛 · " + sovereigns[w.enemy]
-            : factions[w.enemy] + "之战"}
+            : realmName(s, w.enemy) + "之战"}
         </strong>
         <b>{w.result ? caption(w) : w.envoy ? "遣使" + w.envoy : "交战中"}</b>
       </div>
@@ -202,14 +204,14 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
         </strong>
         <b>
           {p.method === "投敌"
-            ? "改投" + factions[w.enemy]
+            ? "改投" + realmName(s, w.enemy)
             : p.method
               ? p.method + "归队"
               : "我方被俘"}
         </b>
       </div>
       <small>
-        {date(p.day)} · {s.cities[p.city].name}之战 · {factions[w.enemy]}
+        {date(p.day)} · {s.cities[p.city].name}之战 · {realmName(s, w.enemy)}
         {p.method ? "" : "扣押中"}
         {p.paid > 0
           ? " · 已付 " + fmt(p.paid) + " 贯"
@@ -220,7 +222,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
       {p.method === "投敌" && (
         <small>
           {date(p.offerDay)}接受
-          {successor(s, w.enemy)?.name ?? sovereigns[w.enemy]}劝降。
+          {onThrone(s, w.enemy, sovereigns[w.enemy])}劝降。
           {p.returned ? "后已重归麾下。" : "须重新俘获，方可招降。"}
         </small>
       )}
@@ -240,7 +242,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
               {tiesToCourt(s, p.id)}
             </small>
             <small>
-              {successor(s, w.enemy)?.name ?? sovereigns[w.enemy]}声望{" "}
+              {onThrone(s, w.enemy, sovereigns[w.enemy])}声望{" "}
               {prestige(s, w.enemy)} · 已扣押 {s.day - p.day} 日
             </small>
             <small>
@@ -294,7 +296,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
               <button onClick={() => act("换俘")}>换俘</button>
             </div>
           ) : (
-            <small>尚无{factions[w.enemy]}俘将可交换。</small>
+            <small>尚无{realmName(s, w.enemy)}俘将可交换。</small>
           )}
         </>
       )}
@@ -496,7 +498,7 @@ function Throne({ s, w, update }: Props & { w: Conflict }) {
   const last = w.court.at(-1);
   if (!last) return null;
   const captive = capturedRuler(w),
-    enemy = factions[w.enemy],
+    enemy = realmName(s, w.enemy),
     { reserves, limit, capitulate } = courtPressure(s, w);
   const name = s.cities[last.city].name;
   return (
@@ -639,7 +641,7 @@ function Summary({ s, w, update, back, recover }: Detail) {
 }
 function Parley({ s, w, update, back }: Detail) {
   const enemy = w.enemy,
-    name = factions[enemy],
+    name = realmName(s, enemy),
     ask = proposal(s, w),
     { ceiling, surrender, cities } = leverage(s, w);
   const [terms, edit] = useState<Terms>(() => (w.envoy ? ask : whitePeace()));
@@ -933,6 +935,7 @@ function Parley({ s, w, update, back }: Detail) {
   );
 }
 export function Diplomacy({
+  courts,
   recover,
   spies,
   locate,
@@ -943,6 +946,7 @@ export function Diplomacy({
   captives = false,
 }: Props & {
   recover: (id: string) => void;
+  courts: () => void;
   spies: () => void;
   notice?: number;
   captives?: boolean;
@@ -1021,6 +1025,7 @@ export function Diplomacy({
           </button>
         ))}
       </div>
+      {(tab === 0 || tab === 3) && <CourtsLink s={s} open={courts} />}
       {tab === 4 ? (
         <Embassy s={s} update={update} />
       ) : tab === 3 ? (
@@ -1122,7 +1127,7 @@ export function Diplomacy({
             return (
               <button className="choice" key={i} onClick={() => show(i)}>
                 <Icon />
-                {factions[w.enemy]} · {caption(w)}
+                {realmName(s, w.enemy)} · {caption(w)}
                 <small>
                   {w.result ? date(w.ended) : "交战中"}　
                   {pending(w)

@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { StaffEffect } from "./careers-view.tsx";
 import { useState } from "react";
 import {
@@ -25,7 +26,6 @@ import {
   type Battle,
   fieldCounts,
   sum,
-  factions,
   fmt,
   date,
   rolls,
@@ -140,7 +140,7 @@ export function Recon({
               : ""}
         {enemy >= 0 &&
           enemy !== s.side &&
-          " 对阵" + factions[enemy] + " · " + doctrine(enemy).name}
+          " 对阵" + realmName(s, enemy) + " · " + doctrine(enemy).name}
       </small>
       {e && (
         <div className="arms-numbers">
@@ -424,7 +424,7 @@ export function Armory({ s, update, city }: Props & { city: number }) {
             >
               {s.cities.map((c, j) => (
                 <option key={j} value={j}>
-                  {c.name} · {factions[c.owner]}
+                  {c.name} · {realmName(s, c.owner)}
                 </option>
               ))}
             </select>

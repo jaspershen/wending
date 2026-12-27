@@ -1,9 +1,6 @@
-import {
-  newAnnals,
-  record as inscribe,
-  validAnnals,
-  successor,
-} from "./annals.ts";
+import { newForeign, validForeign } from "./foreign-state.ts";
+import { foreignDay, monarch, realmName } from "./foreign.ts";
+import { newAnnals, record as inscribe, validAnnals } from "./annals.ts";
 import {
   historyDay,
   reconcileHistory,
@@ -231,7 +228,6 @@ import {
   rebelRealm,
   capture,
   nativeRealm,
-  sovereigns,
   rivalFor,
   service,
   unemployed,
@@ -446,7 +442,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 50;
+export const SAVE_VERSION = 51;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -455,6 +451,7 @@ export function fresh() {
     version: SAVE_VERSION,
     authority: newAuthority(),
     annals: newAnnals(),
+    foreign: newForeign(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -2152,7 +2149,10 @@ export function check(s: Game) {
     cancelRescue(s, r);
     s.invasions.splice(s.invasions.indexOf(r), 1);
     withdrawEnemy(s, r);
-    report(s, factions[r.owner] + corpsName(s, r) + "进军路线中断，撤回余部。");
+    report(
+      s,
+      realmName(s, r.owner) + corpsName(s, r) + "进军路线中断，撤回余部。",
+    );
   }
   reconcileStory(s);
   reconcileHistory(s);
@@ -2207,7 +2207,7 @@ function leaveService(s: Game, id: number, employer = -1) {
       if (past) past.action = "转投";
     }
   const o = s.officers[id];
-  remember(s, id, employer >= 0 ? "转投" + factions[employer] : "离开本朝");
+  remember(s, id, employer >= 0 ? "转投" + realmName(s, employer) : "离开本朝");
   o.hired = false;
   o.loyal = 55;
   o.honors = {
@@ -2382,10 +2382,7 @@ function approachCaptives(s: Game, random: () => number) {
     for (const p of w.captives) {
       if (p.method || p.offerDay > s.day || rulerHeld(s, w.enemy)) continue;
       const o = s.officers[p.id];
-      const court =
-        factions[w.enemy] +
-        "国主" +
-        (successor(s, w.enemy)?.name ?? sovereigns[w.enemy]);
+      const court = realmName(s, w.enemy) + "国主" + monarch(s, w.enemy);
       if (random() * 100 >= defectionChance(s, w.enemy, p)) {
         p.offerDay = s.day + approachInterval;
         report(
@@ -2401,7 +2398,7 @@ function approachCaptives(s: Game, random: () => number) {
       }
       leaveService(s, p.id);
       p.method = "投敌";
-      remember(s, p.id, "降于" + factions[w.enemy]);
+      remember(s, p.id, "降于" + realmName(s, w.enemy));
       p.offerDay = s.day;
 
       report(
@@ -2410,7 +2407,7 @@ function approachCaptives(s: Game, random: () => number) {
           "接受了" +
           court +
           "的劝降，已改投" +
-          factions[w.enemy] +
+          realmName(s, w.enemy) +
           "，可能领军来袭。",
       );
     }
@@ -2634,7 +2631,10 @@ function runSieges(s: Game) {
       loseCity(s, r.target, strengthOf(r), r.owner);
       report(
         s,
-        c.name + "城防耗尽，" + factions[r.owner] + "攻入城中，守军撤往后方。",
+        c.name +
+          "城防耗尽，" +
+          realmName(s, r.owner) +
+          "攻入城中，守军撤往后方。",
       );
     } else {
       withdrawEnemy(s, r);
@@ -2738,7 +2738,7 @@ function dispatchEnemy(s: Game) {
     const intel = brief(s, r);
     report(
       s,
-      factions[r.owner] +
+      realmName(s, r.owner) +
         corpsName(s, r) +
         " · " +
         intel.leader +
@@ -2750,7 +2750,7 @@ function dispatchEnemy(s: Game) {
     );
   }
   const msg =
-    partners.map((i) => factions[i]).join("、") +
+    partners.map((i) => realmName(s, i)).join("、") +
     (partners.length > 1 ? "联军" : "") +
     "分 " +
     orders.length +
@@ -2806,7 +2806,7 @@ export function advance(
       territory(theater(s, enemy), i, false);
       recoveryNews(
         s,
-        factions[enemy] +
+        realmName(s, enemy) +
           "旧部聚众 " +
           fmt(force) +
           " 人占据" +
@@ -2873,17 +2873,25 @@ export function advance(
     approachCaptives(s, random);
     if (s.day % 10 === 0) reviewLoyalty(s, random);
     authorityDay(s, random);
+    if (s.regional) foreignDay(s);
     if (s.regional && !s.ending && s.day % 30 === 0) {
       worldTurn(s);
       for (const e of s.world.news) {
         if (e.day !== s.day) break;
         if (["吞并", "结盟", "宣战", "议和"].includes(e.kind))
-          inscribe(s, "列国", factions[e.a] + e.kind + factions[e.b] + "。");
+          inscribe(
+            s,
+            "列国",
+            realmName(s, e.a) + e.kind + realmName(s, e.b) + "。",
+          );
         if (e.kind === "吞并") {
           foreignAftermath(s, e.b, e.a);
           report(
             s,
-            factions[e.a] + "吞并" + factions[e.b] + "，详见「外交 → 列国」。",
+            realmName(s, e.a) +
+              "吞并" +
+              realmName(s, e.b) +
+              "，详见「外交 → 列国」。",
           );
           // A previous treaty may have left our officers in foreign custody.
           if (!s.wars[e.b])
@@ -2895,9 +2903,9 @@ export function advance(
           log(
             s,
             "列国 · " +
-              factions[e.a] +
+              realmName(s, e.a) +
               "与" +
-              factions[e.b] +
+              realmName(s, e.b) +
               (e.kind === "宣战" ? "开战" : e.kind) +
               "。",
           );
@@ -3199,7 +3207,7 @@ export function council(s: Game, kind: string, i = 0) {
     if (s.wars[i])
       return settleWar(s, i, { cash: -1800, days: 60, give: [], take: [] });
     s.truce[i] = s.day + 60;
-    log(s, "与" + factions[i] + "停战六十日。");
+    log(s, "与" + realmName(s, i) + "停战六十日。");
   }
   if (kind === "上表") {
     if (s.side) return "已自掌军政，请直接封赏将领";
@@ -3236,7 +3244,7 @@ function loseCity(s: Game, id: number, enemy: number, recipient?: number) {
     owner = recipient ?? attacker(s, id);
   if (owner === undefined || owner === s.side) return;
   if (recipient === undefined)
-    inscribe(s, "征战", c.name + "失守，落入" + factions[owner] + "之手。");
+    inscribe(s, "征战", c.name + "失守，落入" + realmName(s, owner) + "之手。");
   c.owner = owner;
   if (!s.regional && recipient === undefined) return;
   // On losing a district HQ, survivors fall back to the next friendly depot.
@@ -4200,7 +4208,7 @@ export function finish(
       "在" +
       c.name +
       "之战被" +
-      factions[war.enemy] +
+      realmName(s, war.enemy) +
       "俘获。" +
       (lost === b.leader && successor !== undefined && successor > 0
         ? s.officers[successor].name + "接掌指挥。"
@@ -4214,7 +4222,7 @@ export function finish(
     const story =
       fall.escape < 0
         ? "俘获" +
-          factions[enemy] +
+          realmName(s, enemy) +
           "国主。" +
           (!w
             ? ""
@@ -4631,10 +4639,10 @@ export function declareWar(s: Game, i: number) {
     s,
     "征战",
     i >= rebelBase
-      ? factions[i] + "起兵，朝廷议讨。"
-      : "与" + factions[i] + "开战。",
+      ? realmName(s, i) + "起兵，朝廷议讨。"
+      : "与" + realmName(s, i) + "开战。",
   );
-  log(s, "向" + factions[i] + "宣战，两国交兵。");
+  log(s, "向" + realmName(s, i) + "宣战，两国交兵。");
   return "";
 }
 function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
@@ -4657,7 +4665,7 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   inscribe(
     s,
     "征战",
-    factions[w.enemy] +
+    realmName(s, w.enemy) +
       "战事以" +
       result +
       "告终。得 " +
@@ -4680,7 +4688,7 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   );
   for (const a of s.legions)
     if (a.banner.enemy === w.enemy) {
-      const reason = factions[w.enemy] + "战事结束 · " + result;
+      const reason = realmName(s, w.enemy) + "战事结束 · " + result;
       stopMission(
         s,
         a,
@@ -4707,8 +4715,8 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   report(
     s,
     (w.enemy >= rebelBase && (result === "攻灭" || result === "受降")
-      ? factions[w.enemy] + "叛乱已平，俘将可在「外交 → 俘虏」处置。"
-      : factions[w.enemy] + "战事结束 · " + result + "。") +
+      ? realmName(s, w.enemy) + "叛乱已平，俘将可在「外交 → 俘虏」处置。"
+      : realmName(s, w.enemy) + "战事结束 · " + result + "。") +
       "战后总结已存入外交战史。",
   );
 }
@@ -4730,12 +4738,12 @@ function approach(s: Game, w: Conflict, afterVictory = false) {
     w.envoy = "求和";
   } else return;
   w.notice = true;
-  report(s, factions[w.enemy] + "遣使" + w.envoy + "，可在外交中接见。");
+  report(s, realmName(s, w.enemy) + "遣使" + w.envoy + "，可在外交中接见。");
 }
 export function refuse(s: Game, enemy: number) {
   const w = ongoing(s, enemy);
   if (!w?.envoy) return "使团已离开";
-  log(s, "拒绝" + factions[enemy] + "使团，继续交战。");
+  log(s, "拒绝" + realmName(s, enemy) + "使团，继续交战。");
   w.notice = false;
   w.envoy = "";
   w.next = s.day + 20;
@@ -4798,7 +4806,10 @@ export function disposeSoldiers(
     return "请核对待处置人数";
   if (base === -1) {
     w.freed += n;
-    log(s, "遣散" + factions[w.enemy] + "降卒 " + fmt(n) + " 人，放归乡里。");
+    log(
+      s,
+      "遣散" + realmName(s, w.enemy) + "降卒 " + fmt(n) + " 人，放归乡里。",
+    );
   } else {
     if (
       !Number.isInteger(base) ||
@@ -4811,7 +4822,7 @@ export function disposeSoldiers(
     log(
       s,
       "收编" +
-        factions[w.enemy] +
+        realmName(s, w.enemy) +
         "降卒 " +
         fmt(n) +
         " 人，编入" +
@@ -4830,7 +4841,7 @@ export function decideRuler(
   if (!w || !needsRuling(w) || !["安置京师", "准予归隐"].includes(choice))
     return "无待处置的国主";
   w.ruling = choice;
-  log(s, factions[w.enemy] + "故主 · " + choice + "。");
+  log(s, realmName(s, w.enemy) + "故主 · " + choice + "。");
   return "";
 }
 export function disposeOfficer(
@@ -4867,7 +4878,10 @@ export function disposeOfficer(
     remember(s, id, "受降入仕");
   }
   inscribe(s, "人物", (hire ? "招降" : "释放") + o.name + "。");
-  log(s, (hire ? "招降" : "释放") + factions[w.enemy] + "将领" + o.name + "。");
+  log(
+    s,
+    (hire ? "招降" : "释放") + realmName(s, w.enemy) + "将领" + o.name + "。",
+  );
   return "";
 }
 
@@ -4892,7 +4906,7 @@ export function recoverOfficer(
       p.retry = s.day + 10;
       log(
         s,
-        factions[w.enemy] +
+        realmName(s, w.enemy) +
           "拒绝放还" +
           name +
           "，" +
@@ -5787,6 +5801,7 @@ export function valid(obj: unknown): obj is Game {
     rescues,
     authority,
     annals,
+    foreign,
     ...fixed
   } = base;
   if (
@@ -5797,6 +5812,7 @@ export function valid(obj: unknown): obj is Game {
     !Array.isArray(s.rescues) ||
     !validReforms(s) ||
     !validAnnals(s) ||
+    !validForeign(s) ||
     s.taxGain < 0 ||
     s.taxGain > s.taxTotal ||
     s.eliteUsed.some((n) => n < 0) ||

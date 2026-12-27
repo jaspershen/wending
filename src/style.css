@@ -7334,3 +7334,71 @@ details.spy-letter summary small {
   font-size: 14px;
   white-space: normal;
 }
+
+/* 列国朝廷 */
+.court-list.watch-line {
+  padding: 6px 9px;
+}
+.court-list > * {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.55fr 0.9fr 1.7fr;
+  align-items: center;
+  font-size: 14px;
+  text-align: left;
+  padding: 6px 0;
+  color: #805630;
+}
+.court-list > button {
+  background: none;
+  color: #183f39;
+  min-height: 44px;
+  border: none;
+  border-radius: 0;
+  border-top: 1px solid #ceb886;
+}
+.court-list > button.danger,
+.court-list > button:active {
+  color: #963921;
+  background: #f6e4c8;
+}
+.court-list > * > :last-child {
+  text-align: right;
+}
+.court-news {
+  border-top: 1px solid #dcc9a8;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.court-bar {
+  display: flex;
+  height: 9px;
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 9px 0;
+}
+.court-row {
+  display: grid;
+  grid-template-columns: 1fr 1.65fr 0.7fr 0.7fr;
+  align-items: center;
+  margin: 8px 0;
+}
+.court-row b {
+  padding-left: 7px;
+  border-left: 4px solid #ae7a28;
+}
+.court-row:nth-child(4) b {
+  border-color: #237065;
+}
+.court-row:nth-child(5) b {
+  border-color: #963921;
+}
+.court-bar span:nth-child(1) {
+  background: #ae7a28;
+}
+.court-bar span:nth-child(2) {
+  background: #237065;
+}
+.court-bar span:nth-child(3) {
+  background: #963921;
+}

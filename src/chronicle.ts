@@ -1,7 +1,8 @@
+import { realmName } from "./foreign.ts";
 import { record as inscribe } from "./annals.ts";
 import { cash as postCash } from "./accounts.ts";
 import { inactive } from "./careers.ts";
-import { clamp, date, factions, fmt, log, type Game } from "./game.ts";
+import { clamp, date, fmt, log, type Game } from "./game.ts";
 import { captor, rejoin } from "./captivity.ts";
 import { unemployed } from "./command.ts";
 import { hasWater } from "./works.ts";
@@ -60,7 +61,8 @@ const current = (s: Game, e: Episode) =>
 const present = (s: Game, i: number) =>
   i > 0 && s.officers[i].hired && !inactive(s, i) && !captor(s, i);
 const cao = (s: Game) => s.officers.findIndex((o) => o.id === "曹彬");
-const wars = (s: Game) => s.wars.flatMap((v, i) => (v ? [factions[i]] : []));
+const wars = (s: Game) =>
+  s.wars.flatMap((v, i) => (v ? [realmName(s, i)] : []));
 const flooded = new Set("开封 郑州 滑州 澶州 卫州 郓州 曹州 濮州".split(" "));
 const flood = (k: Kind) => categories[k] === "灾情";
 const general = (s: Game) =>
@@ -136,9 +138,9 @@ function propose(s: Game, own: City[]): Episode {
       "邻邦易帜",
       date(annexed.day) +
         "，" +
-        factions[annexed.a] +
+        realmName(s, annexed.a) +
         "吞并" +
-        factions[annexed.b] +
+        realmName(s, annexed.b) +
         "。",
     );
   }

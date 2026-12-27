@@ -1,3 +1,4 @@
+import { title } from "./foreign-state.ts";
 import { bond } from "./embassy.ts";
 import { rebelLeaders } from "./command.ts";
 import {
@@ -71,7 +72,7 @@ export function realms(s: Game) {
       return [
         {
           id,
-          name,
+          name: title(s, id, name),
           cities,
           neighbors: [...neighbors],
           mine,

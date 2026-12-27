@@ -77,6 +77,7 @@ test("旧档只增加空的奏折与朝议，无补扣、无追奏，原有中�
     desk,
     fiscal,
     recovery,
+    foreign,
     annals,
     authority,
     startDay,
@@ -90,7 +91,7 @@ test("旧档只增加空的奏折与朝议，无补扣、无追奏，原有中�
     ...old
   } = decode(raw);
   assert.deepEqual({ ...old, version: 30 }, withGovernors(JSON.parse(raw)));
-  assert.equal(version, 50);
+  assert.equal(version, 51);
   assert.equal(counsel.papers.length, 0);
   const s = decode(raw);
   advance(s, 1);

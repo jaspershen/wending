@@ -1,3 +1,5 @@
+import { CourtsLink, ForeignDesk } from "./foreign-view.tsx";
+import { realmName } from "./foreign.ts";
 import { HistoryDesk, HistoryLink, Rolls } from "./annals-view.tsx";
 import { reconcileHistory } from "./events.ts";
 import { AuthorityLink, AuthorityDesk } from "./authority-view.tsx";
@@ -144,7 +146,6 @@ import {
   closeBattle,
   tick,
   date,
-  factions,
   orders,
   styles,
   SAVE_VERSION,
@@ -979,7 +980,7 @@ function App({
           <span>
             <strong>{s.officers[0].name}</strong>
             <small>
-              {factions[s.side]} ·{" "}
+              {realmName(s, s.side)} ·{" "}
               {s.side === 0 ? "殿前都点检" : s.side === 7 ? "皇帝" : "节度使"}
             </small>
           </span>
@@ -1387,7 +1388,7 @@ function App({
             <div className="townTitle">
               <button
                 className="seal"
-                aria-label={factions[c.owner] + "详情"}
+                aria-label={realmName(s, c.owner) + "详情"}
                 onClick={() => inspect(c.owner)}
                 style={{ background: inks[c.owner] }}
               >
@@ -1396,7 +1397,7 @@ function App({
               <div className="town-name">
                 <h2>{c.name}</h2>
                 <small className={capitals.has(city) ? "seat-badge" : ""}>
-                  <span>{factions[c.owner]} · </span>
+                  <span>{realmName(s, c.owner)} · </span>
                   {capitals.has(city)
                     ? seatTitle(s, city)
                     : c.cap
@@ -1505,7 +1506,7 @@ function App({
         <button className="date" onClick={() => open("局势")}>
           <small>
             陈桥风云 ·{" "}
-            {s.side ? factions[s.side] : s.day >= 180 ? "后周" : "显德六年"}
+            {s.side ? realmName(s, s.side) : s.day >= 180 ? "后周" : "显德六年"}
           </small>
           <strong>{date(s.day)}</strong>
         </button>
@@ -1601,6 +1602,15 @@ function App({
                 />
               )}
               {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
+              {scene === "列国朝廷" && (
+                <ForeignDesk
+                  s={s}
+                  initial={country}
+                  inspect={inspect}
+                  update={update}
+                  back={() => open("外交")}
+                />
+              )}
               {scene === "天下势力" && (
                 <RealmDirectory s={s} all={all} inspect={inspect} />
               )}
@@ -1635,6 +1645,11 @@ function App({
                   {country !== s.side && (
                     <SpyLink s={s} open={() => spies(country)} />
                   )}
+                  <CourtsLink
+                    s={s}
+                    id={country}
+                    open={() => open("列国朝廷")}
+                  />
                   <RealmProfile
                     s={s}
                     info={all.find((r) => r.id === country)!}
@@ -1916,6 +1931,10 @@ function App({
                   <h3>攻取京师</h3>
                   <p>
                     从「势力」点国名，查看京师或行都。破城时参战余部不少于开战时守军，或敌方已无相邻州可退，就能俘获国主。若国主突围，可追击行都。俘君后，敌境守军不超过破城余部的四倍即可迫降。议和会送还国主，灭国后可安置故主或准其归隐。
+                  </p>
+                  <h3>列国朝廷</h3>
+                  <p>
+                    建宋后，从外交进入「列国朝廷」，或在势力详情点「查看朝廷」。每月初一宗室、文臣和武将争权。可派使扶植一派，也可在三十日危机期内扶保国主。武将兵变成功会改国号，军队、疆域、俘虏、条约与战事由新朝继承。朝局影响使节、议和与出兵。推演结果载入国史。
                   </p>
                   <h3>列国形势</h3>
                   <p>
@@ -2344,7 +2363,7 @@ function App({
                                 .map((m) => m.kind + "中 · ")}
                               {officerTab === 2 ? (
                                 <b>
-                                  {factions[defectorRealm(s, i)!]} ·{" "}
+                                  {realmName(s, defectorRealm(s, i)!)} ·{" "}
                                   {posting(s, i)} · 忠诚 {o.loyal}
                                 </b>
                               ) : roster ? (
@@ -2476,7 +2495,7 @@ function App({
                           <div className="enemy-corps" key={id}>
                             <div>
                               <b>
-                                {town.name} · {factions[town.owner]}
+                                {town.name} · {realmName(s, town.owner)}
                               </b>
                               <strong>守军 {fmt(town.guards)}</strong>
                             </div>
@@ -2568,6 +2587,10 @@ function App({
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
                 <Diplomacy
+                  courts={() => {
+                    setCountry(0);
+                    open("列国朝廷");
+                  }}
                   recover={recoverTown}
                   spies={() => spies()}
                   locate={locate}
@@ -2581,7 +2604,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.49　{cache}</p>
+                  <p>陈桥风云　V0.50　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
@@ -2727,7 +2750,7 @@ function App({
                     {s.event === "边关急报"
                       ? s.cities[s.ambush].name +
                         "烽火骤起，" +
-                        (factions[s.raidOwner] || "敌") +
+                        (realmName(s, s.raidOwner) || "敌") +
                         "军 " +
                         fmt(
                           assault
@@ -2929,7 +2952,7 @@ function App({
                       <h3>{b.outcome}</h3>
                       {b.assault && (
                         <p>
-                          {factions[b.assault.owner]} ·{" "}
+                          {realmName(s, b.assault.owner)} ·{" "}
                           {s.cities[b.assault.origin].name}行营　另有{" "}
                           {s.defenses.length} 路待战
                         </p>
@@ -3031,7 +3054,7 @@ function App({
                       </small>
                       {b.assault && (
                         <small>
-                          {factions[b.assault.owner]} ·{" "}
+                          {realmName(s, b.assault.owner)} ·{" "}
                           {s.cities[b.assault.origin].name}行营
                           {b.assault.deputy && " · 副将 " + b.assault.deputy}
                         </small>

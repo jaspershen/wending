@@ -1,4 +1,6 @@
-import { type Game, factions, fmt } from "./game.ts";
+import { realmName } from "./foreign.ts";
+import { modifiers } from "./foreign-state.ts";
+import { type Game, fmt } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
 import { rebelBase, rivalFor } from "./command.ts";
 import { rulerHeld } from "./captivity.ts";
@@ -98,6 +100,7 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
       // Prefer a neighbor exposed on several fronts, but avoid opening a third war.
       if (
         touch &&
+        modifiers(s, a).aggression > -2 &&
         strength >= 2000 &&
         strength > enemy * 0.48 &&
         !count(a, "交战") &&
@@ -109,6 +112,8 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
         const score =
           Math.min(2.6, strength / Math.max(1, enemy)) * 0.5 +
           roll() * 2 +
+          modifiers(s, a).aggression * 0.5 -
+          modifiers(s, b).glory * 0.02 +
           (s.wars[b] ? 0.35 : 0) -
           (s.wars[a] ? 0.6 : 0);
         wars.push({ a, b, score });
@@ -133,7 +138,8 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
       if (!touch && !danger && !againstPlayer) continue;
       const score =
         roll() +
-        (touch ? 0.5 : 0) +
+        (touch ? 0.5 : 0) -
+        (modifiers(s, a).aggression + modifiers(s, b).aggression) * 0.2 +
         (danger ? 1 : 0) +
         (againstPlayer ? 0.75 : 0);
       alliances.push({ a, b, score, danger, againstPlayer });
@@ -207,11 +213,11 @@ function peace(s: Game, w: War, why: string) {
     b,
     why +
       "各守现境，停战 90 日。" +
-      factions[a] +
+      realmName(s, a) +
       "折损 " +
       fmt(w.lostA) +
       " 人，" +
-      factions[b] +
+      realmName(s, b) +
       "折损 " +
       fmt(w.lostB) +
       " 人。",
@@ -380,7 +386,7 @@ function battle(
   blocked.add(i);
   const aid = foreign
     ? "。" +
-      factions[ally] +
+      realmName(s, ally) +
       "驰援 " +
       fmt(foreign) +
       " 人，折损 " +

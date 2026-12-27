@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { ConvoyMap } from "./supply-view.tsx";
 import {
   Flag,
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 import { districts } from "./atlas.tsx";
 import { progress, type Deployment } from "./deployments.ts";
-import { factions, fmt, date, corps, sum, type Game } from "./game.ts";
+import { fmt, date, corps, sum, type Game } from "./game.ts";
 import { foreignStaff } from "./command.ts";
 import { district } from "./regions.ts";
 
@@ -452,7 +453,7 @@ export function SituationDetail({
     <>
       <div className="disposition">
         <h3>
-          {city.name} · {factions[city.owner]}
+          {city.name} · {realmName(s, city.owner)}
         </h3>
         <div>
           <span>
@@ -460,7 +461,7 @@ export function SituationDetail({
           </span>
           {!mine && (
             <span>
-              {factions[city.owner]} <b>{summary(false)}</b>
+              {realmName(s, city.owner)} <b>{summary(false)}</b>
             </span>
           )}
           {mine && moving.some((d) => d.kind === "来袭") && (

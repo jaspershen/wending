@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { opinions, canSway } from "./debate.ts";
 import { parties, alignments } from "./politics.ts";
 import {
@@ -10,7 +11,6 @@ import { useState } from "react";
 import {
   type Game,
   fmt,
-  factions,
   near,
   events,
   timings,
@@ -426,7 +426,7 @@ function Topics(props: Props & { close: () => void }) {
             ))}
             {targets.map((i) => (
               <option key={i} value={i}>
-                攻取 · {factions[s.cities[i].owner]} · {s.cities[i].name}
+                攻取 · {realmName(s, s.cities[i].owner)} · {s.cities[i].name}
               </option>
             ))}
           </select>

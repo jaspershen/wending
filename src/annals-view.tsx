@@ -1,3 +1,4 @@
+import { court } from "./foreign-state.ts";
 import { useState } from "react";
 import { BookOpen, ChevronRight, Download, Share2 } from "lucide-react";
 import { type Game, date, fmt, factions } from "./game.ts";
@@ -284,13 +285,15 @@ export function HistoryDesk({ s, update, open }: Props) {
                     {date(t.day)} 继位 ·{" "}
                     {!s.cities.some((c) => c.owner === t.id)
                       ? "已失国"
-                      : unsettled(s, t.id)
-                        ? (successor(s, t.id)?.regent
-                            ? "军府辅政"
-                            : "新朝未稳") +
-                          " · 声望 −" +
-                          unsettled(s, t.id)
-                        : "朝局已定"}
+                      : court(s, t.id)?.generation
+                        ? "已退位"
+                        : unsettled(s, t.id)
+                          ? (successor(s, t.id)?.regent
+                              ? "军府辅政"
+                              : "新朝未稳") +
+                            " · 声望 −" +
+                            unsettled(s, t.id)
+                          : "朝局已定"}
                   </small>
                 </p>
               ))

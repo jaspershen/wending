@@ -1,3 +1,4 @@
+import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
 import { newAuthority } from "./authority.ts";
@@ -83,7 +84,8 @@ test("V44 升级保留国债、粮仓与预算，既有州府不追罚", () => {
   Object.assign(old.fiscal.current.amounts, { 官营: 0, 售粮: 0 });
   assert.deepEqual(s, {
     ...withGovernors(old),
-    version: 50,
+    version: 51,
+    foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),
     startDay: 0,

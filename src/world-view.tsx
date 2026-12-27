@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import { Swords, MapPin, Handshake, ScrollText } from "lucide-react";
 import { date, factions, fmt, type Game } from "./game.ts";
@@ -13,7 +14,7 @@ export function ForeignTies({ s, id }: { s: Game; id: number }) {
         const x = other(p, id);
         return (
           <span key={x} data-state={p.kind}>
-            {p.kind === "结盟" ? "盟友" : p.kind} · {factions[x]}
+            {p.kind === "结盟" ? "盟友" : p.kind} · {realmName(s, x)}
           </span>
         );
       })}
@@ -21,8 +22,8 @@ export function ForeignTies({ s, id }: { s: Game; id: number }) {
   ) : null;
 }
 function title(s: Game, e: Dispatch) {
-  const a = factions[e.a],
-    b = factions[e.b],
+  const a = realmName(s, e.a),
+    b = realmName(s, e.b),
     city = s.cities[e.city]?.name;
   switch (e.kind) {
     case "攻克":
@@ -103,7 +104,7 @@ export function WorldDesk({
           <option value={-1}>全部国家</option>
           {ids.map((i) => (
             <option value={i} key={i}>
-              {factions[i]}
+              {realmName(s, i)}
               {countries.has(i) ? "" : " · 已灭"}
             </option>
           ))}
@@ -142,7 +143,7 @@ export function WorldDesk({
                         style={{ color: inks[r.a] }}
                         onClick={() => inspect(r.a)}
                       >
-                        {factions[r.a]}
+                        {realmName(s, r.a)}
                       </button>
                       <span data-state={kind}>
                         <Icon size={16} />
@@ -152,7 +153,7 @@ export function WorldDesk({
                         style={{ color: inks[r.b] }}
                         onClick={() => inspect(r.b)}
                       >
-                        {factions[r.b]}
+                        {realmName(s, r.b)}
                       </button>
                     </div>
                     {r.kind === "交战" ? (

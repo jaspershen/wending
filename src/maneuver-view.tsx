@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import {
   type Game,
@@ -7,7 +8,6 @@ import {
   intercept,
   recallSortie,
   strength,
-  factions,
 } from "./game.ts";
 import { type Invasion } from "./invasions.ts";
 import {
@@ -229,7 +229,7 @@ function Road({ s, r, update }: Props & { r: Invasion }) {
     <section className="watch-line">
       <div className="field-heading">
         <strong>
-          {factions[r.owner]} → {city}
+          {realmName(s, r.owner)} → {city}
         </strong>
         <b>
           {landNames[terrain(id)]} · 余 {r.arrival - s.day} 日

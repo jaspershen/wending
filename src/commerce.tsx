@@ -1,6 +1,7 @@
+import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import { Sprout, Hammer, Store, Route } from "lucide-react";
-import { date, fmt, factions, type Game } from "./game.ts";
+import { date, fmt, type Game } from "./game.ts";
 import { geo } from "./geography.ts";
 import { daysToTax } from "./finance.ts";
 import {
@@ -238,8 +239,8 @@ export function Commerce({ s, local, report, back, update }: Props) {
                     >
                       {options.map((r) => (
                         <option value={r.to} key={r.to}>
-                          {r.owner === s.side ? "境内" : factions[r.owner]} ·{" "}
-                          {r.to}　+{r.duty} 贯/月
+                          {r.owner === s.side ? "境内" : realmName(s, r.owner)}{" "}
+                          · {r.to}　+{r.duty} 贯/月
                         </option>
                       ))}
                     </select>

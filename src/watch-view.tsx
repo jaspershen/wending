@@ -1,10 +1,10 @@
+import { realmName } from "./foreign.ts";
 import { BattleGround } from "./arms-view.tsx";
 import { useState } from "react";
 import { ChevronRight, Flag, MapPin } from "lucide-react";
 import {
   date,
   defendersLeft,
-  factions,
   fmt,
   stage,
   stances,
@@ -148,7 +148,7 @@ function Line({
       <div className="watch-title">
         <button onClick={() => locate(b.target)}>
           <MapPin size={16} />
-          {c.name} · {factions[c.owner]}
+          {c.name} · {realmName(s, c.owner)}
         </button>
         <strong>{stage(s, b)}</strong>
       </div>

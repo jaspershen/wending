@@ -1,3 +1,4 @@
+import { modifiers } from "./foreign-state.ts";
 import { type MarchState, validMarch, validSortie } from "./maneuvers.ts";
 import { type Siege, validSiege } from "./blockade.ts";
 import { relation } from "./world.ts";
@@ -101,6 +102,7 @@ export function mobilize(s: Game, arrival: number, limit: number) {
       (s.authority.crisis && !i && owner === 1 ? 12 : 0) +
       (joint && i === 1 && !partners.has(owner) ? 4 : 0) +
       (s.wars[owner] ? 2 : 0) +
+      modifiers(s, owner).aggression +
       (joint &&
       i === 1 &&
       [...partners].some((id) => relation(s, id, owner)?.kind === "结盟")

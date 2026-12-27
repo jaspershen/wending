@@ -78,6 +78,7 @@ export function successor(s: Game, id: number) {
   return heirs.find((h) => h.id === id);
 }
 export function unsettled(s: Game, id: number) {
+  if (s.foreign?.courts.find((c) => c.id === id)?.generation) return 0;
   const v = s.annals?.thrones.find((x) => x.id === id);
   return v && s.day < v.day + (successor(s, id)?.regent ? 360 : 90)
     ? successor(s, id)?.regent

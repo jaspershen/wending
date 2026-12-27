@@ -1,3 +1,4 @@
+import { modifiers } from "./foreign-state.ts";
 import { unsettled } from "./annals.ts";
 import { tiesToCourt } from "./careers.ts";
 import { honors } from "./loyalty.ts";
@@ -42,7 +43,8 @@ export function rejoin(s: Game, id: number) {
 const courtGlory = [55, 63, 78, 71, 56, 65, 48, 60, 50, 52, 59];
 export function prestige(s: Game, enemy: number) {
   if (enemy === s.side) return s.glory;
-  let score = (courtGlory[enemy] ?? 50) - unsettled(s, enemy);
+  let score =
+    (courtGlory[enemy] ?? 50) - unsettled(s, enemy) + modifiers(s, enemy).glory;
   for (const w of s.conflicts)
     if (w.enemy === enemy) {
       score += 3 * (w.defeats - w.wins) + 2 * (w.lost.length - w.gained.length);

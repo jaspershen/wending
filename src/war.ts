@@ -1,3 +1,4 @@
+import { modifiers } from "./foreign-state.ts";
 import { enemyField } from "./invasions.ts";
 import {
   treatyCost,
@@ -242,6 +243,7 @@ export function leverage(s: Game, w: Conflict) {
     Math.min(
       ceiling + 7000,
       balance +
+        modifiers(s, w.enemy).peace +
         Math.min(w.wins || w.defeats ? 1800 : 900, (s.day - w.started) * 30) -
         900,
     ),

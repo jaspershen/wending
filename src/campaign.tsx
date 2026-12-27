@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { withheld } from "./authority.ts";
 import { Maneuvers } from "./maneuver-view.tsx";
 import { Compatibility } from "./careers-view.tsx";
@@ -1616,8 +1617,8 @@ function Muster({
             <span>
               各部在{name}会齐{strategic ? "后自主作战" : "待命"}，
               {s.wars[rally]
-                ? "已与" + factions[rally] + "交战"
-                : "组军即向" + factions[rally] + "宣战"}
+                ? "已与" + realmName(s, rally) + "交战"
+                : "组军即向" + realmName(s, rally) + "宣战"}
               。
               {strategic
                 ? "预计全国每日耗粮 " +
@@ -2006,7 +2007,7 @@ export function Deployment({
     <section className="mobilize">
       <div className="row">
         <b style={{ color: inks[c.owner] }}>
-          {factions[c.owner]} · {staging ? "前线" : c.name}
+          {realmName(s, c.owner)} · {staging ? "前线" : c.name}
         </b>
         <span>
           {staging
@@ -2024,7 +2025,7 @@ export function Deployment({
       {!staging && city === courtSeat(s, c.owner) && (
         <div className="front-card court-news">
           <strong>
-            {seatTitle(s, city)} · {factions[c.owner]}国主驻此
+            {seatTitle(s, city)} · {realmName(s, c.owner)}国主驻此
           </strong>
           <small>
             {exits(s, city).length
@@ -2319,7 +2320,7 @@ function Districts({
               </button>
               <small>
                 {rivals.length
-                  ? "接壤 " + rivals.map((j) => factions[j]).join("、")
+                  ? "接壤 " + rivals.map((j) => realmName(s, j)).join("、")
                   : "腹地"}
               </small>
             </div>
@@ -2436,7 +2437,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
         >
           {enemies.map((id) => (
             <option key={id} value={id}>
-              {factions[id]} · {objectives(s, id).length} 处可攻
+              {realmName(s, id)} · {objectives(s, id).length} 处可攻
             </option>
           ))}
         </select>
@@ -2497,7 +2498,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
                   ? "将撤出" + s.cities[a.target].name + "战场，未到援军折返。"
                   : "将") +
                 "保留建制，改派进攻" +
-                factions[war] +
+                realmName(s, war) +
                 "的" +
                 s.cities[target].name +
                 "，拨粮 " +
@@ -2655,8 +2656,8 @@ export function FieldCard({
         <strong>{k.name}</strong>
         <span>
           {s.wars[k.enemy]
-            ? factions[k.enemy] + "战线"
-            : "原属" + factions[k.enemy] + "战线"}{" "}
+            ? realmName(s, k.enemy) + "战线"
+            : "原属" + realmName(s, k.enemy) + "战线"}{" "}
           · {k.battles} 战 {k.victories} 胜
         </span>
       </div>
@@ -2766,7 +2767,7 @@ function FrontCard({
       <div className="front-title">
         <button onClick={() => locate(b.target)}>
           <MapPin size={16} />
-          {c.name} · {factions[c.owner]}
+          {c.name} · {realmName(s, c.owner)}
         </button>
         <b>{stage(s, b)}</b>
       </div>
@@ -3126,7 +3127,7 @@ export function Command({
                 )
               }
             >
-              在{factions[filter]}前线组建军团
+              在{realmName(s, filter)}前线组建军团
             </button>
           )}
           {targets.map((i) => (
@@ -3145,7 +3146,7 @@ export function Command({
               }
               onClick={() => deploy(i)}
             >
-              {s.cities[i].name} · {factions[s.cities[i].owner]}
+              {s.cities[i].name} · {realmName(s, s.cities[i].owner)}
               <small>
                 守军 {fmt(s.cities[i].guards)}　城防 {s.cities[i].wall}　
                 {reason(s, i) || "可出征 →"}
@@ -3264,8 +3265,9 @@ function NewTask({
             >
               {ids.map((i) => (
                 <option key={i} value={i}>
-                  {factions[i]} · {s.cities.filter((c) => c.owner === i).length}{" "}
-                  州{s.wars[i] ? " · 交战中" : " · 将宣战"}
+                  {realmName(s, i)} ·{" "}
+                  {s.cities.filter((c) => c.owner === i).length} 州
+                  {s.wars[i] ? " · 交战中" : " · 将宣战"}
                 </option>
               ))}
             </select>
@@ -3302,7 +3304,7 @@ function MissionOrders({ s, update, a }: Props & { a: Front | Legion }) {
       {m && (
         <>
           <div className="row">
-            <strong>{missionTitle(k.enemy, m)}</strong>
+            <strong>{missionTitle(s, k.enemy, m)}</strong>
             <b>{m.status}</b>
           </div>
           <small>
@@ -3377,7 +3379,7 @@ function MissionOrders({ s, update, a }: Props & { a: Front | Legion }) {
               >
                 {enemies.map((i) => (
                   <option key={i} value={i}>
-                    {factions[i]}
+                    {realmName(s, i)}
                   </option>
                 ))}
               </select>
@@ -3395,7 +3397,7 @@ function MissionOrders({ s, update, a }: Props & { a: Front | Legion }) {
             }}
           >
             命{s.officers[a.leader].name}
-            {missionTitle(enemy, spec)}
+            {missionTitle(s, enemy, spec)}
           </button>
         </details>
       )}

@@ -1,3 +1,4 @@
+import { realmName } from "./foreign.ts";
 import { rulerBio } from "./dynasty.ts";
 import { ForeignTies } from "./world-view.tsx";
 import { EnemyOrders } from "./incursion.tsx";
@@ -22,7 +23,6 @@ import {
 import { seats } from "./prefectures.ts";
 import { geo } from "./geography.ts";
 import {
-  factions,
   roads,
   fmt,
   rolls,
@@ -119,7 +119,7 @@ export function TerritoryMap({
               key={i}
               className="district"
               data-city={s.cities[i].name}
-              data-owner={factions[owner]}
+              data-owner={realmName(s, owner)}
               d={d}
               stroke={fill}
               fill={fill}
@@ -326,7 +326,7 @@ export function CitySearch({
     return [
       c.name,
       seats[i][4],
-      factions[c.owner],
+      realmName(s, c.owner),
       c.owner === 10 ? "湖南武平军" : c.owner === 2 ? "契丹" : "",
     ].some((t) => t.includes(query));
   });
@@ -369,7 +369,7 @@ export function CitySearch({
               )}
             </span>
             <span style={{ color: inks[c.owner] }}>
-              {ids ? c.wall : factions[c.owner]}
+              {ids ? c.wall : realmName(s, c.owner)}
             </span>
             <span>{fmt(sum(cityTroops(s, base)))}</span>
             <span>{fmt(c.pop)}</span>
@@ -470,7 +470,11 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
   const { ruler, names } = courtPeople(s, id);
   const [expanded, expand] = useState(false);
   const [current, show] = useState("");
-  const [title, bio] = people[ruler] ?? ["本朝君主", rulerBio(s)];
+  const [title, bio] =
+    people[ruler] ??
+    (id === s.side
+      ? ["本朝君主", rulerBio(s)]
+      : ["推演新君", "本局推演中登基。可在列国朝廷查看派系、继位与政变经过。"]);
   const founder =
     id >= rebelBase ? s.officers.find((o) => o.id === ruler) : undefined;
   const reigning = founder
@@ -531,7 +535,7 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
           realm = service(s, index);
         const duty =
           (defectorRealm(s, index) === id && realm === id ? "降将 · " : "") +
-          (realm >= 0 && realm !== id ? factions[realm] + " · " : "") +
+          (realm >= 0 && realm !== id ? realmName(s, realm) + " · " : "") +
           (post || "在野");
         return (
           <div className="person-line" key={n}>
@@ -551,7 +555,7 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
                 </p>
                 {o && (
                   <small>
-                    本局 · {realm >= 0 ? factions[realm] + " · " : ""}
+                    本局 · {realm >= 0 ? realmName(s, realm) + " · " : ""}
                     {post || "在野"}
                     　统率 {o.skill}
                     {o.hired || realm >= 0 ? " · 忠诚 " + o.loyal : ""} · 战功{" "}
@@ -690,7 +694,7 @@ export function RealmProfile({
                 }}
                 onClick={() => inspect(n)}
               >
-                {factions[n]}
+                {realmName(s, n)}
               </button>
             ))
           : "暂无"}
