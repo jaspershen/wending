@@ -1,3 +1,4 @@
+import { Overview } from "./overview-view.tsx";
 import { Arsenal } from "./arsenal-view.tsx";
 import { VassalDesk, VassalLink } from "./vassal-view.tsx";
 import { SchismDesk, SchismLink } from "./schisms-view.tsx";
@@ -75,6 +76,7 @@ import { Administration, CityTroops } from "./administration.tsx";
 import {
   ReliefOrders,
   FieldCard,
+  FrontCard,
   Command,
   Deployment,
   Position,
@@ -585,7 +587,16 @@ function App({
       !g.legions.some((l) => l.review)
     )
       open("天下纪事");
-    else if (close || g.event || g.ending || g.battle) open("");
+    else if (
+      (close && scene !== "皇帝御览台") ||
+      g.event ||
+      g.ending ||
+      g.battle ||
+      (close &&
+        scene === "皇帝御览台" &&
+        (g.conflicts.some((w) => w.notice) || g.legions.some((a) => a.review)))
+    )
+      open("");
   }
   const width = Math.max(350, size[0]) * zoom,
     height = Math.max(440, size[1]) * zoom;
@@ -681,7 +692,66 @@ function App({
   const [courtTab, chooseCourt] = useState(0),
     [guideHint, hint] = useState(guideVisible),
     [lesson, setLesson] = useState(0);
-  const [hallTab, chooseHall] = useState(0);
+  const [hallTab, chooseHall] = useState(0),
+    [paperId, setPaperId] = useState(0),
+    [pickedCorps, chooseCorps] = useState(0),
+    [fromDesk, rememberDesk] = useState(false);
+  const [overviewTab, changeOverviewTab] = useState(0);
+  const stationed = s.legions.find((a) => a.banner.id === pickedCorps);
+  const engaged = s.fronts.find((f) => f.banner?.id === pickedCorps);
+  function dispatchUnit(id: number) {
+    chooseCorps(id);
+    open("军团调度");
+  }
+  function visit(route: string, id = -1) {
+    rememberDesk(true);
+    switch (route) {
+      case "市集购粮":
+        return finance(2);
+      case "补任中枢":
+        return hall(0);
+      case "早朝":
+        return hall(1);
+      case "奏折":
+        return hall(0, id);
+      case "组军":
+        return military(1);
+      case "军区":
+        return military(4);
+      case "军务":
+        return military(0);
+      case "军报":
+        return military(2);
+      case "军队招募":
+        return enlist();
+      case "来袭":
+        return military(0, id);
+      case "调度": {
+        const key = s.fronts.find((f) => f.target === id)?.banner?.id;
+        return key ? dispatchUnit(key) : military(0, id);
+      }
+      case "密报":
+        return spies(-1, true);
+      case "州政":
+        return court(3);
+      case "宗室":
+        return household(true);
+      case "文官与朝廷":
+        return court();
+      case "使节":
+        if (s.embassy.unread)
+          update((g) => {
+            g.embassy.unread = 0;
+          });
+        return open("使节来报");
+      default:
+        open(route);
+    }
+  }
+  useEffect(() => {
+    if (!scene || busy || scene === "皇帝御览台") rememberDesk(false);
+    if (!scene || busy) changeOverviewTab(0);
+  }, [scene, busy]);
   const pendingPapers = due(s);
   const urgentCount = pendingPapers.filter((p) => p.urgent).length;
   const [spy, selectSpy] = useState({ enemy: -1, reports: false });
@@ -702,7 +772,8 @@ function App({
       });
     open("皇室与继承");
   }
-  function hall(i: number) {
+  function hall(i: number, id = 0) {
+    setPaperId(id);
     chooseHall(i);
     open("奏折与早朝");
   }
@@ -976,7 +1047,7 @@ function App({
   return (
     <main>
       <header>
-        <button className="identity" onClick={() => open("朝堂")}>
+        <button className="identity" onClick={() => open("皇帝御览台")}>
           {s.house.gen === 1 ? image("zhao") : <Crown className="house-seal" />}
           <span>
             <strong>{s.officers[0].name}</strong>
@@ -1504,10 +1575,18 @@ function App({
             </button>
           ))}
         </nav>
-        <button className="date" onClick={() => open("局势")}>
+        <button
+          className="date ov-entry"
+          aria-label="皇帝御览台"
+          onClick={() => open("皇帝御览台")}
+        >
           <small>
-            陈桥风云 ·{" "}
-            {s.side ? realmName(s, s.side) : s.day >= 180 ? "后周" : "显德六年"}
+            <Crown size={14} />
+            御览台
+            {s.invasions.length + urgentCount > 0 && (
+              <i>{s.invasions.length + urgentCount}</i>
+            )}{" "}
+            <ChevronRight size={13} />
           </small>
           <strong>{date(s.day)}</strong>
         </button>
@@ -1540,14 +1619,24 @@ function App({
             className={
               b
                 ? "war"
-                : scene.includes("势力") || scene === "查找州府"
-                  ? "realm-modal"
-                  : ""
+                : scene === "皇帝御览台"
+                  ? "ov-modal"
+                  : scene.includes("势力") || scene === "查找州府"
+                    ? "realm-modal"
+                    : ""
             }
           >
             {!b && (
               <div className="heading">
                 <div className="diamond" /> <h2>{title}</h2>
+                {fromDesk && !busy && scene !== "皇帝御览台" && (
+                  <button
+                    className="ov-return"
+                    onClick={() => open("皇帝御览台")}
+                  >
+                    御览台
+                  </button>
+                )}
                 {!busy && (
                   <button aria-label="关闭" onClick={() => open("")}>
                     <X />
@@ -1559,6 +1648,42 @@ function App({
               className="content"
               key={scene === "势力详情" ? country : scene}
             >
+              {scene === "皇帝御览台" && (
+                <Overview
+                  s={s}
+                  update={update}
+                  visit={visit}
+                  tab={overviewTab}
+                  setTab={changeOverviewTab}
+                />
+              )}
+              {scene === "军团调度" && (
+                <section className="command">
+                  {stationed ? (
+                    <FieldCard
+                      s={s}
+                      a={stationed}
+                      key={pickedCorps}
+                      update={update}
+                      locate={locate}
+                    />
+                  ) : engaged ? (
+                    <FrontCard
+                      s={s}
+                      b={engaged}
+                      key={pickedCorps}
+                      update={update}
+                      locate={locate}
+                      supply={() => military(6, engaged.target)}
+                    />
+                  ) : (
+                    <p>部队已调动，请查看最新部署。</p>
+                  )}
+                  <button className="wide" onClick={() => military(0)}>
+                    查看各路军团
+                  </button>
+                </section>
+              )}
               {scene === "兵势" && (
                 <SituationList
                   s={s}
@@ -1581,6 +1706,7 @@ function App({
                   jump={jumpToForce}
                   locate={locate}
                   command={() => military(0, theaterTown)}
+                  dispatchUnit={dispatchUnit}
                   zone={() => zone(theaterTown)}
                   inspect={() => inspect(s.cities[theaterTown].owner)}
                 />
@@ -1698,6 +1824,7 @@ function App({
                     s={s}
                     update={update}
                     initial={hallTab}
+                    selectedId={paperId}
                     court={() => court(1)}
                   />
                 </>
@@ -1835,6 +1962,10 @@ function App({
                   >
                     新手引导
                   </button>
+                  <h3>皇帝御览台</h3>
+                  <p>
+                    点头像或底部日期查看急务、军情和国势，点齿轮调整四个常用入口与连续推进的停表条件。常奏可勾选合批，先核对合计钱粮和政令。国势按月末记录，保留最近十二期。点地图军标后可按番号调度军团。
+                  </p>
                   <h3>奏折与早朝</h3>
                   <p>
                     点「朝堂」或「奏报」查看待批奏折。中枢空缺时可以一次补齐。每旬择要呈折，粮危和敌袭可加急。照准消耗一道政令，留中十日再呈，驳回不耗政令。批复前核对钱粮与成效。
@@ -2122,6 +2253,14 @@ function App({
                   </button>
                 </>
               )}
+              {scene === "推进时间" && (
+                <button
+                  className="wide teal"
+                  onClick={() => open("皇帝御览台")}
+                >
+                  御览台 · 连续推进与停表设置
+                </button>
+              )}
               {scene === "推进时间" &&
                 [1, 10, 30].map((n, i) => (
                   <button
@@ -2160,6 +2299,13 @@ function App({
               )}
               {scene === "奏报" && (
                 <>
+                  <button
+                    className="wide teal"
+                    onClick={() => open("皇帝御览台")}
+                  >
+                    <Crown size={17} />
+                    皇帝御览台
+                  </button>
                   <HistoryLink s={s} open={open} />
                   <AuthorityLink s={s} open={open} />
                   <PoliticsLink s={s} open={() => open("朝廷派系")} />
@@ -2640,10 +2786,12 @@ function App({
                 </>
               )}
               {(scene === "外交" ||
+                scene === "使节来报" ||
                 scene === "营救将领" ||
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
                 <Diplomacy
+                  envoys={scene === "使节来报"}
                   vassals={() => {
                     setCountry(0);
                     open("附庸与纳土");
@@ -2669,7 +2817,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.59　{cache}</p>
+                  <p>陈桥风云　V0.60　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>

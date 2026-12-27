@@ -295,12 +295,13 @@ export function Audience({
   s,
   update,
   initial,
+  selectedId = 0,
   court,
-}: { initial: number; court: () => void } & Props) {
+}: { initial: number; selectedId?: number; court: () => void } & Props) {
   const d = s.counsel,
     party = ministers(s);
   const [tab, show] = useState(initial),
-    [selected, pick] = useState(0),
+    [selected, pick] = useState(selectedId),
     [source, setSource] = useState(0),
     [draft, write] = useState("");
   const waiting = due(s).sort(

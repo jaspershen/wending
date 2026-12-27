@@ -2804,7 +2804,7 @@ export function FieldCard({
   );
 }
 
-function FrontCard({
+export function FrontCard({
   supply,
   s,
   b,
@@ -2981,9 +2981,11 @@ export function Command({
     [peace, form] = useState(false);
   useEffect(() => {
     if (featured >= 0 && initial === 0)
-      document
-        .getElementById("watch-target-" + featured)
-        ?.scrollIntoView({ block: "start" });
+      (
+        document.getElementById("road-" + featured) ??
+        document.getElementById("raid-" + featured) ??
+        document.getElementById("watch-target-" + featured)
+      )?.scrollIntoView({ block: "start" });
   }, [featured, initial]);
   if (peace)
     return (

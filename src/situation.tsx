@@ -426,6 +426,7 @@ export function SituationDetail({
   picked,
   locate,
   command,
+  dispatchUnit,
   zone,
   inspect,
 }: {
@@ -433,6 +434,7 @@ export function SituationDetail({
   target: number;
   locate: (i: number) => void;
   command: () => void;
+  dispatchUnit: (id: number) => void;
   zone: () => void;
   inspect: () => void;
 } & Props) {
@@ -538,6 +540,15 @@ export function SituationDetail({
                           .join("、")}
                       </small>
                     )}
+                  {d.corpsId !== undefined && d.owner === s.side && (
+                    <button
+                      className="ov-command"
+                      onClick={() => dispatchUnit(d.corpsId!)}
+                    >
+                      调度{d.name}
+                      <ChevronRight size={16} />
+                    </button>
+                  )}
                   {d.counts && (
                     <small>
                       {corps

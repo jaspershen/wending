@@ -1,3 +1,4 @@
+import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
 import { newSchisms } from "./schism-state.ts";
@@ -87,10 +88,11 @@ test("V44 升级保留国债、粮仓与预算，既有州府不追罚", () => {
   Object.assign(old.fiscal.current.amounts, { 官营: 0, 售粮: 0 });
   assert.deepEqual(s, {
     ...withGovernors(old),
-    version: 57,
+    version: 58,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
+    survey: newSurvey(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

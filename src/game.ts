@@ -1,3 +1,4 @@
+import { newSurvey, closeMonth, validSurvey } from "./overview.ts";
 import {
   type Roll,
   enlistRoll,
@@ -482,7 +483,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 57;
+export const SAVE_VERSION = 58;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -495,6 +496,7 @@ export function fresh() {
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
+    survey: newSurvey(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -2842,6 +2844,7 @@ export function advance(
       prior = s.reports[0],
       civilPrior = s.civil.reports[0];
     if (!s.fiscal.current) beginYear(s);
+    closeMonth(s);
     s.day++;
     arsenalDay(s);
     replenishGear(s);
@@ -5941,6 +5944,7 @@ export function valid(obj: unknown): obj is Game {
     schisms,
     league,
     arsenal,
+    survey,
     ...fixed
   } = base;
   if (
@@ -6059,6 +6063,7 @@ export function valid(obj: unknown): obj is Game {
     !validWorld(s) ||
     !validLeague(s) ||
     !validArsenal(s) ||
+    !validSurvey(s) ||
     !validEmbassy(s) ||
     !validDesk(s) ||
     !validRecords(s) ||

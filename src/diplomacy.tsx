@@ -950,6 +950,7 @@ export function Diplomacy({
   update,
   notice = -1,
   captives = false,
+  envoys = false,
 }: Props & {
   recover: (id: string) => void;
   schisms: () => void;
@@ -958,11 +959,12 @@ export function Diplomacy({
   spies: () => void;
   notice?: number;
   captives?: boolean;
+  envoys?: boolean;
   locate: (id: number) => void;
   inspect: (id: number) => void;
 }) {
   const [client, targetClient] = useState(-1);
-  const [tab, select] = useState(captives ? 2 : 0),
+  const [tab, select] = useState(captives ? 2 : envoys ? 4 : 0),
     [index, show] = useState(-1);
   const w = s.conflicts[notice >= 0 ? notice : index];
   const history = s.conflicts

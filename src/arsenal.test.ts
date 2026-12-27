@@ -68,8 +68,10 @@ test("V0.54 反宋盟约、军情和财政逐项保留，旧档不追补军器�
       "utf8",
     ),
   );
-  const { arsenal, version, ...rest } = reload(decode(JSON.stringify(old)));
-  assert.equal(version, 57);
+  const { survey, arsenal, version, ...rest } = reload(
+    decode(JSON.stringify(old)),
+  );
+  assert.equal(version, 58);
   assert.deepEqual(arsenal, newArsenal());
   assert.deepEqual({ ...rest, version: 55 }, old);
 });

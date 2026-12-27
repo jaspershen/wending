@@ -21,6 +21,7 @@ import { rivalFor } from "./command.ts";
 
 export type March = { origin: number; departed: number; arrival: number };
 export type Deployment = {
+  corpsId?: number;
   estimate?: string;
   meet?: { origin: number; fraction: number };
   owner: number;
@@ -81,7 +82,7 @@ export function deployments(s: Game) {
   }
   type Order = Pick<
     Deployment,
-    "kind" | "target" | "name" | "commander" | "status" | "ready"
+    "kind" | "target" | "name" | "commander" | "status" | "ready" | "corpsId"
   >;
   function add(order: Order, counts: number[], route?: March) {
     result.push({ ...order, owner: s.side, counts, count: sum(counts), route });
@@ -133,6 +134,7 @@ export function deployments(s: Game) {
     const order = {
       kind: "军团" as const,
       target: f.target,
+      ...(s.fronts.includes(f) && f.banner ? { corpsId: f.banner.id } : {}),
       name: f.banner?.name ?? (f.defense ? "援军" : "出征军"),
       commander: names(leaders(f)),
       status: f.sortie
@@ -193,6 +195,7 @@ export function deployments(s: Game) {
         {
           kind: "军团",
           name: a.banner.name,
+          corpsId: a.banner.id,
           commander: names(leaders(a)),
           target: s.cities.findIndex((c) => c.id === w.target),
           status: w.joined ? "会战" : "合围",
@@ -209,6 +212,7 @@ export function deployments(s: Game) {
       {
         kind: "军团",
         name: a.banner.name,
+        corpsId: a.banner.id,
         commander: names(leaders(a)),
         target: a.city,
         status: a.retreat ? "撤军" : "集结",

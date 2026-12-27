@@ -226,7 +226,7 @@ function Road({ s, r, update }: Props & { r: Invasion }) {
     id = r.target,
     city = s.cities[id].name;
   return (
-    <section className="watch-line">
+    <section className="watch-line" id={"road-" + id}>
       <div className="field-heading">
         <strong>
           {realmName(s, r.owner)} → {city}

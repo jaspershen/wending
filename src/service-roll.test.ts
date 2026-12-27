@@ -254,10 +254,8 @@ test("V0.58 在途与已预领战斗保持原状态，旧胜场估算有上限�
       "utf8",
     ),
   );
-  assert.deepEqual(
-    { ...reload(decode(JSON.stringify(raw))), version: 56 },
-    raw,
-  );
+  const { survey, ...prior } = reload(decode(JSON.stringify(raw)));
+  assert.deepEqual({ ...prior, version: 56 }, raw);
 });
 test("异常军令和损坏的军团档案不能进入存档", () => {
   const s = make(),

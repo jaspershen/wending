@@ -64,6 +64,7 @@ export function EnemyOrders({
           <div
             className={"enemy-corps" + (selected ? " selected" : "")}
             key={r.target}
+            id={"raid-" + r.target}
           >
             <div>
               <b>

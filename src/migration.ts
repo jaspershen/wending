@@ -1,3 +1,4 @@
+import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
 import { newTies } from "./vassal-state.ts";
@@ -304,6 +305,7 @@ const migrations: Record<
   8: fromV8,
   9: fromV9,
   // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
+  57: (old) => ({ ...old, version: 58, survey: newSurvey() }),
   56: (old) => ({ ...old, version: 57 }),
   55: (old) => ({ ...old, version: 56, arsenal: newArsenal() }),
   // Existing relations carry over. Foreign protectorates arise only on future turns.
