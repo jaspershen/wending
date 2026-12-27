@@ -1,3 +1,5 @@
+import { schismDay, reconcileSplits } from "./schisms.ts";
+import { breakawayNames, newSchisms, validSchisms } from "./schism-state.ts";
 import { newForeign, validForeign } from "./foreign-state.ts";
 import { foreignDay, monarch, realmName } from "./foreign.ts";
 import { newAnnals, record as inscribe, validAnnals } from "./annals.ts";
@@ -223,6 +225,7 @@ import {
 } from "./captivity.ts";
 import {
   roster,
+  domestic,
   rebelLeaders,
   rebelBase,
   rebelRealm,
@@ -271,6 +274,7 @@ export const factions = [
   "南汉",
   "武平",
   ...rebelLeaders.map((n) => n + "军"),
+  ...breakawayNames,
 ];
 export function rebelColor(i: number, light: boolean) {
   const rgb = [0, 2, 4].map((j) =>
@@ -290,7 +294,7 @@ export const colors = [
   "#09546b",
   "#98501f",
   "#317282",
-  ...rebelLeaders.map((_, i) => rebelColor(i, false)),
+  ...[...rebelLeaders, ...breakawayNames].map((_, i) => rebelColor(i, false)),
 ];
 // Preserve the initial balance and coordinates of the original fifteen cities.
 const original = [
@@ -442,7 +446,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 51;
+export const SAVE_VERSION = 52;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -452,6 +456,7 @@ export function fresh() {
     authority: newAuthority(),
     annals: newAnnals(),
     foreign: newForeign(),
+    schisms: newSchisms(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -2100,6 +2105,7 @@ export function check(s: Game) {
   const owners = new Set(s.cities.map((c) => c.owner));
   pruneWorld(s, owners);
   prunePacts(s);
+  reconcileSplits(s);
   s.wars.forEach((war, i) => {
     if (!war) return;
     if (i === s.side) {
@@ -2873,7 +2879,10 @@ export function advance(
     approachCaptives(s, random);
     if (s.day % 10 === 0) reviewLoyalty(s, random);
     authorityDay(s, random);
-    if (s.regional) foreignDay(s);
+    if (s.regional) {
+      foreignDay(s);
+      schismDay(s);
+    }
     if (s.regional && !s.ending && s.day % 30 === 0) {
       worldTurn(s);
       for (const e of s.world.news) {
@@ -4638,7 +4647,7 @@ export function declareWar(s: Game, i: number) {
   inscribe(
     s,
     "征战",
-    i >= rebelBase
+    domestic(i)
       ? realmName(s, i) + "起兵，朝廷议讨。"
       : "与" + realmName(s, i) + "开战。",
   );
@@ -4714,7 +4723,7 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   }
   report(
     s,
-    (w.enemy >= rebelBase && (result === "攻灭" || result === "受降")
+    (domestic(w.enemy) && (result === "攻灭" || result === "受降")
       ? realmName(s, w.enemy) + "叛乱已平，俘将可在「外交 → 俘虏」处置。"
       : realmName(s, w.enemy) + "战事结束 · " + result + "。") +
       "战后总结已存入外交战史。",
@@ -5802,6 +5811,7 @@ export function valid(obj: unknown): obj is Game {
     authority,
     annals,
     foreign,
+    schisms,
     ...fixed
   } = base;
   if (
@@ -5813,6 +5823,7 @@ export function valid(obj: unknown): obj is Game {
     !validReforms(s) ||
     !validAnnals(s) ||
     !validForeign(s) ||
+    !validSchisms(s) ||
     s.taxGain < 0 ||
     s.taxGain > s.taxTotal ||
     s.eliteUsed.some((n) => n < 0) ||
@@ -5860,7 +5871,7 @@ export function valid(obj: unknown): obj is Game {
     ) ||
     s.cities.some(
       (c) =>
-        c.owner >= rebelBase &&
+        domestic(c.owner) &&
         s.officers[c.owner - rebelBase + 1]?.honors.employer !== c.owner,
     ) ||
     s.officers.some(
@@ -5869,7 +5880,7 @@ export function valid(obj: unknown): obj is Game {
         (i !== 0 && o.name !== base.officers[i].name) ||
         !styles[o.style] ||
         !validHonors(s, i) ||
-        (o.honors.employer >= rebelBase && o.honors.employer !== rebelRealm(i)),
+        (domestic(o.honors.employer) && o.honors.employer !== rebelRealm(i)),
     ) ||
     (s.ambush !== -1 && !s.cities[s.ambush]) ||
     !Array.isArray(s.log) ||

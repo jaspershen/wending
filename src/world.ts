@@ -1,8 +1,9 @@
-import { realmName } from "./foreign.ts";
+import { warPower, related, shareOf } from "./schism-state.ts";
+import { realmName, monarch } from "./foreign.ts";
 import { modifiers } from "./foreign-state.ts";
 import { type Game, fmt } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
-import { rebelBase, rivalFor } from "./command.ts";
+import { domestic, rivalFor } from "./command.ts";
 import { rulerHeld } from "./captivity.ts";
 import { courtSeat } from "./war.ts";
 
@@ -34,7 +35,8 @@ export const includesRealm = (p: Pair, id: number) => p.a === id || p.b === id;
 export const other = (p: Pair, id: number) => (p.a === id ? p.b : p.a);
 export const relation = (s: Game, a: number, b: number) =>
   s.world.relations.find((p) => includesRealm(p, a) && other(p, a) === b);
-const npc = (s: Game, id: number) => id !== s.side && id >= 0 && id < rebelBase;
+const npc = (s: Game, id: number) =>
+  id !== s.side && id >= 0 && !domestic(id) && id < s.wars.length;
 function record(
   s: Game,
   kind: Action,
@@ -93,7 +95,7 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
     wars = [];
   for (const a of states)
     for (const b of states) {
-      if (a === b || relation(s, a, b)) continue;
+      if (a === b || related(s, a, b) || relation(s, a, b)) continue;
       const strength = power.get(a)!,
         enemy = power.get(b)!;
       const touch = neighbors.get(a)!.has(b);
@@ -149,7 +151,8 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
   const war = wars.sort(byScore)[0];
   if (
     war &&
-    s.world.relations.filter((p) => p.kind === "交战").length < 3 &&
+    s.world.relations.filter((p) => p.kind === "交战" && !related(s, p.a, p.b))
+      .length < 3 &&
     (!s.world.relations.some((p) => p.kind === "交战") || roll() < 0.58)
   ) {
     const { a, b } = war;
@@ -197,7 +200,7 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
     );
   }
 }
-function peace(s: Game, w: War, why: string) {
+export function peace(s: Game, w: War, why: string) {
   const { a, b } = w;
   s.world.relations[s.world.relations.indexOf(w)] = {
     a,
@@ -239,9 +242,11 @@ function battle(
     return;
   }
   const age = s.day - w.since;
+  const civil = related(s, w.a, w.b);
+  if (civil && age < 10) return;
   if (
-    age >= 180 ||
-    (age >= 90 && (w.lostA + w.lostB >= 12000 || roll() < 0.35))
+    age >= (civil ? 720 : 180) ||
+    (age >= (civil ? 360 : 90) && (w.lostA + w.lostB >= 12000 || roll() < 0.35))
   ) {
     peace(s, w, "战事持久，双方遣使。");
     return;
@@ -295,7 +300,7 @@ function battle(
   }
   const best = options.sort((l, r) => r.rating - l.rating)[0];
   if (!best) {
-    if (age >= 60) peace(s, w, "兵力不足，暂罢干戈。");
+    if (age >= (civil ? 180 : 60)) peace(s, w, "兵力不足，暂罢干戈。");
     return;
   }
   const { a, b, i, j, levies, force, seat } = best;
@@ -341,13 +346,17 @@ function battle(
     const name = rivalFor(s, id, town, staff);
     if (name) staff.push(name);
     const skill = s.officers.find((o) => o.id === name)?.skill ?? 65;
-    return { name: name || "偏将", power: 0.8 + skill / 350 };
+    return {
+      name: name || (civil && !rulerHeld(s, id) ? monarch(s, id) : "偏将"),
+      power: 0.8 + skill / 350,
+    };
   };
   const atk = leader(a, i),
     def = leader(b, j);
   const garrison = home + help + foreign;
-  const attack = force * atk.power * (0.82 + roll() * 0.36);
+  const attack = warPower(s, a) * force * atk.power * (0.82 + roll() * 0.36);
   const defense =
+    warPower(s, b) *
     garrison *
     def.power *
     (1 + target.wall / 210 + (seat ? 0.25 : 0)) *
@@ -379,6 +388,10 @@ function battle(
   } else {
     target.guards -= homeLoss;
     target.wall = Math.max(10, target.wall - 12);
+  }
+  if (civil) {
+    shareOf(s, a)!.loss += losses;
+    shareOf(s, b)!.loss += ownLoss;
   }
   w.lostA += a === w.a ? losses : ownLoss;
   w.lostB += a === w.a ? ownLoss : losses;
@@ -521,7 +534,12 @@ export function validWorld(s: Game) {
   return true;
 }
 
-export function joinWar(s: Game, a: number, b: number) {
+export function joinWar(
+  s: Game,
+  a: number,
+  b: number,
+  reason = "应我方使节之邀，共同出兵。",
+) {
   s.world.relations.push({
     kind: "交战",
     a,
@@ -532,7 +550,7 @@ export function joinWar(s: Game, a: number, b: number) {
     wonA: 0,
     wonB: 0,
   });
-  record(s, "宣战", a, b, "应我方使节之邀，共同出兵。");
+  record(s, "宣战", a, b, reason);
 }
 export function breakPact(s: Game, a: number, b: number) {
   const pact = relation(s, a, b);

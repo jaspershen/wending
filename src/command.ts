@@ -1,3 +1,4 @@
+import { branches } from "./schism-state.ts";
 import { forbidden } from "./annals.ts";
 import { activeIntel } from "./intel-state.ts";
 import { defectorRealm } from "./captivity.ts";
@@ -50,7 +51,13 @@ export const roster = [...names, ...additions, "李筠", "王彦超"];
 export const rebelBase = courts.length;
 export const rebelLeaders = roster.slice(1);
 export const rebelRealm = (i: number) => rebelBase + i - 1;
-export const sovereigns = [...courts, ...rebelLeaders];
+export const splitBase = rebelBase + rebelLeaders.length;
+export const domestic = (id: number) => id >= rebelBase && id < splitBase;
+export const sovereigns = [
+  ...courts,
+  ...rebelLeaders,
+  ...branches.flatMap((r) => r.slice(2)),
+];
 export const detained = (s: Game, id: number) =>
   s.conflicts.some((w) =>
     w.generals.some((g) => g.id === id && g.action === "待处置"),

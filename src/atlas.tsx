@@ -4,7 +4,7 @@ import { ForeignTies } from "./world-view.tsx";
 import { EnemyOrders } from "./incursion.tsx";
 import { enemyField } from "./invasions.ts";
 import { prestige, defectorRealm } from "./captivity.ts";
-import { service, rebelBase } from "./command.ts";
+import { service, domestic } from "./command.ts";
 import { people, courtPeople, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { bases, color, district, depot } from "./regions.ts";
@@ -475,8 +475,9 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
     (id === s.side
       ? ["本朝君主", rulerBio(s)]
       : ["推演新君", "本局推演中登基。可在列国朝廷查看派系、继位与政变经过。"]);
-  const founder =
-    id >= rebelBase ? s.officers.find((o) => o.id === ruler) : undefined;
+  const founder = domestic(id)
+    ? s.officers.find((o) => o.id === ruler)
+    : undefined;
   const reigning = founder
     ? "自立军主"
     : id === 7
@@ -663,7 +664,7 @@ export function RealmProfile({
           >
             <Castle size={17} /> {seatTitle(s, throne)} ·{" "}
             {s.cities[throne].name}{" "}
-            <small>{id >= rebelBase ? "军府所在" : "国主驻跸"}</small>
+            <small>{domestic(id) ? "军府所在" : "国主驻跸"}</small>
             <ChevronRight size={16} />
           </button>
         ) : (

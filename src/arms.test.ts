@@ -1,3 +1,4 @@
+import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
@@ -53,7 +54,8 @@ test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", (
     s = decode(old);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(old)),
-    version: 51,
+    version: 52,
+    schisms: newSchisms(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

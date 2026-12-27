@@ -213,6 +213,13 @@ function succeed(s: Game, reason: Reign["reason"]) {
     p = chosen(s) ?? h.children[0],
     r = s.officers[0];
   const effect = forecastHeir(s, p);
+  if (s.side === 7 && (reason === "宫变" || (!h.heir && reason === "寿终"))) {
+    const pretender = h.children.find((x) => x !== p && age(s, x.birth) >= 16);
+    if (pretender) {
+      s.schisms.succession = pretender.name;
+      s.schisms.successionDay = s.day;
+    }
+  }
   const last: Reign = {
     name: r.name,
     start: h.since,

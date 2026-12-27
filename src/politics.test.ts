@@ -1,3 +1,4 @@
+import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
@@ -64,7 +65,8 @@ test("V42 迁移只增加空白朝局，不追溯任期、不补造弹章", () =
     s = decode(json);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(json)),
-    version: 51,
+    version: 52,
+    schisms: newSchisms(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

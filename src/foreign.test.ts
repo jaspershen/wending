@@ -1,3 +1,4 @@
+import { slotCount } from "./schism-state.ts";
 import { beginYear } from "./accounts.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -40,9 +41,19 @@ test("V0.49 迁档只添列国朝廷，不追扣钱粮或补算政变", () => {
       "utf8",
     ),
   );
-  const { foreign, version, ...rest } = roundTrip(decode(JSON.stringify(old)));
-  assert.deepEqual({ ...rest, version: 50 }, old);
-  assert.equal(version, 51);
+  const { schisms, foreign, version, ...rest } = roundTrip(
+    decode(JSON.stringify(old)),
+  );
+  assert.deepEqual(
+    {
+      ...rest,
+      wars: rest.wars.slice(0, -slotCount),
+      truce: rest.truce.slice(0, -slotCount),
+      version: 50,
+    },
+    old,
+  );
+  assert.equal(version, 52);
   assert.equal(foreign.courts.length, 8);
   assert.equal(foreign.news.length, 0);
 });
@@ -80,7 +91,8 @@ test("非月初暗助北汉武将，读档后三十日准时兵变。新朝承�
     "truce",
   ] as const)
     assert.deepEqual(s[k], before[k]);
-  assert.match(s.annals.records[0].text, /北汉国主刘钧.*新晋/);
+  assert.match(s.annals.records[1].text, /北汉国主刘钧.*新晋/);
+  assert.match(s.annals.records[0].text, /诸镇拒奉/);
   assert.equal(court(roundTrip(s), 1)?.dynasty, 1);
   s.day = 2700;
   historyDay(s);

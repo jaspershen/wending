@@ -4,7 +4,7 @@ import { Swords, MapPin, Handshake, ScrollText } from "lucide-react";
 import { date, factions, fmt, type Game } from "./game.ts";
 import { inks } from "./realms.ts";
 import { includesRealm, other, type Dispatch } from "./world.ts";
-import { rebelBase } from "./command.ts";
+import { domestic } from "./command.ts";
 
 export function ForeignTies({ s, id }: { s: Game; id: number }) {
   const rows = s.world.relations.filter((p) => includesRealm(p, id));
@@ -58,7 +58,8 @@ export function WorldDesk({
   const countries = new Set(s.cities.map((c) => c.owner));
   const ids = factions.flatMap((_, i) =>
     i !== s.side &&
-    i < rebelBase &&
+    !domestic(i) &&
+    i < s.wars.length &&
     (countries.has(i) || news.some((e) => includesRealm(e, i)))
       ? [i]
       : [],

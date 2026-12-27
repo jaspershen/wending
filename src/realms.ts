@@ -1,3 +1,4 @@
+import { breakawayNames } from "./schism-state.ts";
 import { title } from "./foreign-state.ts";
 import { bond } from "./embassy.ts";
 import { rebelLeaders } from "./command.ts";
@@ -26,7 +27,7 @@ export const fills = [
   "#7bcdda",
   "#efa470",
   "#8ac6dd",
-  ...rebelLeaders.map((_, i) => rebelColor(i, true)),
+  ...[...rebelLeaders, ...breakawayNames].map((_, i) => rebelColor(i, true)),
 ];
 export const inks = [
   "#18554d",
@@ -40,7 +41,7 @@ export const inks = [
   "#14556f",
   "#8e3b15",
   "#145372",
-  ...rebelLeaders.map((_, i) => rebelColor(i, false)),
+  ...[...rebelLeaders, ...breakawayNames].map((_, i) => rebelColor(i, false)),
 ];
 export function realms(s: Game) {
   return factions

@@ -1,3 +1,4 @@
+import { slotCount } from "./schism-state.ts";
 import type { Game } from "./game.ts";
 
 // These are possible branches of the scenario. Their dates follow the campaign clock.
@@ -218,7 +219,8 @@ export function validAnnals(s: Game) {
         x &&
         (s.officers.some((o, i) => i > 0 && !o.hired && o.id === x.name) ||
           (scholarFrom(x.name) > 0 && !z.joined.includes(x.name))) &&
-        num(x.realm, 10, 1) &&
+        (num(x.realm, 10, 1) ||
+          num(x.realm, s.wars.length - 1, s.wars.length - slotCount)) &&
         ![7, 8].includes(x.realm),
     ) &&
     new Set(z.refuge.map((x) => x.name)).size === z.refuge.length

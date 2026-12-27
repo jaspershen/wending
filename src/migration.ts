@@ -1,3 +1,4 @@
+import { slotCount, newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
 import { newAuthority } from "./authority.ts";
@@ -299,11 +300,28 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  51: (old) => {
+    if (
+      !Array.isArray(old.wars) ||
+      !Array.isArray(old.truce) ||
+      old.wars.length !== old.truce.length
+    )
+      invalid();
+    const n = factions.length - old.wars.length;
+    if (n !== slotCount && n !== 0) invalid();
+    return {
+      ...old,
+      version: 52,
+      schisms: newSchisms(),
+      wars: [...old.wars, ...Array(n).fill(false)],
+      truce: [...old.truce, ...Array(n).fill(0)],
+    };
+  },
   50: (old) => ({ ...old, version: 51, foreign: newForeign() }),
   49: (old) => ({ ...old, version: 50, annals: newAnnals() }),
   48: (old) => {
     if (!Array.isArray(old.wars) || !Array.isArray(old.truce)) invalid();
-    const append = old.wars.length === factions.length - 2;
+    const append = old.wars.length === factions.length - slotCount - 2;
     return {
       ...old,
       version: 49,

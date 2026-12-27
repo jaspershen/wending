@@ -1,3 +1,4 @@
+import { SchismLink } from "./schisms-view.tsx";
 import { CourtsLink } from "./foreign-view.tsx";
 import { realmName } from "./foreign.ts";
 import { punish } from "./events.ts";
@@ -20,7 +21,7 @@ import {
   talkChance,
   treatyCost,
 } from "./captivity.ts";
-import { rebelBase, sovereigns } from "./command.ts";
+import { domestic, rebelBase, sovereigns } from "./command.ts";
 import { useState } from "react";
 import { Crown, ScrollText, Swords, Flag, Handshake } from "lucide-react";
 import {
@@ -78,11 +79,11 @@ const cashText = (n: number) =>
   n === 0 ? "互不赔款" : (n > 0 ? "获赔 " : "赔付 ") + fmt(Math.abs(n)) + " 贯";
 const caption = (w: Conflict) =>
   w.result === "攻灭"
-    ? w.enemy >= rebelBase
+    ? domestic(w.enemy)
       ? "叛乱已平"
       : "攻灭全境"
     : w.result === "受降"
-      ? w.enemy >= rebelBase
+      ? domestic(w.enemy)
         ? "叛军归降"
         : "举国投降"
       : w.result === "议和"
@@ -97,7 +98,7 @@ function Banner({ s, w }: { s: Game; w: Conflict }) {
     <div className="accord-banner">
       <div>
         <strong>
-          {w.enemy >= rebelBase
+          {domestic(w.enemy)
             ? "平叛 · " + sovereigns[w.enemy]
             : realmName(s, w.enemy) + "之战"}
         </strong>
@@ -594,7 +595,7 @@ function Summary({ s, w, update, back, recover }: Detail) {
           {w.result === "受降"
             ? "对方奉表归降，余下州府全部接管，守军列入俘册。"
             : w.result === "攻灭"
-              ? w.enemy >= rebelBase
+              ? domestic(w.enemy)
                 ? "叛军最后一州已收复，可在下方处置俘虏。"
                 : "敌国最后一州已攻克，其政权覆灭。"
               : w.result === "他国吞并"
@@ -935,6 +936,7 @@ function Parley({ s, w, update, back }: Detail) {
   );
 }
 export function Diplomacy({
+  schisms,
   courts,
   recover,
   spies,
@@ -946,6 +948,7 @@ export function Diplomacy({
   captives = false,
 }: Props & {
   recover: (id: string) => void;
+  schisms: () => void;
   courts: () => void;
   spies: () => void;
   notice?: number;
@@ -1026,6 +1029,7 @@ export function Diplomacy({
         ))}
       </div>
       {(tab === 0 || tab === 3) && <CourtsLink s={s} open={courts} />}
+      {(tab === 0 || tab === 3) && <SchismLink s={s} open={schisms} />}
       {tab === 4 ? (
         <Embassy s={s} update={update} />
       ) : tab === 3 ? (

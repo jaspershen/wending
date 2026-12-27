@@ -1,3 +1,4 @@
+import { scheduleSplit } from "./schisms.ts";
 import { type Game, factions, report, log, clamp } from "./game.ts";
 import { cash } from "./accounts.ts";
 import { heirs, record, successor } from "./annals.ts";
@@ -112,6 +113,7 @@ function succession(s: Game, c: Court, reason: string) {
         ? prior + "传位于" + ruler + "。"
         : "宗室迫使" + prior + "退位，改立" + ruler + "。";
   note(s, c, message, true);
+  if (change || child) scheduleSplit(s, c.id);
 }
 export function historicalAccession(s: Game, id: number, text: string) {
   const c = court(s, id)!;

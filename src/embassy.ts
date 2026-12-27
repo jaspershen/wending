@@ -17,7 +17,7 @@ import {
 } from "./game.ts";
 import { prestige, rulerHeld } from "./captivity.ts";
 import { courtSeat } from "./war.ts";
-import { rebelBase } from "./command.ts";
+import { domestic } from "./command.ts";
 import { joinWar, breakPact, relation } from "./world.ts";
 
 export const mandates = [
@@ -62,7 +62,8 @@ export const bond = (s: Game, i: number) =>
 const state = (s: Game, i: number) =>
   Number.isInteger(i) &&
   i >= 0 &&
-  i < rebelBase &&
+  !domestic(i) &&
+  i < s.wars.length &&
   i !== s.side &&
   s.cities.some((c) => c.owner === i);
 export function courts(s: Game) {
@@ -302,13 +303,14 @@ export function embassyTurn(s: Game) {
 export function validEmbassy(s: Game) {
   const z = s.embassy,
     nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
-  const foreign = (i: number) => nat(i) && i < rebelBase && i !== s.side;
+  const foreign = (i: number) =>
+    nat(i) && !domestic(i) && i < s.wars.length && i !== s.side;
   const unique = (list: { realm: number }[]) =>
     new Set(list.map((r) => r.realm)).size === list.length;
   return (
     !!z &&
     Array.isArray(z.pacts) &&
-    z.pacts.length < rebelBase &&
+    z.pacts.length < s.wars.length &&
     z.pacts.every(
       (p) =>
         p &&
@@ -361,7 +363,7 @@ export function validEmbassy(s: Game) {
         r.text.length <= 240,
     ) &&
     nat(z.received) &&
-    z.received <= 500 * rebelBase &&
+    z.received <= 500 * s.wars.length &&
     (z.paidOn === -1
       ? z.received === 0
       : nat(z.paidOn) &&

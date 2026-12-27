@@ -12,7 +12,7 @@ import { cash, room, ceilingError } from "./accounts.ts";
 import { assessment } from "./finance.ts";
 import { depot, district } from "./regions.ts";
 import { seats } from "./prefectures.ts";
-import { rebelBase } from "./command.ts";
+import { domestic } from "./command.ts";
 
 export const ways = ["攻取", "割让", "受降"] as const;
 export const plans = [
@@ -382,7 +382,7 @@ export function restoration(s: Game, t: Town) {
   const i = indexOfTown(t);
   return (
     s.cities[i].pop >= 1000 &&
-    t.former < rebelBase &&
+    !domestic(t.former) &&
     s.truce[t.former] <= s.day &&
     (s.wars[t.former] || !s.cities.some((c) => c.owner === t.former)) &&
     i !== capital(s) &&

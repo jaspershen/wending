@@ -1,3 +1,4 @@
+import { SchismDesk, SchismLink } from "./schisms-view.tsx";
 import { CourtsLink, ForeignDesk } from "./foreign-view.tsx";
 import { realmName } from "./foreign.ts";
 import { HistoryDesk, HistoryLink, Rolls } from "./annals-view.tsx";
@@ -51,7 +52,7 @@ import { people, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
 import { Diplomacy } from "./diplomacy.tsx";
 import { pending } from "./war.ts";
-import { unemployed, enemyLabel, rivalFor, rebelBase } from "./command.ts";
+import { unemployed, enemyLabel, rivalFor, domestic } from "./command.ts";
 import { ZonePanel, RecruitmentPanel } from "./military.tsx";
 import { district, depot, assigned, bases } from "./regions.ts";
 import {
@@ -954,9 +955,7 @@ function App({
     ] ?? "军";
   const targetFront = s.fronts.find((f) => f.target === city);
   const atRisk = !s.side && s.fear >= 75;
-  const rebels = s.cities.flatMap((c, id) =>
-    c.owner >= rebelBase ? [id] : [],
-  );
+  const rebels = s.cities.flatMap((c, id) => (domestic(c.owner) ? [id] : []));
   const insurgents = rebels.filter((id) => s.wars[s.cities[id].owner]);
   const uneasy = s.officers
     .flatMap((o, i) =>
@@ -1602,6 +1601,16 @@ function App({
                 />
               )}
               {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
+              {scene === "内战与干涉" && (
+                <SchismDesk
+                  s={s}
+                  initial={country}
+                  inspect={inspect}
+                  deploy={deploy}
+                  locate={locate}
+                  update={update}
+                />
+              )}
               {scene === "列国朝廷" && (
                 <ForeignDesk
                   s={s}
@@ -1645,6 +1654,11 @@ function App({
                   {country !== s.side && (
                     <SpyLink s={s} open={() => spies(country)} />
                   )}
+                  <SchismLink
+                    s={s}
+                    id={country}
+                    open={() => open("内战与干涉")}
+                  />
                   <CourtsLink
                     s={s}
                     id={country}
@@ -1931,6 +1945,11 @@ function App({
                   <h3>攻取京师</h3>
                   <p>
                     从「势力」点国名，查看京师或行都。破城时参战余部不少于开战时守军，或敌方已无相邻州可退，就能俘获国主。若国主突围，可追击行都。俘君后，敌境守军不超过破城余部的四倍即可迫降。议和会送还国主，灭国后可安置故主或准其归隐。
+                  </p>
+                  <h3>内战与干涉</h3>
+                  <p>
+                    建宋后从「外交 →
+                    内战与干涉」查看分裂与叛乱。每个原属国家可分裂一次。可以观望、联络宗室、送交钱粮与军备、扶立附庸、派军夺都或主持和谈。资助只可选一边。内战各方按月收税耗粮，钱粮不足削弱战力。叛军得到外援时可截断。开封陷落后只要尚有州城可继续抵抗。
                   </p>
                   <h3>列国朝廷</h3>
                   <p>
@@ -2587,6 +2606,10 @@ function App({
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
                 <Diplomacy
+                  schisms={() => {
+                    setCountry(0);
+                    open("内战与干涉");
+                  }}
                   courts={() => {
                     setCountry(0);
                     open("列国朝廷");
@@ -2604,7 +2627,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.50　{cache}</p>
+                  <p>陈桥风云　V0.51　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
