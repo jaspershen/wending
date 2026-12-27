@@ -1,3 +1,4 @@
+import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
@@ -74,7 +75,9 @@ test("旧档维持原账，旧战役照常直供，新战役启用随军仓", ()
   const raw = file("v35-chronicle");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 45,
+    version: 46,
+    revenue: newRevenue(),
+    rescues: [],
     recovery: newRecovery(),
     fiscal: newFiscal(),
     politics: newPolitics(),

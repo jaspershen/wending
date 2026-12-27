@@ -1,3 +1,5 @@
+import { RevenueLink } from "./revenue-view.tsx";
+import { yieldOf } from "./revenue.ts";
 import { FiscalLink } from "./fiscal-view.tsx";
 import { dueBy } from "./accounts.ts";
 import { stipend } from "./patents.ts";
@@ -48,7 +50,9 @@ export function Treasury({
   local,
   growth,
   budget,
+  revenue,
 }: {
+  revenue: () => void;
   budget: () => void;
   initial: number;
   local: number;
@@ -66,8 +70,9 @@ export function Treasury({
     days = daysToTax(s),
     pay = payroll(s);
   const bill = stipend(s);
-  const debt = dueBy(s, s.day + 30),
-    food = Math.ceil((daily * 30) / grainPrice);
+  const added = yieldOf(s),
+    debt = dueBy(s, s.day + 30),
+    food = Math.ceil(Math.max(0, daily * 30 - added.grain) / grainPrice);
   const cost = bill.total + pay * 30 + food + debt + s.arrears;
   const ids = own.filter((i) => {
     const c = s.cities[i];
@@ -120,6 +125,7 @@ export function Treasury({
           <strong>{fmt(tax)} 贯</strong>
         </div>
       </div>
+      <RevenueLink s={s} open={revenue} />
       <FiscalLink s={s} open={budget} />
       {tab !== 1 && <Retirement s={s} update={update} />}
       {tab === 0 && (
@@ -142,6 +148,12 @@ export function Treasury({
               预计商税<b>+{fmt(duties)} 贯</b>
             </div>
             <div>
+              官营与屯田
+              <b>
+                +{fmt(added.money)} 贯 · {fmt(added.grain)} 石
+              </b>
+            </div>
+            <div>
               预计朝贡<b>+{fmt(gifts)} 贯</b>
             </div>
             {s.embassy.received > 0 && (
@@ -159,12 +171,16 @@ export function Treasury({
               到期本息含逾期<b>−{fmt(debt)} 贯</b>
             </div>
             <div>
-              购足 30 日军粮<b>−{fmt(food)} 贯</b>
+              补足 30 日军粮<b>−{fmt(food)} 贯</b>
             </div>
             <div>
               预计月结余
-              <b className={tax + duties + gifts < cost ? "caution" : ""}>
-                {signed(tax + duties + gifts - cost)} 贯
+              <b
+                className={
+                  tax + duties + gifts + added.money < cost ? "caution" : ""
+                }
+              >
+                {signed(tax + duties + gifts + added.money - cost)} 贯
               </b>
             </div>
             <small>

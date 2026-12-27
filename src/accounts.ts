@@ -12,6 +12,8 @@ export const receipts = [
   "查税",
   "缴获",
   "外交收入",
+  "官营",
+  "售粮",
 ] as const;
 export const expenses = [
   "军饷",

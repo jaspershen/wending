@@ -1,3 +1,4 @@
+import { yieldOf } from "./revenue.ts";
 import { upkeep } from "./recovery.ts";
 import { at } from "./civil.ts";
 import {
@@ -333,17 +334,19 @@ export function outlook(s: Game) {
     months++;
   }
   civil += months * upkeep(s);
-  const trade = months * customs(s),
-    income = taxes + gifts + trade;
+  const added = yieldOf(s, months),
+    trade = months * customs(s),
+    income = taxes + gifts + trade + added.money;
   const wages = days * payroll(s) + s.arrears,
     officials = months * stipend(s).total,
     debt = dueBy(s, end);
-  const food = Math.ceil(
-    Math.max(
-      0,
-      days * rations(s) - s.grain - (s.fiscal.release ? s.fiscal.stores : 0),
-    ) / grainPrice,
+  // Future harvests cannot feed troops before the first collection.
+  const available = s.grain + (s.fiscal.release ? s.fiscal.stores : 0);
+  const need = Math.max(
+    Math.min(days, daysToTax(s) - 1) * rations(s),
+    days * rations(s) - added.grain,
   );
+  const food = Math.ceil(Math.max(0, need - available) / grainPrice);
   const left = s.money + income - wages - officials - debt;
   // On tax day the treasury receives income before paying wages or bonds.
   const nextTax = s.day + daysToTax(s);
@@ -362,6 +365,7 @@ export function outlook(s: Game) {
     taxes,
     gifts,
     trade,
+    added,
     income,
     wages,
     officials,

@@ -371,6 +371,7 @@ test("旧版众叛亲离可原日接续，保留已结算的战果与待处理�
   through(s, 193);
   assert.equal(choose(s, 0), "");
   assert.equal(choose(s, 2), "");
+  if (s.rescues.length) through(s, s.rescues[0].arrival);
   assert.equal(s.fear, 0);
   const legacy = structuredClone(s);
   legacy.defenses = [legacy.battle! as Game["defenses"][number]];

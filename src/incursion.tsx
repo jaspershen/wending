@@ -1,3 +1,4 @@
+import { pressure, rescueFor, awaitingOrders } from "./blockade.ts";
 import { date, factions, fmt, type Game } from "./game.ts";
 import { corpsName, incoming, officersOf, strengthOf } from "./invasions.ts";
 
@@ -6,7 +7,11 @@ export function EnemyOrders({
   locate,
   pick,
   owner,
+  resume,
+  repair,
 }: {
+  resume?: (id: number) => void;
+  repair?: (id: number) => void;
   s: Game;
   locate?: (city: number) => void;
   pick?: (target: number) => void;
@@ -28,9 +33,19 @@ export function EnemyOrders({
       <div className="attack-title">
         <b>
           {allied.length > 1 ? "联军来袭" : "敌军动向"} · {rows.length} 路
-          {pick ? "待守" : ""}
+          {pick
+            ? " · 待令 " +
+              rows.filter((r) => awaitingOrders(s, r)).length +
+              " 路"
+            : ""}
         </b>
-        <span>{pick ? "同日接战" : date(rows[0].arrival) + "抵达"}</span>
+        <span>
+          {rows.some((r) => r.siege)
+            ? "守城中"
+            : pick
+              ? "同日接战"
+              : date(rows[0].arrival) + "抵达"}
+        </span>
       </div>
       {allied.length > 1 && (
         <small>
@@ -39,7 +54,8 @@ export function EnemyOrders({
       )}
       {rows.map((r) => {
         const selected = !!pick && current === r;
-        const target = s.cities[r.target].name;
+        const target = s.cities[r.target].name,
+          f = rescueFor(s, r);
         return (
           <div
             className={"enemy-corps" + (selected ? " selected" : "")}
@@ -58,15 +74,50 @@ export function EnemyOrders({
               {pick ? (
                 selected ? (
                   <b>正在布防</b>
-                ) : (
+                ) : awaitingOrders(s, r) ? (
                   <button onClick={() => pick(r.target)}>先守{target}</button>
-                )
+                ) : null
               ) : (
                 locate && (
                   <button onClick={() => locate(r.target)}>定位{target}</button>
                 )
               )}
             </div>
+            {r.siege && (
+              <small>
+                已守 {s.day - r.siege.since} 日 · 坚固 {r.siege.fort} · 预计可守{" "}
+                {pressure(s, r).days} 日<br />
+                {f ? (
+                  s.officers[f.leader].name +
+                  "率 " +
+                  fmt(
+                    f.start + f.pending.reduce((n, w) => n + w.unit.count, 0),
+                  ) +
+                  " 人，先锋" +
+                  date(f.arrival) +
+                  "抵达"
+                ) : resume ? (
+                  <button onClick={() => resume(r.target)}>
+                    改令驰援{target}
+                  </button>
+                ) : (
+                  "等待援军"
+                )}
+              </small>
+            )}
+            {f && r.siege && repair && (
+              <button
+                disabled={
+                  r.siege.fort >= 100 ||
+                  (r.siege.repaired >= 0 && s.day - r.siege.repaired < 3)
+                }
+                onClick={() => repair(r.target)}
+              >
+                {r.siege.repaired >= 0 && s.day - r.siege.repaired < 3
+                  ? "距下次抢修 " + (r.siege.repaired + 3 - s.day) + " 日"
+                  : "抢修" + target + " · 300 贯、300 石"}
+              </button>
+            )}
             <details>
               <summary>
                 兵源 · {r.columns.length} 州{r.deputy ? "　主副将" : ""}
@@ -96,7 +147,7 @@ export function EnemyOrders({
           ))}
           {s.defenses.length + rows.length > 1 && (
             <small>
-              先分派各城援军，再按派遣顺序逐场指挥。已派兵将不能兼守他城。
+              各城分别布防。就地部队立即迎战，远方援军按行程抵达。已派兵将不能兼守他城。
             </small>
           )}
         </>

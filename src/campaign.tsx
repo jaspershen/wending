@@ -13,6 +13,8 @@ import {
 } from "./supply-view.tsx";
 import { issue, strengthAtFront } from "./supply.ts";
 import { disrupted } from "./intel-state.ts";
+import { incoming } from "./invasions.ts";
+import { resumeSiege, repairUnderSiege } from "./game.ts";
 import { EnemyOrders } from "./incursion.tsx";
 import { difficulties, enemyRelief } from "./opposition.ts";
 import {
@@ -888,8 +890,15 @@ function ReliefDraft({ s, a, update }: Props & { a?: Legion }) {
             <b>{fmt(sum(fieldCounts(a)))} 人</b>
           </div>
           <small>
-            {formation(fieldCounts(a))}
-            。整团赴援，改任随军团保留，战后保留番号及余部。
+            {formation(fieldCounts(a))}。
+            {incoming(s)
+              ? "预计 " +
+                (a.city === s.ambush
+                  ? "本城即战"
+                  : travel(a.city, s.ambush) + " 日抵达") +
+                "。"
+              : ""}
+            整团赴援，战后保留番号及余部。
           </small>
         </div>
       ) : (
@@ -1252,6 +1261,7 @@ function Muster({
     target,
     rows,
     aid || supply ? 1 : 1000,
+    relief && !!incoming(s),
   );
   const expense =
     aid || variant === "front"
@@ -1372,6 +1382,7 @@ function Muster({
                     target,
                     [{ source: i, count: strength(s, i) }],
                     1,
+                    relief && !!incoming(s),
                   ).routes[0]?.arrival ?? s.day) - s.day}{" "}
                   日
                 </span>
@@ -1387,8 +1398,13 @@ function Muster({
           n = Number(value),
           ok = Number.isSafeInteger(n) && n >= 1 && n <= max;
         const days =
-          (musterPlan(s, target, [{ source, count: ok ? n : max }], 1).routes[0]
-            ?.arrival ?? s.day) - s.day;
+          (musterPlan(
+            s,
+            target,
+            [{ source, count: ok ? n : max }],
+            1,
+            relief && !!incoming(s),
+          ).routes[0]?.arrival ?? s.day) - s.day;
         const title = campName(s, source);
         return (
           <section className="camp-draft" key={source}>
@@ -1519,7 +1535,9 @@ function Muster({
           <b>
             {early ? "先锋" : "合计"} {fmt(early ? opening : total)} 人 ·{" "}
             {relief
-              ? "首批迎敌"
+              ? incoming(s)
+                ? date(earliest) + " 先锋抵达"
+                : "首批迎敌"
               : date(early ? earliest : latest).split("年")[1] +
                 (early ? "开战" : rows.length > 1 ? "会齐" : "抵达")}
           </b>
@@ -1543,7 +1561,15 @@ function Muster({
               s={s}
               id={target}
               row={distribute(firstCounts, s.arms)}
-              day={relief ? s.day : early ? earliest : latest}
+              day={
+                relief
+                  ? incoming(s)
+                    ? earliest
+                    : s.day
+                  : early
+                    ? earliest
+                    : latest
+              }
               defense={relief}
               enemy={relief ? s.raidOwner : s.cities[target].owner}
             />
@@ -2983,7 +3009,14 @@ export function Command({
       {tab === 6 && (
         <SupplyDesk s={s} update={update} focus={focus} back={() => show(0)} />
       )}
-      {(tab === 0 || tab === 2) && <EnemyOrders s={s} locate={locate} />}
+      {(tab === 0 || tab === 2) && (
+        <EnemyOrders
+          s={s}
+          locate={locate}
+          resume={(i) => update((g) => resumeSiege(g, i))}
+          repair={(i) => update((g) => repairUnderSiege(g, i), "已抢修城垣")}
+        />
+      )}
       {tab === 3 && <Logistics s={s} update={update} city={base} />}
       {tab === 4 && (
         <Districts

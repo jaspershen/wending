@@ -95,7 +95,7 @@ export function dispatch(s: Game, o: March) {
   const help = o.kind === "驰援",
     c = s.cities[o.target];
   const rows = autoMuster(s, o.target, o.count, o.local);
-  const plan = musterPlan(s, o.target, rows);
+  const plan = musterPlan(s, o.target, rows, 1000, help && !!incoming(s));
   const food = help ? 0 : s.regional ? issue(o.count) : 1200;
   const error =
     !c ||
@@ -231,17 +231,17 @@ export function warCouncil(s: Game, target: number, help: boolean) {
         order: { kind: "军团迎敌", target, key: waiting.banner.id },
       });
     const local = cityDefense(s, depot(s, target));
-    options.push(
-      {
-        seat: "三司使",
-        title: "军区自守",
-        argument:
-          "本军区有 " +
-          fmt(local) +
-          " 人。就地合守可保留京师兵力，若败则防线空虚。",
-        order: { kind: "裁决", event: s.event, day: s.day, index: 3 },
-      },
-      {
+    options.push({
+      seat: "三司使",
+      title: "军区自守",
+      argument:
+        "本军区有 " +
+        fmt(local) +
+        " 人。就地合守可保留京师兵力，若败则防线空虚。",
+      order: { kind: "裁决", event: s.event, day: s.day, index: 3 },
+    });
+    if (!incoming(s)?.siege)
+      options.push({
         seat: "翰林学士",
         title: "募兵解围",
         argument:
@@ -251,8 +251,7 @@ export function warCouncil(s: Game, target: number, help: boolean) {
               " 贯。"
             : "可免调各路军队，眼下还差 " + fmt(1800 - s.money) + " 贯。",
         order: { kind: "裁决", event: s.event, day: s.day, index: 1 },
-      },
-    );
+      });
   } else {
     options.push({
       seat: "三司使",

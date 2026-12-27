@@ -129,6 +129,7 @@ test("实际边关来袭由旧将带兵，可再俘并招回，原国不再派�
   assert.equal(s.event, "边关急报");
   assert.equal(s.raidOwner, 1);
   assert.equal(choose(s, 0), "");
+  if (s.rescues.length) through(s, s.rescues[0].arrival);
   assert.equal(s.battle!.rival, "石守信");
   assert.notEqual(rivalFor(s, 1, 4), "石守信");
   verify(s);

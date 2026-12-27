@@ -1,3 +1,4 @@
+import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
@@ -48,7 +49,9 @@ test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", (
     s = decode(old);
   assert.deepEqual(s, {
     ...JSON.parse(old),
-    version: 45,
+    version: 46,
+    revenue: newRevenue(),
+    rescues: [],
     recovery: newRecovery(),
     fiscal: newFiscal(),
     politics: newPolitics(),

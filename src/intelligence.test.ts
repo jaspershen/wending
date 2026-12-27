@@ -1,3 +1,4 @@
+import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
@@ -58,7 +59,9 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
   );
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 45,
+    version: 46,
+    revenue: newRevenue(),
+    rescues: [],
     recovery: newRecovery(),
     fiscal: newFiscal(),
     politics: newPolitics(),

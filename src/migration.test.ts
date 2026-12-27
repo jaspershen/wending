@@ -61,6 +61,8 @@ for (const name of ["siege", "event", "campaign"]) {
       desk,
       fiscal,
       recovery,
+      revenue,
+      rescues,
       politics,
       patents,
       careers,

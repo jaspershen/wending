@@ -103,7 +103,7 @@ export function courtier(s: Game, name: string) {
       : [];
   const front =
     i > 0
-      ? [...s.fronts, ...s.defenses].find((x) => x.leader === i)
+      ? [...s.fronts, ...s.defenses, ...s.rescues].find((x) => x.leader === i)
       : undefined;
   const corps = i > 0 ? s.legions.find((x) => x.leader === i) : undefined;
   const forces = front

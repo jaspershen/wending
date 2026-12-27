@@ -1,3 +1,4 @@
+import { newRevenue } from "./revenue.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -75,9 +76,13 @@ test("V44 升级保留国债、粮仓与预算，既有州府不追罚", () => {
     "utf8",
   );
   const s = decode(raw);
+  const old = JSON.parse(raw);
+  Object.assign(old.fiscal.current.amounts, { 官营: 0, 售粮: 0 });
   assert.deepEqual(s, {
-    ...JSON.parse(raw),
-    version: 45,
+    ...old,
+    version: 46,
+    revenue: newRevenue(),
+    rescues: [],
     recovery: newRecovery(),
   });
   verify(s);

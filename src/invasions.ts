@@ -1,3 +1,4 @@
+import { type Siege, validSiege } from "./blockade.ts";
 import { relation } from "./world.ts";
 import type { Game, Battle } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
@@ -6,6 +7,7 @@ import { validDifficulty } from "./opposition.ts";
 import { depot } from "./regions.ts";
 
 export type Invasion = {
+  siege?: Siege;
   owner: number;
   origin: number;
   target: number;
@@ -212,6 +214,7 @@ export function validInvasions(s: Game) {
   function verify(r: Invasion, b?: Battle) {
     if (
       !r ||
+      !validSiege(s, r) ||
       !Number.isInteger(r.owner) ||
       r.owner === s.side ||
       (!b?.outcome && !s.wars[r.owner]) ||

@@ -129,6 +129,8 @@ function Budget({ s, update }: Props) {
           {row("可用库钱", s.money)}
           {row("州税", o.taxes)}
           {row("商税与朝贡", o.trade + o.gifts)}
+          {row("官营收入", o.added.money)}
+          {row("军屯与官田", o.added.grain, "石")}
           {row("军饷含欠饷", -o.wages)}
           {row("官俸与食邑", -o.officials)}
           {row("到期本息含逾期", -o.debt)}

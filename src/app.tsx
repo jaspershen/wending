@@ -1,3 +1,6 @@
+import { SiegeDesk } from "./siege-view.tsx";
+import { RevenueDesk, RevenueLink } from "./revenue-view.tsx";
+import { awaitingOrders } from "./blockade.ts";
 import { RecoveryDesk, RecoveryLink } from "./recovery-view.tsx";
 import { pendingTowns } from "./recovery.ts";
 import { FiscalDesk, FiscalLink } from "./fiscal-view.tsx";
@@ -1239,8 +1242,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {s.invasions.length
                 ? s.invasions.map((a) => s.cities[a.target].name).join("、") +
                   " · " +
-                  Math.max(0, s.invasions[0].arrival - s.day) +
-                  " 日后"
+                  (s.invasions.some((r) => r.siege)
+                    ? "守城中"
+                    : Math.max(0, s.invasions[0].arrival - s.day) + " 日后")
                 : s.unread
                   ? s.reports[0].split("　").slice(1).join("　")
                   : imperialCommand(s)
@@ -1694,6 +1698,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
                   </p>
+                  <h3>围城与驰援</h3>
+                  <p>
+                    边关急报可闭城固守，每三日再报。军务中可提前改令。守城会额外耗粮，缺粮时城防加速下降。坚固耗尽则陷落，守满十五日可迫敌退兵。援军按路程列出，点军营可换主将、改人数。先锋到达前城池仍受攻，首战失利可再调兵。
+                  </p>
+                  <h3>开源筹粮</h3>
+                  <p>
+                    内政或府库中可开办盐茶专营、军屯积谷，两项都免本。官营织造与官田招佃需要兴业经费。每月初自动收钱入粮。急需现钱可预售一期盐引或平粜余粮。
+                  </p>
                   <h3>战后治理与民族融合</h3>
                   <p>
                     新得州府先行因俗而治。到「内政 →
@@ -1875,7 +1887,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     军报」看各路主副将、兵源和目标。分别议和可拆散联军，攻下出发地能迫使该路撤回。
                   </p>
                   <p>
-                    同日遇袭先为各城派兵，再逐场指挥。已出动的将领和军队不能重复使用。若先攻下敌国全部城池，在外敌军也计入降卒。
+                    同日遇袭可为各城分别下令固守或驰援，援军到达后再逐场指挥。已出动的将领和军队不能重复使用。若先攻下敌国全部城池，在外敌军也计入降卒。
                   </p>
                   <h3>战争难度 · {difficulties[s.difficulty].name}</h3>
                   <p>
@@ -2017,11 +2029,20 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   court={() => court(2)}
                 />
               )}
+              {scene === "开源筹粮" && (
+                <RevenueDesk
+                  s={s}
+                  update={update}
+                  finance={() => finance(0)}
+                  buy={() => finance(2)}
+                />
+              )}
               {scene === "国家财政" && (
                 <FiscalDesk s={s} update={update} back={() => finance(0)} />
               )}
               {scene === "府库" && (
                 <Treasury
+                  revenue={() => open("开源筹粮")}
                   budget={() => open("国家财政")}
                   s={s}
                   growth={() => finance(3)}
@@ -2036,6 +2057,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     s={s}
                     open={() => recoverTown(scene === "地方治理" ? c.id : "")}
                   />
+                  <RevenueLink s={s} open={() => open("开源筹粮")} />
                   <FiscalLink s={s} open={() => open("国家财政")} />
                   <CourtLink
                     s={s}
@@ -2422,7 +2444,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.45　{cache}</p>
+                  <p>陈桥风云　V0.46　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2554,7 +2576,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           const r = g.invasions.find(
                             (a) => a.target === target,
                           );
-                          if (r && r.arrival <= g.day) {
+                          if (r && awaitingOrders(g, r)) {
                             g.ambush = r.target;
                             g.raidOwner = r.owner;
                           }
@@ -2589,6 +2611,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         " 贯。"
                       : events[s.event][0]}
                   </p>
+                  {s.event === "边关急报" && assault && (
+                    <SiegeDesk
+                      key={s.ambush}
+                      s={s}
+                      r={assault}
+                      update={update}
+                    />
+                  )}
                   <SpecialCouncil
                     key={s.event + s.ambush}
                     s={s}
@@ -2613,7 +2643,8 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             (i === 3 &&
                               cityDefense(s, depot(s, s.ambush)) < 1000) ||
                             (i === 0 && army(s) < 1000) ||
-                            (i === 1 && s.money < 1800))) ||
+                            (i === 1 &&
+                              (s.money < 1800 || !!assault?.siege)))) ||
                         (s.event === "河朔流民" && !i && s.grain < 2000) ||
                         (s.event === "诸将夜宴" && !i && s.money < 1500) ||
                         (s.event === "陈桥驿变" && i === 1 && power(s) < 68)
@@ -2624,11 +2655,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         update((g) => choose(g, i));
                       }}
                     >
-                      {v.split("｜")[0]}
+                      {assault?.siege && s.event === "边关急报" && i === 1
+                        ? "围城中无法临募"
+                        : v.split("｜")[0]}
                       <small>
                         {s.side && s.event === "边关急报" && i === 2
                           ? "失去该城，守军撤往友军驻地"
-                          : v.split("｜")[1]}
+                          : s.event === "边关急报" && i === 1 && assault?.siege
+                            ? "请抢修或调兵驰援"
+                            : v.split("｜")[1]}
                       </small>
                     </button>
                   ))}
@@ -2760,7 +2795,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             ? "援军击溃来敌，城池得保。"
                             : "城池归附，缴获 1,500 贯与 2,600 石。"
                           : b.defense
-                            ? "援军退却，城池失守。"
+                            ? b.assault?.siege
+                              ? sum(b.enemy) < 1000
+                                ? "援军退却，敌军余部不足千人，撤围。"
+                                : "援军退却，城池仍在我军手中。坚固剩 " +
+                                  b.assault.siege.fort +
+                                  "，可继续固守或另派援军。"
+                              : "援军退却，城池失守。"
                             : b.morale <= 0
                               ? "士气崩溃，全军退却。"
                               : "战线收缩，余部撤回。"}
@@ -2796,9 +2837,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           ? "查看终章"
                           : s.defenses.length
                             ? "下一战 · " + s.cities[s.defenses[0].target].name
-                            : "回到舆图 · 结算至多 " +
-                              (3 + Math.ceil(b.duration / 5)) +
-                              " 日"}
+                            : b.assault?.siege &&
+                                b.outcome !== "大捷" &&
+                                sum(b.enemy) >= 1000
+                              ? "再议守城"
+                              : "回到舆图 · 结算至多 " +
+                                (3 + Math.ceil(b.duration / 5)) +
+                                " 日"}
                       </button>
                       {b.notes.map((n, i) => (
                         <p key={i} className="log">
@@ -3005,7 +3050,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             }
                             if (
                               confirm(
-                                "撤兵将放弃本次作战，守城时会失去该城。确定？",
+                                b.assault?.siege
+                                  ? "撤回本路援军，城防坚固将损失 12 点，守军仍可坚守。确定撤军？"
+                                  : "撤兵将放弃本次作战，守城时会失去该城。确定？",
                               )
                             )
                               update((g) => finish(g, "撤军"));

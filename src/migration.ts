@@ -1,3 +1,4 @@
+import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
@@ -293,6 +294,25 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  45: (old) => {
+    if (!record(old.fiscal) || !Array.isArray(old.fiscal.history)) invalid();
+    function addAccounts(b: unknown) {
+      if (!record(b) || !record(b.amounts)) invalid();
+      return { ...b, amounts: { ...b.amounts, 官营: 0, 售粮: 0 } };
+    }
+    const f = old.fiscal;
+    return {
+      ...old,
+      version: 46,
+      revenue: newRevenue(),
+      rescues: [],
+      fiscal: {
+        ...f,
+        current: f.current === null ? null : addAccounts(f.current),
+        history: old.fiscal.history.map(addAccounts),
+      },
+    };
+  },
   44: (old) => ({ ...old, version: 45, recovery: newRecovery() }),
   43: (old) => ({ ...old, version: 44, fiscal: newFiscal() }),
   42: (old) => ({ ...old, version: 43, politics: newPolitics() }),
@@ -680,7 +700,11 @@ export function migrate(input: unknown): Game {
       deputy: battle.deputy === -1 ? -1 : officers.index(battle.deputy),
     };
   }
-  if (!Array.isArray(data.invasions) || !Array.isArray(data.defenses))
+  if (
+    !Array.isArray(data.rescues) ||
+    !Array.isArray(data.invasions) ||
+    !Array.isArray(data.defenses)
+  )
     invalid();
   const invasions = data.invasions.map(invasion),
     defenses = data.defenses.map(rebind);
@@ -773,6 +797,7 @@ export function migrate(input: unknown): Game {
     world,
     invasions,
     defenses,
+    rescues: data.rescues.map(rebind),
     conflicts,
     zones,
     legions,

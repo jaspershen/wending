@@ -17,7 +17,8 @@ import {
   totalArmy,
   valid,
   CENTRAL,
-  PERSONAL,
+  royalPost,
+  post,
   type Game,
 } from "./game.ts";
 import { decode } from "./migration.ts";
@@ -136,19 +137,26 @@ test("截断出发地迫使单路撤军，灭国时在外军团列入俘册", ()
 test("同日分别布防，锁定兵将，三战之间不推进日期，存读档不重扣兵", () => {
   const s = wave();
   s.difficulty = 0;
+  // 洛阳、夏州、徐州三路援军各需七日抵达。
+  s.cities[1].imperial = 15000;
+  s.regular -= 15000;
+  s.cities[69].royal = 16000;
+  s.cities[8].royal = 14000;
+  s.personal -= 30000;
   const troops = totalArmy(s);
   advance(s, 10);
   assert.equal(s.event, "边关急报");
+  reload(s);
   const ids = s.invasions.map((a) => a.target);
   const staff = { deputies: [2], generals: [3] };
   assert.equal(
-    relieve(s, 1, staff, 2, [{ source: CENTRAL, count: 15000 }]),
+    relieve(s, 1, staff, 2, [{ source: post(1), count: 15000 }]),
     "",
   );
   assert.equal(totalArmy(s), troops);
   assert.equal(s.regular, 35000);
   assert.equal(s.battle, null);
-  assert.equal(s.defenses.length, 1);
+  assert.equal(s.rescues.length, 1);
   for (const i of [1, 2, 3]) assert.ok(!available(s, i));
   assert.ok(
     relieve(s, 1, { deputies: [], generals: [] }, 0, [
@@ -162,16 +170,24 @@ test("同日分别布防，锁定兵将，三战之间不推进日期，存读�
   );
   assert.equal(
     relieve(s, 0, { deputies: [], generals: [] }, 0, [
-      { source: PERSONAL, count: 16000 },
+      { source: royalPost(69), count: 16000 },
     ]),
     "",
   );
   const g = reload(s);
-  assert.equal(choose(g, 0), "");
+  assert.equal(
+    relieve(g, 4, { deputies: [], generals: [] }, 0, [
+      { source: royalPost(8), count: 14000 },
+    ]),
+    "",
+  );
+  assert.equal(g.rescues.length, 3);
+  assert.equal(g.battle, null);
+  advance(g, 7);
   assert.equal(g.invasions.length, 0);
   for (const id of ids) {
     const b = g.battle!;
-    assert.equal(g.day, 43);
+    assert.equal(g.day, 50);
     assert.equal(b.target, id);
     assert.equal(b.difficulty, 2);
     assert.equal(b.foes, strengthOf(b.assault!));
@@ -181,7 +197,7 @@ test("同日分别布防，锁定兵将，三战之间不推进日期，存读�
     reload(g);
     closeBattle(g);
   }
-  assert.ok(g.day > 43);
+  assert.ok(g.day > 50);
   assert.equal(g.defenses.length, 0);
   assert.ok(!g.battle);
   reload(g);
@@ -195,6 +211,7 @@ test("守城胜利时敌方俘虏、伤亡与退还各营的人数相符，弃�
   assert.equal(choose(s, 0), "");
   assert.equal(choose(s, 2), "");
   assert.equal(s.cities[second.target].guards, strengthOf(second));
+  advance(s, 6);
   assert.equal(s.battle!.target, first.target);
   tick(s);
   if (!s.battle!.outcome) finish(s, "大捷");

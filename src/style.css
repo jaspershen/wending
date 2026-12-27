@@ -6843,3 +6843,91 @@ details.spy-letter summary small {
   background: #e8edda;
   border-left: 3px solid #337467;
 }
+.relief-desk {
+  margin: 12px 0;
+}
+.relief-desk .watch-banner > div,
+.raise .watch-banner > div,
+.relief-row > div,
+.venture > div,
+.raise .balance,
+.relief-selection label,
+.venture label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.relief-desk .watch-banner .siege-meter {
+  background: #082a2b;
+  height: 7px;
+  padding: 0;
+  margin: 4px 0 8px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.siege-meter i {
+  display: block;
+  height: 100%;
+  background: #efc572;
+}
+.relief-desk .watch-line > strong,
+.raise .watch-line > strong {
+  font-size: 17px;
+  color: #813e26;
+}
+.relief-row,
+.relief-selection {
+  display: block;
+  width: 100%;
+  text-align: left;
+  line-height: 1.45;
+  padding: 10px;
+  margin: 8px 0;
+  background: #fffdf2;
+  border: 1px solid #cbb48b;
+  border-radius: 5px;
+}
+.relief-row strong,
+.raise .venture strong,
+.raise .funded {
+  color: #195b53;
+}
+.relief-row.picked,
+.relief-selection {
+  background: #ecf3e6;
+  border-color: #2a685a;
+}
+.relief-row.picked {
+  box-shadow: inset 3px 0 #2a685a;
+}
+.relief-selection label,
+.venture label {
+  margin-top: 8px;
+}
+.relief-selection select,
+.relief-selection input,
+.venture input {
+  width: 60%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 5px;
+  font-size: 16px;
+  text-align: right;
+  background: #fffdf5;
+  border: 1px solid #b59966;
+  border-radius: 5px;
+}
+.raise .venture {
+  margin-top: 12px;
+  border-top: 1px solid #d1bf99;
+  padding-top: 10px;
+}
+.raise .balance {
+  margin: 6px 0;
+}
+.raise .caution,
+.relief-desk .caution {
+  color: #a23b25;
+}

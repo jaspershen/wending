@@ -141,7 +141,8 @@ test("两路联军来袭，预警先集结，临战分路议事，保留军团�
     "",
   );
   assert.ok(s.battle);
-  assert.equal(s.defenses[0].leader, 0);
+  assert.equal(s.rescues[0].leader, 0);
+  assert.ok(s.rescues[0].arrival > s.day);
   assert.equal(s.event, "");
   reload(s);
 });

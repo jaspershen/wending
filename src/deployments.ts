@@ -53,6 +53,7 @@ export function deployments(s: Game) {
   const fronts = [
     ...s.fronts,
     ...s.defenses,
+    ...s.rescues,
     ...(s.battle && isFront(s.battle) && !s.battle.outcome ? [s.battle] : []),
   ];
   for (const [target, c] of s.cities.entries()) {
@@ -109,7 +110,7 @@ export function deployments(s: Game) {
     const order = {
       kind: "军团" as const,
       target: f.target,
-      name: f.banner?.name ?? "出征军",
+      name: f.banner?.name ?? (f.defense ? "援军" : "出征军"),
       commander: names(leaders(f)),
       status: f.pending.length ? "先锋" : f.routes.length ? "会师" : "出征",
     };
@@ -198,7 +199,7 @@ export function deployments(s: Game) {
       name: factions[a.owner] + corpsName(s, a),
       count: strengthOf(a),
       commander: officersOf(a),
-      status: a.arrival > s.day ? "进军中" : "抵达",
+      status: a.siege ? "围城" : a.arrival > s.day ? "进军中" : "抵达",
       ...(a.arrival > s.day
         ? {
             route: {
