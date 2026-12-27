@@ -1,3 +1,4 @@
+import { newPatents } from "./patents.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -60,7 +61,8 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
     s = decode(json);
   assert.deepEqual(s, {
     ...JSON.parse(json),
-    version: 41,
+    version: 42,
+    patents: newPatents(),
     careers: newCareers(),
   });
   assert.deepEqual(formationStaff(s, s.fronts[0]).sort(), [1, 5]);

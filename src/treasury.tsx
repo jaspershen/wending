@@ -1,3 +1,4 @@
+import { stipend } from "./patents.ts";
 import { expectedTribute } from "./embassy.ts";
 import { Retirement } from "./retirement-view.tsx";
 import { customs } from "./economy.ts";
@@ -56,7 +57,8 @@ export function Treasury({
     daily = rations(s),
     days = daysToTax(s),
     pay = payroll(s);
-  const cost = pay * 30 + Math.ceil((daily * 30) / grainPrice);
+  const bill = stipend(s);
+  const cost = bill.total + pay * 30 + Math.ceil((daily * 30) / grainPrice);
   const ids = own.filter((i) => {
     const c = s.cities[i];
     return (
@@ -140,7 +142,10 @@ export function Treasury({
               三军月饷<b>−{fmt(pay * 30)} 贯</b>
             </div>
             <div>
-              购足 30 日军粮<b>−{fmt(cost - pay * 30)} 贯</b>
+              官俸与食邑<b>−{fmt(bill.total)} 贯</b>
+            </div>
+            <div>
+              购足 30 日军粮<b>−{fmt(cost - bill.total - pay * 30)} 贯</b>
             </div>
             <div>
               预计月结余

@@ -1,3 +1,4 @@
+import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
 import { newTheaters } from "./theaters.ts";
@@ -43,7 +44,8 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 41,
+    version: 42,
+    patents: newPatents(),
     careers: newCareers(),
     arms: newArms(),
     theaters: newTheaters(),

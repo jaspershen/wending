@@ -1,3 +1,4 @@
+import { commissionBonus, auditPatents } from "./patents.ts";
 import {
   type Game,
   type Battle,
@@ -222,14 +223,17 @@ export function fieldBonus(s: Game, b: Battle) {
     if (p.injury > s.day) health += r * 8;
     safety += (r * Math.min(4, level) * stats[2]) / 90;
   }
+  const commission = commissionBonus(s, b.leader, focus);
   return {
     joint,
+    commission,
     focus,
     attack:
+      commission.attack +
       joint +
       Math.min(15, Math.floor(talent)) -
       Math.min(14, Math.round(health)),
-    protection: Math.min(6, Math.floor(safety)),
+    protection: commission.guard + Math.min(6, Math.floor(safety)),
   };
 }
 function gain(s: Game, i: number, subject: number, n: number, reason: string) {
@@ -401,6 +405,7 @@ export function edict(s: Game, act: Edict, i: number, j = -1, subject = 0) {
   } else if (act === "延医") p.injury = 0;
   else if (act === "致仕" || act === "复出") {
     p.status = act === "致仕" ? "致仕" : "在世";
+    auditPatents(s);
     if (act === "致仕")
       for (const { t } of contacts(s, i)) {
         t.teacher = "";

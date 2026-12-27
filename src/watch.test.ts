@@ -1,3 +1,4 @@
+import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
 import { newTheaters } from "./theaters.ts";
@@ -58,7 +59,8 @@ test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的�
   const raw = file("v37-envoy");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 41,
+    version: 42,
+    patents: newPatents(),
     careers: newCareers(),
     arms: newArms(),
     theaters: newTheaters(),

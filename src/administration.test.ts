@@ -1,3 +1,4 @@
+import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
 import { newTheaters } from "./theaters.ts";
@@ -229,7 +230,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 41,
+    version: 42,
+    patents: newPatents(),
     careers: newCareers(),
     arms: newArms(),
     theaters: newTheaters(),

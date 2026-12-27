@@ -1,11 +1,17 @@
 import {
+  newPatents,
+  issuePatent,
+  auditPatents,
+  settleStipends,
+  validPatents,
+} from "./patents.ts";
+import {
   newCareers,
   validCareers,
   careerDay,
   afterAction,
   fieldBonus,
   remember,
-  promotePeers,
   inactive,
 } from "./careers.ts";
 import {
@@ -138,7 +144,6 @@ import {
 import {
   honors,
   validHonors,
-  nextRank,
   pendingMerit,
   threshold,
   danger,
@@ -380,12 +385,13 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 41;
+export const SAVE_VERSION = 42;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
     careers: newCareers(),
+    patents: newPatents(),
     arms: newArms(),
     world: newWorld(),
     civil: vacantCourt(),
@@ -1915,6 +1921,7 @@ export function reason(s: Game, id: number) {
 }
 export function check(s: Game) {
   purge(s);
+  auditPatents(s);
   reconcile(s);
   s.trust = clamp(s.trust);
   s.fear = s.side === 0 ? clamp(s.fear) : 0;
@@ -2349,6 +2356,7 @@ export function advance(
     settleTrade(s);
     collectTax(s);
     settlePay(s);
+    settleStipends(s);
     governance(s);
     const daily = rations(s);
     const before = s.grain;
@@ -2460,6 +2468,9 @@ export function advance(
           fmt(s.taxTotal) +
           " 贯" +
           (s.taxGain ? "（含兴业增收 " + fmt(s.taxGain) + " 贯）" : "") +
+          (s.patents.paid
+            ? "，官俸与食邑实付 " + fmt(s.patents.paid) + " 贯"
+            : "") +
           "，日耗军粮 " +
           fmt(rations(s)) +
           " 石。",
@@ -2690,20 +2701,24 @@ export function govern(s: Game, id: number, k: number, tier = 1) {
   return enact(s, { kind: k, tier, scope: id, limit: 1 });
 }
 export function council(s: Game, kind: string, i = 0) {
-  const o = s.officers[i],
-    rank = (kind === "封官" || kind === "加爵") && o ? nextRank(o, kind) : null,
-    price = rank
-      ? rank.price
-      : kind === "和谈"
-        ? 1800
-        : kind === "上表"
-          ? 1200
-          : kind === "赏赐"
-            ? 600
-            : 1500;
+  const o = s.officers[i];
+  if (kind === "封官" || kind === "加爵") {
+    if (!o || i <= 0) return "仅可封赏未被俘的麾下将领";
+    const err = issuePatent(s, o.id, kind);
+    if (!err) check(s);
+    return err;
+  }
+  const price =
+    kind === "和谈"
+      ? 1800
+      : kind === "上表"
+        ? 1200
+        : kind === "赏赐"
+          ? 600
+          : 1500;
   if (!s.points) return "本旬政令已用尽";
   if (s.money < price) return "府库钱财不足";
-  if ((rank || kind === "赏赐") && inactive(s, i)) return "此人已离任";
+  if (kind === "赏赐" && inactive(s, i)) return "此人已离任";
   if (kind === "和谈") {
     if (
       i === s.side ||
@@ -2722,29 +2737,6 @@ export function council(s: Game, kind: string, i = 0) {
     s.fear -= 14;
     s.glory += 2;
     log(s, "上表述职，朝廷释疑。");
-  }
-  if (kind === "封官" || kind === "加爵") {
-    if (!rank || !o.hired || i <= 0 || captor(s, i))
-      return "仅可封赏未被俘的麾下将领";
-    if (!rank.rank) return "已达最高品级";
-    if (o.merit < rank.required) return "累计战功不足";
-    const h = o.honors;
-    h[rank.key]++;
-    remember(s, i, kind + " · " + rank.rank);
-    promotePeers(s, i);
-    h.credited = o.merit;
-    h.waiting = -1;
-    o.loyal = clamp(o.loyal + rank.gain);
-    if (o.loyal > danger) h.warned = -1;
-    log(
-      s,
-      o.name +
-        (kind === "封官" ? "升任" : "进爵") +
-        rank.rank +
-        "，忠诚升至 " +
-        o.loyal +
-        "。",
-    );
   }
   if (kind === "赏赐") {
     if (!o?.hired || i <= 0 || captor(s, i)) return "仅可赏赐未被俘的麾下将领";
@@ -5169,6 +5161,7 @@ export function valid(obj: unknown): obj is Game {
     desk,
     theaters,
     careers,
+    patents,
     ...fixed
   } = base;
   if (
@@ -5654,7 +5647,13 @@ export function valid(obj: unknown): obj is Game {
     )
       return false;
   }
-  if (!validTheaters(s) || !validInvasions(s) || !validCareers(s)) return false;
+  if (
+    !validTheaters(s) ||
+    !validInvasions(s) ||
+    !validCareers(s) ||
+    !validPatents(s)
+  )
+    return false;
   return s.moves.every(
     (m) =>
       matches({ origin: 0, target: 0, departed: 0, arrival: 0 }, m) &&

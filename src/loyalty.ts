@@ -56,14 +56,18 @@ export function review(o: Officer, day: number) {
 export function validHonors(s: Game, i: number) {
   const o = s.officers[i],
     h = o.honors;
+  const civil = Array.isArray(s.patents?.civil)
+    ? s.patents.civil.find((p) => p?.name === o.id)
+    : undefined;
+  const credit = h.credited + (civil?.merit ?? 0);
   const date = (d: number) => d >= -1 && d <= s.day;
   return (
     o.loyal >= 0 &&
     o.loyal <= 100 &&
     h.credited >= 0 &&
     h.credited <= o.merit &&
-    ladders.封官.merit[h.office] <= h.credited &&
-    ladders.加爵.merit[h.title] <= h.credited &&
+    ladders.封官.merit[h.office] <= credit &&
+    ladders.加爵.merit[h.title] <= credit &&
     date(h.waiting) &&
     (h.waiting < 0 || (i > 0 && o.hired && pendingMerit(o) >= threshold)) &&
     date(h.warned) &&

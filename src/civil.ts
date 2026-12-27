@@ -1,3 +1,4 @@
+import { commend, auditPatents } from "./patents.ts";
 import { statecraft } from "./dynasty.ts";
 import { available, clamp, fmt, log, type Game } from "./game.ts";
 import { captor } from "./captivity.ts";
@@ -141,10 +142,26 @@ const clerks = Array.from("顾严陆孟姚秦冯周许苏何温谢段林叶贺�
 const pool = new Map(
   [...ministers, ...visitors, ...clerks].map((o) => [o.name, o]),
 );
+export const knownScholar = (s: Game, name: string) =>
+  pool.has(name) && admitted(s, name);
 export function profile(s: Game, name: string) {
   const p = pool.get(name)!;
   const shared = s.officers.find((o) => o.id === name);
-  return shared ? { ...p, loyal: shared.loyal } : p;
+  const entry = shared
+    ? undefined
+    : s.patents.civil.find((r) => r.name === name);
+  const h = shared?.honors ?? entry;
+  if (!h) return p;
+  const loyal = shared?.loyal ?? entry?.loyal ?? p.loyal;
+  const bonus = (h?.office ?? 0) * 2;
+  return {
+    ...p,
+    loyal,
+    politics: clamp(p.politics + bonus),
+    civic: clamp(p.civic + bonus),
+    finance: clamp(p.finance + bonus),
+    honest: clamp(p.honest + bonus),
+  };
 }
 export const at = (s: Game, seat: string) =>
   s.civil.posts.find((p) => p.seat === seat);
@@ -162,6 +179,7 @@ function free(s: Game, name: string) {
     pool.has(name) &&
     admitted(s, name) &&
     !civilOffice(s, name) &&
+    !s.patents.seals.includes(name) &&
     (id === -1 || available(s, id))
   );
 }
@@ -183,6 +201,7 @@ export function candidates(s: Game, seat: string) {
       .map((o) => profile(s, o.name)),
     ...localRank
       .filter((o) => !used.has(o.name))
+      .map((o) => profile(s, o.name))
       .sort(ranked(seat))
       .slice(0, 5),
   ];
@@ -225,6 +244,7 @@ export function appoint(
     if (name) install(s, seat, name);
   }
   if (name) at(s, seat)!.policy = policy;
+  auditPatents(s);
   s.points--;
   log(
     s,
@@ -499,6 +519,7 @@ export function governance(s: Game) {
     spent += cost;
     leak += waste;
     p.last = s.day;
+    commend(s, p.name);
     p.work = text + (waste ? " · 损耗 " + waste + " 贯" : "");
     if (examples.length < 3)
       examples.push(c.name + "知州" + o.name + " · " + p.work);
@@ -508,6 +529,7 @@ export function governance(s: Game) {
       );
   }
 
+  if (processed) for (const o of officers) if (o) commend(s, o.name);
   s.money += income - spent;
   const drill =
     processed && military && s.drill < 100 && score(military, "politics") >= 40
@@ -535,6 +557,13 @@ export function governance(s: Game) {
       "，全军训练 +" +
       drill +
       "。",
+    ...(processed
+      ? [
+          "本月履职的中枢官员和 " +
+            processed +
+            " 位知州各记政绩一功，可到「官职与封爵」查阅。",
+        ]
+      : []),
     ...examples,
     ...concerns,
   ];

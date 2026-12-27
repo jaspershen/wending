@@ -1,3 +1,4 @@
+import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
 import { newTheaters } from "./theaters.ts";
@@ -70,7 +71,8 @@ test("旧档维持原账，旧战役照常直供，新战役启用随军仓", ()
   const raw = file("v35-chronicle");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 41,
+    version: 42,
+    patents: newPatents(),
     careers: newCareers(),
     arms: newArms(),
     theaters: newTheaters(),

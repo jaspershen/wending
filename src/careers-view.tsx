@@ -122,6 +122,12 @@ export function StaffEffect({ s, b }: { s: Game; b: Battle }) {
       </b>
       <small>
         含同阵协同 {signed(q.joint)}%　减伤 {q.protection}%
+        {(q.commission.attack > 0 || q.commission.guard > 0) && (
+          <small>
+            其中官品与军职 · 攻势 +{q.commission.attack}%　减伤 +
+            {q.commission.guard}%
+          </small>
+        )}
       </small>
     </div>
   );
@@ -200,7 +206,7 @@ export function Careers({
                 " · " +
                 label +
                 (act === "致仕"
-                  ? "，解除师徒关系，满 75 岁后辞世，无法再起复"
+                  ? "，解除师徒关系，收回军印与食邑，停发俸禄。满 75 岁后辞世，无法再起复"
                   : "") +
                 (target ? " · " + target : "") +
                 "，消耗 1 道政令" +

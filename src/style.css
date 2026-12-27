@@ -6404,3 +6404,119 @@ details.spy-letter summary small {
 .career-book summary {
   cursor: pointer;
 }
+
+/* 官职与封爵 */
+.patents .patent-bill {
+  border-top: 1px solid #f3daa759;
+  margin-top: 6px;
+  padding-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.patents .watch-editor > .patent-head:first-of-type,
+.patents .watch-editor > .patent-row:first-of-type,
+.patents .patent-row {
+  display: flex;
+  margin: 0 0 5px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.patents .watch-editor > .patent-head:first-of-type {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+.patents .patent-head b,
+.patents .patent-row b {
+  color: #78361e;
+}
+.patent-seal {
+  flex: none;
+  min-width: 44px;
+  text-align: center;
+  border: 3px double #973821;
+  color: #973821;
+  letter-spacing: 1px;
+  font-size: 16px;
+  padding: 7px 3px;
+  font-weight: bold;
+  transform: rotate(-4deg);
+  border-radius: 4px;
+}
+.patents .patent-row {
+  font-size: 14px;
+  padding: 4px 0;
+}
+.patents .career-count {
+  margin-bottom: 5px;
+}
+.patents .patent-person {
+  padding: 10px;
+}
+.patent-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.patents .patent-action.wide {
+  height: auto;
+  margin: 5px 0;
+  padding: 9px 5px;
+  background: linear-gradient(#28675c, #15433e);
+  color: #fff3cb;
+  border: 1px solid #143937;
+}
+.patents .patent-action small {
+  color: inherit;
+  font-size: 13px;
+}
+.patents .patent-action:disabled {
+  opacity: 1;
+  color: #746347;
+  background: #ece2c9;
+  border-color: #c6aa7e;
+}
+.patents small.patent-error {
+  color: #91351d;
+}
+.patents summary {
+  cursor: pointer;
+  color: #753720;
+  font-weight: bold;
+  padding: 3px 0;
+}
+.patents .patent-entry {
+  background: #fff7e1;
+  border: 1px solid #bda16a;
+  color: #164740;
+  text-align: left;
+  border-radius: 4px;
+  padding: 7px 10px;
+}
+.patents input,
+.patents .watch-editor select {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  padding: 9px;
+  color: #3a3021;
+  background: #fff9e9;
+  border: 1px solid #ba985e;
+  border-radius: 4px;
+}
+.patents .watch-editor select {
+  margin-top: 8px;
+}
+.patents .tabs button {
+  padding: 7px 2px;
+}
+@media (max-width: 355px) {
+  .patent-buttons {
+    grid-template-columns: 1fr;
+  }
+  .patents .patent-bill b {
+    font-size: 14px;
+  }
+}

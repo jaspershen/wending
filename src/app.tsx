@@ -1,3 +1,5 @@
+import { PatentLink, Patents } from "./patents-view.tsx";
+import { rankOf, proposal, commands } from "./patents.ts";
 import { Careers, CareerBrief } from "./careers-view.tsx";
 import { inactive } from "./careers.ts";
 import { Armory, Weather, BattleGround } from "./arms-view.tsx";
@@ -288,17 +290,20 @@ function labels(
   return result;
 }
 function Honors({
+  manage,
   s,
   i,
   grant,
 }: {
   s: Game;
   i: number;
+  manage: () => void;
   grant: (kind: Promotion | "赏赐") => void;
 }) {
   const o = s.officers[i],
     h = o.honors,
     r = review(o, s.day);
+  const official = rankOf(s, o.id);
   const plan = revoltPlan(s, i);
   const kinds = ["封官", "加爵"] as const;
   const cap = kinds.every((k) => !nextRank(o, k).rank);
@@ -308,10 +313,16 @@ function Honors({
     <div className="honors">
       <div className="honor-line">
         <span>
-          {ladders.封官.names[h.office]} · {ladders.加爵.names[h.title]}
+          {official.ranks[h.office]} · {ladders.加爵.names[h.title]}
         </span>
         <span>{cap ? "官爵已满" : "待封战功 " + r.pending}</span>
       </div>
+      {(official.seal >= 0 || official.city || official.salary > 0) && (
+        <small>
+          {commands[official.seal]?.name}{" "}
+          {official.city && "食邑" + official.city} · 月俸 {official.salary} 贯
+        </small>
+      )}
       {r.first >= 0 && (
         <small className="grievance">
           {r.due ? "久候未封" : date(r.first) + "起"} · 每旬忠诚 −{r.penalty}
@@ -344,26 +355,30 @@ function Honors({
             {o.name} · 忠诚 {o.loyal} · 战功 {o.merit}
           </b>
           <br />
-          每次消耗 1 道政令。封官或加爵可结清待封战功，赏赐只能提高忠诚和军心。
+          政绩 {official.merit} · 每次消耗 1
+          道政令。封官或加爵结清待封战功，赏赐只提高忠诚和军心。
         </small>
         {kinds.map((kind) => {
-          const next = nextRank(o, kind);
+          const next = nextRank(o, kind),
+            offer = proposal(s, o.id, kind);
           return (
             <div key={kind} className="honor-action">
               <div>
                 {next.rank
-                  ? kind + " · " + next.rank
-                  : "已至" + next.names.at(-1)}
+                  ? offer.text
+                  : "已至" +
+                    (kind === "封官" ? official.ranks : next.names).at(-1)}
                 {next.rank && (
                   <small>
-                    需战功 {next.required} · 忠诚 +{next.gain}
+                    需功绩 {next.required} · 忠诚 +{next.gain} · 月支 +
+                    {offer.monthly} 贯
                   </small>
                 )}
               </div>
               {next.rank && (
                 <button
                   aria-label={o.name + kind}
-                  disabled={o.merit < next.required}
+                  disabled={!!offer.error}
                   onClick={() => grant(kind)}
                 >
                   {fmt(next.price)} 贯
@@ -384,6 +399,9 @@ function Honors({
             600 贯
           </button>
         </div>
+        <button className="wide" onClick={manage}>
+          {o.name} · 官职与封爵
+        </button>
       </details>
     </div>
   );
@@ -407,6 +425,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const [speed, run] = useState(initial.battle?.mode === 2 ? 20 : 0),
     [lane, pick] = useState(1),
     [officerTab, filter] = useState(0),
+    [officialName, focusOfficial] = useState(""),
     [careerId, readCareer] = useState(1),
     [panel, show] = useState(true);
   const roster = officerTab === 0;
@@ -649,6 +668,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   function hall(i: number) {
     chooseHall(i);
     open("奏折与早朝");
+  }
+  function patents(name = "") {
+    focusOfficial(name);
+    open("官职与封爵");
   }
   function court(tab = 0) {
     chooseCourt(tab);
@@ -1556,7 +1579,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 />
               )}
               {scene === "文官与朝廷" && (
-                <Court s={s} initial={courtTab} city={city} update={update} />
+                <>
+                  <PatentLink s={s} open={() => patents()} />
+                  <Court s={s} initial={courtTab} city={city} update={update} />
+                </>
               )}
               {scene === "新手引导" && (
                 <Guide
@@ -1635,6 +1661,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
+                  </p>
+                  <h3>官职与封爵</h3>
+                  <p>
+                    从「将领」或「朝堂」进入。战功与政绩合计，依次升官加爵。文官履职按月记功。军印只强化本人领军的相应战场。受爵后可选一州为食邑，按实缴州税分成，不转移州政与兵权。月初收税发饷后支付官俸和食邑，领俸不足会损及忠诚。
                   </p>
                   <h3>将录与交游</h3>
                   <p>
@@ -2000,6 +2030,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <Deployment s={s} city={city} update={update} rally={rally} />
                 </>
               )}
+              {scene === "官职与封爵" && (
+                <Patents
+                  s={s}
+                  initial={officialName}
+                  update={update}
+                  court={() => court(1)}
+                  back={() => open("将领")}
+                />
+              )}
               {scene === "将录与交游" && (
                 <Careers
                   s={s}
@@ -2033,6 +2072,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <b>将录与交游</b>
                     <span>成长 · 师承 · 履历</span>
                   </button>
+                  <PatentLink s={s} open={() => patents()} />
                   <p>
                     声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/
                     {ORDERS_PER_TEN_DAYS}
@@ -2118,6 +2158,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             </details>
                             {roster && i > 0 && !captor(s, i) && (
                               <Honors
+                                manage={() => patents(s.officers[i].id)}
                                 s={s}
                                 i={i}
                                 grant={(kind) =>
@@ -2186,6 +2227,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <StoryLink s={s} open={() => open("天下纪事")} />
                   <HouseLink s={s} open={() => household()} />
                   <CourtLink s={s} open={() => court()} />
+                  <PatentLink s={s} open={() => patents()} />
                   <Position s={s} city={city} update={update} />
                   <div className="row">
                     亲军 {fmt(rolls(s)[0].total)}　禁军 {fmt(rolls(s)[1].total)}
@@ -2256,6 +2298,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             {s.officers[i].name} · 忠诚 {s.officers[i].loyal}
                           </b>
                           <Honors
+                            manage={() => patents(s.officers[i].id)}
                             s={s}
                             i={i}
                             grant={(kind) =>
@@ -2313,7 +2356,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.41　{cache}</p>
+                  <p>陈桥风云　V0.42　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
