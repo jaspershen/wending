@@ -1,3 +1,4 @@
+import { heirs } from "./annals.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -180,6 +181,10 @@ test("所有势力有领袖与臣将小传，原有将领均可查阅，建宋�
       assert.ok(people[n][1].length > 16);
       found.add(n);
     }
+  }
+  for (const { name } of heirs) {
+    assert.ok(people[name][1].length > 16);
+    found.add(name);
   }
   assert.deepEqual([...found].sort(), Object.keys(people).sort());
   assert.ok(s.officers.every((o) => people[o.name]));

@@ -1,3 +1,4 @@
+import { successor } from "./annals.ts";
 import { inactive } from "./careers.ts";
 import { activeIntel } from "./intel-state.ts";
 import { civilOffice } from "./civil.ts";
@@ -17,6 +18,11 @@ import { assigned } from "./regions.ts";
 // Historical sketches are keyed by the same immutable names as the roster.
 // Separate historical titles from the current campaign assignments.
 export const people: Record<string, [string, string]> = {
+  李煜: ["南唐嗣主", "新君即位，南唐须在保境与奉表称臣之间作出取舍。"],
+  周保权: ["武平幼主", "年少承袭，由军府重臣辅政。邻国或借机插手。"],
+  高继冲: ["荆南嗣主", "坐守江陵，面对大国借道与兼并之险，外交进退尤为关键。"],
+  刘继元: ["北汉嗣主", "领河东诸州，新朝能否立足取决于军心和外援。"],
+  耶律贤: ["辽国新主", "初承大位，朝中诸部尚待整合，南境也需派遣重将留守。"],
   柴宗训: [
     "后周恭帝",
     "周世宗柴荣之子。显德六年，世宗北征归来后病逝，年幼的宗训在开封即位。朝政倚重范质等宰辅，京城的安危则系于禁军诸将。",
@@ -217,7 +223,10 @@ export const people: Record<string, [string, string]> = {
   ],
 };
 export function courtPeople(s: Game, id: number) {
-  const ruler = id === s.side && id !== 0 ? s.officers[0].name : sovereigns[id];
+  const ruler =
+    id === s.side && id !== 0
+      ? s.officers[0].name
+      : (successor(s, id)?.name ?? sovereigns[id]);
   const roster = s.officers
     .filter((o, i) =>
       id === s.side ? o.hired && !inactive(s, i) : service(s, i) === id,
@@ -235,6 +244,10 @@ export function posting(s: Game, id: number) {
     return s.careers.files.find((p) => p.id === o.id)!.status;
   const jailer = captor(s, id);
   if (jailer) return "被" + factions[jailer.enemy] + "扣押";
+  const ruling = s.conflicts
+    .flatMap((w) => w.generals)
+    .find((g) => g.id === id && (g.action === "处决" || g.action === "流放"));
+  if (ruling) return "已" + ruling.action;
   if (detained(s, id)) return "被俘待处置";
   if (onParole(s, id)) return "本战已获释";
   if (!o.hired) {

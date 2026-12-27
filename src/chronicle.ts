@@ -1,3 +1,4 @@
+import { record as inscribe } from "./annals.ts";
 import { cash as postCash } from "./accounts.ts";
 import { inactive } from "./careers.ts";
 import { clamp, date, factions, fmt, log, type Game } from "./game.ts";
@@ -457,6 +458,7 @@ function effects(s: Game, e: Episode, choice: Choice, apply: boolean) {
 }
 function archive(s: Game, e: Episode, decision: string, result: string) {
   const z = s.chronicle;
+  inscribe(s, "朝政", e.kind + "，" + decision + "。" + result);
   z.history.unshift({ ...e, end: s.day, decision, result });
   z.history.length = Math.min(z.history.length, 36);
   z.pending = null;

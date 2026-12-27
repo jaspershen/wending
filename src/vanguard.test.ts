@@ -1,3 +1,4 @@
+import { newAnnals } from "./annals.ts";
 import { newFiscal } from "./accounts.ts";
 import { begin } from "./war.ts";
 import test from "node:test";
@@ -220,7 +221,8 @@ test("旧档部分抵达仍按原计划会齐，旧版单场战斗继续，拒�
     }),
     {
       ...old,
-      fiscal: newFiscal(), // No accounts existed in V7.
+      annals: newAnnals(),
+      fiscal: newFiscal(), // No accounts or annals existed in V7.
       difficulty: 1,
       conflicts: [begin(1, old.day, 10, true)],
     },

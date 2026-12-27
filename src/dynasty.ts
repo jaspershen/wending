@@ -1,3 +1,4 @@
+import { record as inscribe } from "./annals.ts";
 import { cash as postCash } from "./accounts.ts";
 import { inactive } from "./careers.ts";
 import { type Game, clamp, log, date, imperialCommand } from "./game.ts";
@@ -19,7 +20,7 @@ type Reign = {
   start: number;
   end: number;
   age: number;
-  reason: "传位" | "寿终";
+  reason: "传位" | "寿终" | "宫变";
   heir: string;
   merit: number;
   named: boolean;
@@ -134,6 +135,11 @@ export function designate(s: Game, name: string) {
   const change = !!h.heir;
   if (change) s.glory = clamp(s.glory - 5);
   h.heir = name;
+  inscribe(
+    s,
+    "朝政",
+    (change ? "改立" : "册立") + name + "为" + rank(s) + "。",
+  );
   s.points--;
   log(
     s,
@@ -217,6 +223,16 @@ function succeed(s: Game, reason: Reign["reason"]) {
     merit: r.merit,
     named: !!h.heir,
   };
+  inscribe(
+    s,
+    "朝政",
+    last.name +
+      reason +
+      "，" +
+      p.name +
+      "继位。" +
+      (effect.minor ? "幼主由群臣辅政。" : ""),
+  );
   h.history.push(last);
   if (h.history.length > 40) h.history.shift();
   // Slot zero is the sovereign command. Preserve all existing orders and the roster ID.
@@ -255,6 +271,14 @@ function succeed(s: Game, reason: Reign["reason"]) {
       "。" +
       (imperialCommand(s) ? "原军令由新主接掌。" : ""),
   );
+}
+export function palaceSuccession(s: Game) {
+  const h = s.house;
+  if (!h.children.length) return;
+  h.heir =
+    h.children.find((p) => p.name !== (h.heir || h.children[0].name))?.name ??
+    h.children[0].name;
+  succeed(s, "宫变");
 }
 export function abdicate(s: Game, expected: string) {
   const why = handoverError(s);
@@ -378,7 +402,7 @@ export function validHouse(s: Game) {
       range(v.end, v.start, s.day) &&
       range(v.age, 0, 1e8) &&
       typeof v.named === "boolean" &&
-      ["寿终", "传位"].includes(v.reason) &&
+      ["寿终", "传位", "宫变"].includes(v.reason) &&
       [childName(gen, false), childName(gen, true)].includes(v.heir) &&
       (i
         ? v.name === h.history[i - 1].heir && v.start === h.history[i - 1].end

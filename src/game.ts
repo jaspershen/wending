@@ -1,4 +1,16 @@
 import {
+  newAnnals,
+  record as inscribe,
+  validAnnals,
+  successor,
+} from "./annals.ts";
+import {
+  historyDay,
+  reconcileHistory,
+  foreignAftermath,
+  scholarFlight,
+} from "./events.ts";
+import {
   newAuthority,
   validAuthority,
   sealError,
@@ -434,7 +446,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 49;
+export const SAVE_VERSION = 50;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -442,6 +454,7 @@ export function fresh() {
   return {
     version: SAVE_VERSION,
     authority: newAuthority(),
+    annals: newAnnals(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -692,6 +705,12 @@ export function newCampaign(difficulty = normalDifficulty, seed?: number) {
   s.fear = 0;
   for (const c of s.cities) if (c.owner === 0) c.owner = s.side;
   establish(s, true);
+  s.annals.since = s.day;
+  inscribe(
+    s,
+    "朝政",
+    "陈桥诸军拥立赵匡胤。帝即位于开封，建国号宋，领一百一十八州。",
+  );
   s.log = [
     "【开封】大宋立国，定都开封。可在朝堂任命宰相、册立太子，在内政开放夜市。",
     "【陈桥驿】诸军拥立赵匡胤，黄袍加身。",
@@ -2136,6 +2155,7 @@ export function check(s: Game) {
     report(s, factions[r.owner] + corpsName(s, r) + "进军路线中断，撤回余部。");
   }
   reconcileStory(s);
+  reconcileHistory(s);
   if (!held(s).length) s.ending = "山河破碎";
   else if (s.side === 0 && s.fear >= 100) s.ending = "奉诏解甲";
   else if (s.extended && held(s).length === s.cities.length)
@@ -2362,7 +2382,10 @@ function approachCaptives(s: Game, random: () => number) {
     for (const p of w.captives) {
       if (p.method || p.offerDay > s.day || rulerHeld(s, w.enemy)) continue;
       const o = s.officers[p.id];
-      const court = factions[w.enemy] + "国主" + sovereigns[w.enemy];
+      const court =
+        factions[w.enemy] +
+        "国主" +
+        (successor(s, w.enemy)?.name ?? sovereigns[w.enemy]);
       if (random() * 100 >= defectionChance(s, w.enemy, p)) {
         p.offerDay = s.day + approachInterval;
         report(
@@ -2854,7 +2877,10 @@ export function advance(
       worldTurn(s);
       for (const e of s.world.news) {
         if (e.day !== s.day) break;
+        if (["吞并", "结盟", "宣战", "议和"].includes(e.kind))
+          inscribe(s, "列国", factions[e.a] + e.kind + factions[e.b] + "。");
         if (e.kind === "吞并") {
+          foreignAftermath(s, e.b, e.a);
           report(
             s,
             factions[e.a] + "吞并" + factions[e.b] + "，详见「外交 → 列国」。",
@@ -2935,7 +2961,8 @@ export function advance(
         s.event = "边关急报";
       }
     }
-    if (chronicleTurn(s) && pauseForStory) break;
+    const newReport = historyDay(s);
+    if ((chronicleTurn(s) || newReport) && pauseForStory) break;
     if (
       embassyPrior !== s.embassy.news[0] ||
       housePrior !== s.house.news[0] ||
@@ -3196,6 +3223,7 @@ export function council(s: Game, kind: string, i = 0) {
     o.hired = true;
     o.loyal = 65;
     remember(s, i, "应召来投");
+    inscribe(s, "人物", o.name + "应召来投。");
     log(s, o.name + "来投，愿听调遣。");
   }
   cash(s, kind === "和谈" ? "外交军情" : "朝廷赏赐", price);
@@ -3207,6 +3235,8 @@ function loseCity(s: Game, id: number, enemy: number, recipient?: number) {
   const c = s.cities[id],
     owner = recipient ?? attacker(s, id);
   if (owner === undefined || owner === s.side) return;
+  if (recipient === undefined)
+    inscribe(s, "征战", c.name + "失守，落入" + factions[owner] + "之手。");
   c.owner = owner;
   if (!s.regional && recipient === undefined) return;
   // On losing a district HQ, survivors fall back to the next friendly depot.
@@ -4026,6 +4056,17 @@ export function finish(
     note(b, "俘获敌将" + b.rival + "，可在「外交 → 俘虏」招降或释放。");
   afterAction(s, b, win);
   b.outcome = result;
+  inscribe(
+    s,
+    "征战",
+    o.name +
+      (b.defense ? "守" : "攻") +
+      c.name +
+      "，" +
+      result +
+      "。" +
+      (captive ? "俘获" + b.rival + "。" : ""),
+  );
   const front = isFront(b) ? b : null;
   const war = enemy === undefined ? undefined : ongoing(s, enemy);
   const lost =
@@ -4586,6 +4627,13 @@ export function declareWar(s: Game, i: number) {
   if (s.truce[i] > s.day) return "停战期内";
   s.wars[i] = true;
   theater(s, i);
+  inscribe(
+    s,
+    "征战",
+    i >= rebelBase
+      ? factions[i] + "起兵，朝廷议讨。"
+      : "与" + factions[i] + "开战。",
+  );
   log(s, "向" + factions[i] + "宣战，两国交兵。");
   return "";
 }
@@ -4606,6 +4654,22 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   }
   s.invasions = s.invasions.filter((r) => r.owner !== w.enemy);
   endWarPlan(s, w.enemy, result);
+  inscribe(
+    s,
+    "征战",
+    factions[w.enemy] +
+      "战事以" +
+      result +
+      "告终。得 " +
+      w.gained.length +
+      " 州，失 " +
+      w.lost.length +
+      " 州，我军折损 " +
+      fmt(w.ours) +
+      " 人，敌军折损 " +
+      fmt(w.theirs) +
+      " 人。",
+  );
   w.result = result;
   w.ended = s.day;
   w.envoy = "";
@@ -4625,7 +4689,10 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
       );
       if (result !== "失国") askOrders(s, a, reason);
     }
-  if (result === "攻灭" || result === "受降") capture(s, w);
+  if (result === "攻灭" || result === "受降") {
+    capture(s, w);
+    scholarFlight(s, w.enemy, s.side);
+  }
   if (
     result === "攻灭" ||
     result === "他国吞并" ||
@@ -4799,6 +4866,7 @@ export function disposeOfficer(
     o.loyal = 55;
     remember(s, id, "受降入仕");
   }
+  inscribe(s, "人物", (hire ? "招降" : "释放") + o.name + "。");
   log(s, (hire ? "招降" : "释放") + factions[w.enemy] + "将领" + o.name + "。");
   return "";
 }
@@ -5718,6 +5786,7 @@ export function valid(obj: unknown): obj is Game {
     revenue,
     rescues,
     authority,
+    annals,
     ...fixed
   } = base;
   if (
@@ -5727,6 +5796,7 @@ export function valid(obj: unknown): obj is Game {
     !Array.isArray(s.defenses) ||
     !Array.isArray(s.rescues) ||
     !validReforms(s) ||
+    !validAnnals(s) ||
     s.taxGain < 0 ||
     s.taxGain > s.taxTotal ||
     s.eliteUsed.some((n) => n < 0) ||

@@ -1,3 +1,4 @@
+import { forbidden } from "./annals.ts";
 import { activeIntel } from "./intel-state.ts";
 import { defectorRealm } from "./captivity.ts";
 import type { Conflict } from "./war.ts";
@@ -70,9 +71,12 @@ export function nativeRealm(name: string) {
 }
 export function service(s: Game, id: number) {
   const o = s.officers[id];
-  if (!o || detained(s, id) || onParole(s, id)) return -1;
+  if (!o || forbidden(s, id) || detained(s, id) || onParole(s, id)) return -1;
   if (o.hired) return s.side;
-  const home = defectorRealm(s, id) ?? nativeRealm(o.id);
+  const home =
+    defectorRealm(s, id) ??
+    s.annals?.refuge.find((r) => r.name === o.id)?.realm ??
+    nativeRealm(o.id);
   return home !== s.side && s.cities.some((c) => c.owner === home) ? home : -1;
 }
 export function unemployed(s: Game, id: number) {
@@ -83,6 +87,7 @@ export function unemployed(s: Game, id: number) {
     !!o &&
     !o.hired &&
     !courts.includes(o.id) &&
+    !forbidden(s, id) &&
     !detained(s, id) &&
     !onParole(s, id) &&
     service(s, id) < 0
@@ -93,7 +98,12 @@ function ready(s: Game, enemy: number) {
   // Keep native order stable, including on old saves. Turncoats can be
   // fielded immediately, even when their former country is still at war.
   const arrivals = s.officers
-    .flatMap((_, id) => (defectorRealm(s, id) === enemy ? [id] : []))
+    .flatMap((o, id) =>
+      (defectorRealm(s, id) ??
+        s.annals?.refuge.find((x) => x.name === o.id)?.realm) === enemy
+        ? [id]
+        : [],
+    )
     .sort((a, b) => s.officers[b].skill - s.officers[a].skill);
   const home = (natives[enemy] ?? [])
     .map((name) => s.officers.findIndex((o) => o.id === name))
@@ -101,10 +111,15 @@ function ready(s: Game, enemy: number) {
       (i) =>
         i > 0 &&
         nativeRealm(s.officers[i].id) === enemy &&
-        defectorRealm(s, i) === undefined,
+        defectorRealm(s, i) === undefined &&
+        !s.annals?.refuge.some((x) => x.name === s.officers[i].id),
     );
   return [...arrivals, ...home].filter(
-    (i) => !s.officers[i].hired && !detained(s, i) && !onParole(s, i),
+    (i) =>
+      !s.officers[i].hired &&
+      !forbidden(s, i) &&
+      !detained(s, i) &&
+      !onParole(s, i),
   );
 }
 // Foreign staffs use their own original districts, independent of the

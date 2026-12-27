@@ -55,7 +55,7 @@ export type Conflict = {
   generals: {
     id: number;
     retry?: number;
-    action: "转投" | "待处置" | "收编" | "释放" | "交换";
+    action: "转投" | "待处置" | "收编" | "释放" | "交换" | "处决" | "流放";
   }[];
 };
 export function begin(
@@ -458,7 +458,13 @@ export function validRecords(s: Game) {
         !g.id ||
         !s.officers[g.id] ||
         seen.has(g.id) ||
-        !["收编", "释放", "待处置", "交换", "转投"].includes(g.action)
+        ((g.action === "处决" || g.action === "流放") &&
+          (!w.result ||
+            w.enemy !== rebelBase + g.id - 1 ||
+            s.officers[g.id].hired)) ||
+        !["收编", "释放", "待处置", "交换", "转投", "处决", "流放"].includes(
+          g.action,
+        )
       )
         return false;
       // A previously recruited officer can be taken again after switching sides.

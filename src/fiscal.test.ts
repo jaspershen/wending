@@ -1,3 +1,4 @@
+import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
 import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
@@ -65,7 +66,8 @@ test("V43 升级逐项保留旧政令和战局，既往开支不追记", () => {
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 49,
+    version: 50,
+    annals: newAnnals(),
     authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),

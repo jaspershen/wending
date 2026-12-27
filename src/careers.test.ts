@@ -1,3 +1,4 @@
+import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
 import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
@@ -67,7 +68,8 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
     s = decode(json);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(json)),
-    version: 49,
+    version: 50,
+    annals: newAnnals(),
     authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),

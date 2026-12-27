@@ -1,3 +1,4 @@
+import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
 import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
@@ -52,7 +53,8 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 49,
+    version: 50,
+    annals: newAnnals(),
     authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),

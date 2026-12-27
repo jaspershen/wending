@@ -1,3 +1,4 @@
+import { newAnnals } from "./annals.ts";
 import { withGovernors } from "./legacy-roster.ts";
 import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
@@ -56,7 +57,8 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 49,
+    version: 50,
+    annals: newAnnals(),
     authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),

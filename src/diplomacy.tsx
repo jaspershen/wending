@@ -1,3 +1,5 @@
+import { punish } from "./events.ts";
+import { successor } from "./annals.ts";
 import { pendingTowns, indexOfTown } from "./recovery.ts";
 import { tiesToCourt } from "./careers.ts";
 import { speakers } from "./special.ts";
@@ -217,7 +219,8 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
       </small>
       {p.method === "投敌" && (
         <small>
-          {date(p.offerDay)}接受{sovereigns[w.enemy]}劝降。
+          {date(p.offerDay)}接受
+          {successor(s, w.enemy)?.name ?? sovereigns[w.enemy]}劝降。
           {p.returned ? "后已重归麾下。" : "须重新俘获，方可招降。"}
         </small>
       )}
@@ -237,8 +240,8 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
               {tiesToCourt(s, p.id)}
             </small>
             <small>
-              {sovereigns[w.enemy]}声望 {prestige(s, w.enemy)} · 已扣押{" "}
-              {s.day - p.day} 日
+              {successor(s, w.enemy)?.name ?? sovereigns[w.enemy]}声望{" "}
+              {prestige(s, w.enemy)} · 已扣押 {s.day - p.day} 日
             </small>
             <small>
               {rulerHeld(s, w.enemy)
@@ -442,6 +445,31 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                         {wait > 0 ? wait + " 日后再试" : "招降"}
                       </button>
                     </div>
+                    {w.result && w.enemy === rebelBase + g.id - 1 && (
+                      <div className="tabs">
+                        {(["流放", "处决"] as const).map((k) => (
+                          <button
+                            key={k}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  k +
+                                    o.name +
+                                    "后不可再任用。" +
+                                    (k === "处决"
+                                      ? "声望 −5，各镇戒备 +10。"
+                                      : "军心 +2。") +
+                                    "确定？",
+                                )
+                              )
+                                update((game) => punish(game, index, g.id, k));
+                            }}
+                          >
+                            {k}叛将
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </>
                 ) : (
                   <strong>
@@ -451,7 +479,9 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                         ? "已招降 · 初始忠诚 55"
                         : g.action === "交换"
                           ? "已换俘送还"
-                          : "已释放"}
+                          : g.action === "处决" || g.action === "流放"
+                            ? "已" + g.action
+                            : "已释放"}
                   </strong>
                 )}
               </div>

@@ -1,3 +1,4 @@
+import { newAnnals } from "./annals.ts";
 import { newAuthority } from "./authority.ts";
 import { newMarch } from "./maneuvers.ts";
 import type { Invasion } from "./invasions.ts";
@@ -297,6 +298,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  49: (old) => ({ ...old, version: 50, annals: newAnnals() }),
   48: (old) => {
     if (!Array.isArray(old.wars) || !Array.isArray(old.truce)) invalid();
     const append = old.wars.length === factions.length - 2;

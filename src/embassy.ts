@@ -1,3 +1,4 @@
+import { record as inscribe } from "./annals.ts";
 import { cash as postCash } from "./accounts.ts";
 import {
   capital,
@@ -208,6 +209,7 @@ export function sendEnvoy(s: Game, r: Request, random = Math.random) {
   return "";
 }
 function record(s: Game, text: string) {
+  inscribe(s, "列国", text);
   const z = s.embassy;
   z.news.unshift({ day: s.day, text });
   z.news.length = Math.min(40, z.news.length);

@@ -1,3 +1,4 @@
+import { record as inscribe } from "./annals.ts";
 import {
   type Game,
   available,
@@ -42,6 +43,7 @@ const seats = [
 ] as const;
 export function writ(s: Game, text: string) {
   const news = s.authority.news;
+  inscribe(s, "朝政", text);
   news.unshift({ day: s.day, text });
   news.length = Math.min(news.length, 40);
   report(s, text);

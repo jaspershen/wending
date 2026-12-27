@@ -1,3 +1,4 @@
+import { unsettled } from "./annals.ts";
 import { tiesToCourt } from "./careers.ts";
 import { honors } from "./loyalty.ts";
 import type { Game, Battle } from "./game.ts";
@@ -26,6 +27,7 @@ export function defectorRealm(s: Game, id: number) {
   )?.enemy;
 }
 export function rejoin(s: Game, id: number) {
+  s.annals.refuge = s.annals.refuge.filter((x) => x.name !== s.officers[id].id);
   const o = s.officers[id];
   o.honors = { ...honors(o.merit), departures: o.honors.departures };
   for (const w of s.conflicts) {
@@ -40,7 +42,7 @@ export function rejoin(s: Game, id: number) {
 const courtGlory = [55, 63, 78, 71, 56, 65, 48, 60, 50, 52, 59];
 export function prestige(s: Game, enemy: number) {
   if (enemy === s.side) return s.glory;
-  let score = courtGlory[enemy] ?? 50;
+  let score = (courtGlory[enemy] ?? 50) - unsettled(s, enemy);
   for (const w of s.conflicts)
     if (w.enemy === enemy) {
       score += 3 * (w.defeats - w.wins) + 2 * (w.lost.length - w.gained.length);

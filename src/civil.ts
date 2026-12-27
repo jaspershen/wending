@@ -1,3 +1,4 @@
+import { visitors as writers } from "./annals.ts";
 import { administration } from "./authority.ts";
 import { cash as postCash, room } from "./accounts.ts";
 import { commend, auditPatents } from "./patents.ts";
@@ -93,10 +94,18 @@ export const ministers = [
   portrait("范质", 96, 84, 92, 93, 70, 62),
 ];
 const visitors = [
+  portrait("徐铉", 89, 81, 90, 84, 68, 58),
+  portrait("欧阳炯", 88, 80, 83, 90, 73, 50),
+  portrait("赞宁", 82, 91, 89, 94, 76, 37),
+  portrait("李昉", 90, 85, 88, 92, 77, 51),
+  portrait("扈蒙", 83, 88, 91, 84, 80, 44),
+  portrait("陶谷", 91, 89, 80, 78, 70, 68),
   portrait("沈伦", 88, 97, 92, 96, 84, 48),
   portrait("吕余庆", 94, 84, 91, 95, 87, 45),
 ];
 function admitted(s: Game, name: string) {
+  if (writers.some((x) => x === name))
+    return s.annals?.joined.includes(name) ?? false;
   return (
     !visitors.some((o) => o.name === name) || s.chronicle.joined.includes(name)
   );

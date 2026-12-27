@@ -1,3 +1,5 @@
+import { HistoryDesk, HistoryLink, Rolls } from "./annals-view.tsx";
+import { reconcileHistory } from "./events.ts";
 import { AuthorityLink, AuthorityDesk } from "./authority-view.tsx";
 import { reconcileMarches } from "./provinces.ts";
 import { pursue, pursuit } from "./maneuvers.ts";
@@ -554,9 +556,21 @@ function App({
     reconcile(g);
     reconcileStory(g);
     reconcileMarches(g);
+    reconcileHistory(g);
     set(g);
     if (ok) say(ok);
     if (
+      close &&
+      g.annals.pending &&
+      g.annals.pending.key !== s.annals.pending?.key &&
+      !g.event &&
+      !g.battle &&
+      !g.ending &&
+      !g.conflicts.some((w) => w.notice) &&
+      !g.legions.some((l) => l.review)
+    )
+      open("国史");
+    else if (
       close &&
       g.chronicle.pending &&
       g.chronicle.pending.day !== s.chronicle.pending?.day &&
@@ -1185,6 +1199,11 @@ function App({
             <ScrollText size={16} />
             急奏待批 · {urgentCount}
           </button>
+        ) : !defense && s.annals.pending ? (
+          <button className="objective" onClick={() => open("国史")}>
+            <BookOpen size={16} />
+            {s.annals.pending.key} · 待裁定
+          </button>
         ) : !defense && s.chronicle.pending ? (
           <button className="objective" onClick={() => open("天下纪事")}>
             <BookOpen size={16} />
@@ -1469,6 +1488,7 @@ function App({
                     s.counsel.meeting)) ||
                 (n === "奏报" &&
                   (s.desk.unread > 0 ||
+                    s.annals.pending ||
                     s.chronicle.pending ||
                     s.intel.unread > 0 ||
                     s.house.unread > 0 ||
@@ -1583,6 +1603,9 @@ function App({
               {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
               {scene === "天下势力" && (
                 <RealmDirectory s={s} all={all} inspect={inspect} />
+              )}
+              {scene === "国史" && (
+                <HistoryDesk s={s} open={open} update={update} />
               )}
               {scene === "天下纪事" && (
                 <Chronicle
@@ -1845,6 +1868,10 @@ function App({
                     右上角可切换「疆域」和「军区」。放大至 3
                     倍可查看兵力，点军标查部署。左下「兵势」可定位各路部队、开关兵力和路线。实线为已走路程，虚线为余程，红色虚线是敌军来袭方向。点击国号、彩色领土或「势力」可查各国军情、君主和将领小传。点「查城」可按州名、别称或势力定位。用＋放大后拖动地图，点州城选中。点准星返回全图。
                   </p>
+                  <h3>国史与大事</h3>
+                  <p>
+                    朝堂、奏报或菜单可进入国史。建宋后的大事由当时局势决定，三十日内可裁定或先去调兵。编年页可导出帝王纪，人物页可寻访贤才、查阅列国继位。
+                  </p>
                   <h3>天下纪事</h3>
                   <p>
                     从「奏报」或「朝堂」看人物、灾情与时局。点选方案核对得失，再按「裁定」。可暂缓三十日，逾期按第三案办理。延揽的文官可以任职，救灾拨款可能引出后续。故事及数值均为本局推演。
@@ -2058,6 +2085,7 @@ function App({
               )}
               {scene === "奏报" && (
                 <>
+                  <HistoryLink s={s} open={open} />
                   <AuthorityLink s={s} open={open} />
                   <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <TheaterLink s={s} open={() => open("战区与会战")} />
@@ -2413,6 +2441,7 @@ function App({
                       </p>
                     </div>
                   </div>
+                  <HistoryLink s={s} open={open} />
                   <AuthorityLink s={s} open={open} />
                   <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <TheaterLink s={s} open={() => open("战区与会战")} />
@@ -2552,7 +2581,8 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.48　{cache}</p>
+                  <p>陈桥风云　V0.49　{cache}</p>
+                  <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2797,6 +2827,12 @@ function App({
                             ? "山河一统，各族安居。新附州府已全部转入常治。"
                             : "中原大局已定，此卷至此落笔。"}
                   </p>
+                  <details className="end-share">
+                    <summary>导出帝王纪</summary>
+                    <section className="watch-desk history-desk">
+                      <Rolls s={s} />
+                    </section>
+                  </details>
                   <details className="end-share">
                     <summary>战绩分享</summary>
                     <SharePanel s={s} record />

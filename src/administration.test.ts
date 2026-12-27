@@ -1,3 +1,4 @@
+import { newAnnals } from "./annals.ts";
 import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
@@ -235,7 +236,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 49,
+    version: 50,
+    annals: newAnnals(),
     authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
