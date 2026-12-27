@@ -68,7 +68,7 @@ test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的�
   const raw = file("v37-envoy");
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 53,
+    version: 54,
     schisms: newSchisms(),
     foreign: newForeign(),
     annals: newAnnals(),

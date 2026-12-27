@@ -1,3 +1,4 @@
+import { warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { Compatibility } from "./careers-view.tsx";
@@ -408,7 +409,11 @@ function Found({ s, update, back }: Props & { back: () => void }) {
         <div>
           库粮 {fmt(s.grain)} 石 · 库钱 {fmt(s.money)} 贯
         </div>
-        {declare && <strong>确认后立即向{realmName(s, enemy)}宣战。</strong>}
+        {declare && (
+          <strong>
+            确认后立即向{realmName(s, enemy)}宣战。{warning(s, enemy)}
+          </strong>
+        )}
       </div>
       <button
         className="wide teal"
@@ -420,7 +425,9 @@ function Found({ s, update, back }: Props & { back: () => void }) {
                 "，共 " +
                 roster.length +
                 " 路。" +
-                (declare ? "将向" + realmName(s, enemy) + "宣战。" : "") +
+                (declare
+                  ? "将向" + realmName(s, enemy) + "宣战。" + warning(s, enemy)
+                  : "") +
                 "确认调兵？",
             )
           ) {

@@ -1,3 +1,4 @@
+import { submitToSong } from "./patronage.ts";
 import { newTies } from "./vassal-state.ts";
 import { recall } from "./vassals.ts";
 import { heldBy } from "./captivity.ts";
@@ -329,6 +330,7 @@ export function historyDay(s: Game) {
   return false;
 }
 function vassal(s: Game, id: number) {
+  submitToSong(s, id);
   s.embassy.pacts.push({
     realm: id,
     kind: "附庸",

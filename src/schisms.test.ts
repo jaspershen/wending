@@ -55,7 +55,7 @@ test("V0.50 旧档追加独立国别，原军令、条约、朝局和兵额逐�
     "utf8",
   );
   const { wars, truce, version, schisms, ...rest } = reload(decode(raw));
-  assert.equal(version, 53);
+  assert.equal(version, 54);
   assert.deepEqual(
     {
       ...rest,

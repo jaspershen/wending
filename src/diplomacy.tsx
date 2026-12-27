@@ -1,3 +1,4 @@
+import { warning } from "./patronage.ts";
 import { VassalLink } from "./vassal-view.tsx";
 import { SchismLink } from "./schisms-view.tsx";
 import { CourtsLink } from "./foreign-view.tsx";
@@ -959,6 +960,7 @@ export function Diplomacy({
   locate: (id: number) => void;
   inspect: (id: number) => void;
 }) {
+  const [client, targetClient] = useState(-1);
   const [tab, select] = useState(captives ? 2 : 0),
     [index, show] = useState(-1);
   const w = s.conflicts[notice >= 0 ? notice : index];
@@ -1019,6 +1021,7 @@ export function Diplomacy({
             key={i}
             className={tab === i ? "teal" : ""}
             onClick={() => {
+              targetClient(-1);
               select(i);
               if (i === 4 && s.embassy.unread)
                 update((g) => {
@@ -1035,9 +1038,17 @@ export function Diplomacy({
       {(tab === 0 || tab === 3) && <CourtsLink s={s} open={courts} />}
       {(tab === 0 || tab === 3) && <SchismLink s={s} open={schisms} />}
       {tab === 4 ? (
-        <Embassy s={s} update={update} />
+        <Embassy s={s} update={update} initial={client} subvert={client >= 0} />
       ) : tab === 3 ? (
-        <WorldDesk s={s} locate={locate} inspect={inspect} />
+        <WorldDesk
+          s={s}
+          locate={locate}
+          inspect={inspect}
+          subvert={(id) => {
+            targetClient(id);
+            select(4);
+          }}
+        />
       ) : tab === 0 ? (
         <>
           <SpecialCouncil s={s} update={update} foreign />
@@ -1084,7 +1095,11 @@ export function Diplomacy({
                         <button
                           className="red"
                           aria-label={"向" + r.name + "宣战"}
-                          onClick={() => update((g) => declareWar(g, r.id))}
+                          onClick={() => {
+                            const note = warning(s, r.id);
+                            if (!note || confirm(note + "确定宣战？"))
+                              update((g) => declareWar(g, r.id));
+                          }}
                         >
                           宣战
                         </button>

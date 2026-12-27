@@ -1,3 +1,4 @@
+import { patron, release, submitToSong } from "./patronage.ts";
 import { charter, newTies, validTies, type Ties } from "./vassal-state.ts";
 import { clientDay, withdraw } from "./vassals.ts";
 import { realmName } from "./foreign.ts";
@@ -28,6 +29,7 @@ export const mandates = [
   "招为附庸",
   "威逼纳款",
   "离间盟国",
+  "策反附庸",
 ] as const;
 type Kind = (typeof mandates)[number];
 export type Request = {
@@ -79,6 +81,10 @@ const adjacent = (s: Game, i: number, j: number) =>
     return (x === i && y === j) || (x === j && y === i);
   });
 export function partners(s: Game, i: number, kind: Kind) {
+  if (kind === "策反附庸") {
+    const p = patron(s, i);
+    return p ? [p.a] : [];
+  }
   if (kind === "联合出兵")
     return courts(s).filter(
       (j) => s.wars[j] && i !== j && adjacent(s, i, j) && !relation(s, i, j),
@@ -113,6 +119,10 @@ function obstacles(s: Game, r: Request) {
     !Number.isInteger(other)
   )
     return "国书有误";
+  if (kind === "策反附庸")
+    return patron(s, i)?.a === other ? "" : "该国已无此宗主";
+  if (kind === "招为附庸" && patron(s, i))
+    return "须先派使节策反附庸，解除原约";
   if (kind === "离间盟国")
     return partners(s, i, kind).includes(other)
       ? ""
@@ -142,7 +152,8 @@ export function proposal(s: Game, r: Request) {
   const days =
     seat < 0 || capital(s) < 0 ? 0 : clamp(travel(capital(s), seat) + 2, 3, 18);
   const fee =
-    ([400, 300, 600, 100, 550][mandates.indexOf(k)] ?? 0) + (r.gift ? 600 : 0);
+    ([400, 300, 600, 100, 550, 800][mandates.indexOf(k)] ?? 0) +
+    (r.gift ? 600 : 0);
   const force = s.cities.reduce(
     (n, c) => n + (c.owner === i ? c.guards : 0),
     0,
@@ -150,15 +161,17 @@ export function proposal(s: Game, r: Request) {
   const ratio = totalArmy(s) / Math.max(1, force);
   const edge = clamp(Math.round(Math.log2(Math.max(0.1, ratio)) * 9), -25, 28);
   const base =
-    k === "缔结同盟"
-      ? 57
-      : k === "联合出兵"
-        ? 61
-        : k === "招为附庸"
-          ? 16
-          : k === "威逼纳款"
-            ? 29
-            : 38;
+    k === "策反附庸"
+      ? 55 - Math.floor((patron(s, i)?.trust ?? 100) * 0.65)
+      : k === "缔结同盟"
+        ? 57
+        : k === "联合出兵"
+          ? 61
+          : k === "招为附庸"
+            ? 16
+            : k === "威逼纳款"
+              ? 29
+              : 38;
   const backing = (k === "招为附庸" && p ? 16 : 0) + (r.gift ? 18 : 0);
   const chance =
     k === "联合出兵" && p?.kind === "附庸"
@@ -240,11 +253,17 @@ function resolve(s: Game, r: Envoy) {
       declareWar(s, i);
       return "拒绝纳款，双方开战，声望 −5。";
     }
-    if (k === "离间盟国") {
+    if (k === "离间盟国" || k === "策反附庸") {
       s.glory = clamp(s.glory - 3);
-      return "密议泄露，离间失败，声望 −3。";
+      return (
+        "密议泄露，" + (k === "策反附庸" ? "策反" : "离间") + "失败，声望 −3。"
+      );
     }
     return "对方拒绝国书。";
+  }
+  if (k === "策反附庸") {
+    release(s, patron(s, i)!, "我朝遣使策反成功");
+    return "已解除宗藩之约，原两国停战九十日。与我朝无战事时可另行招抚。";
   }
   if (k === "联合出兵") {
     joinWar(s, i, r.other);
@@ -261,6 +280,7 @@ function resolve(s: Game, r: Envoy) {
   }
   const client = k === "招为附庸",
     term = client ? 360 : 180;
+  if (client) submitToSong(s, i);
   s.truce[i] = Math.max(s.day + term, s.truce[i]);
   const z = s.embassy;
   z.pacts = z.pacts.filter((p) => p.realm !== i);
@@ -352,7 +372,7 @@ export function validEmbassy(s: Game) {
         foreign(r.realm) &&
         mandates.includes(r.kind) &&
         typeof r.gift === "boolean" &&
-        (r.kind === "联合出兵" || r.kind === "离间盟国"
+        (r.kind === "联合出兵" || r.kind === "离间盟国" || r.kind === "策反附庸"
           ? foreign(r.other) && r.other !== r.realm
           : r.other === -1) &&
         nat(r.sent) &&

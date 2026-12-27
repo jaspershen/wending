@@ -1,3 +1,4 @@
+import { warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
 import { withheld } from "./authority.ts";
 import { Maneuvers } from "./maneuver-view.tsx";
@@ -1901,10 +1902,14 @@ function ScoutReport({ s, city }: { s: Game; city: number }) {
   const cut = disrupted(s, city);
   if (!s.difficulty)
     return (
-      <small>休闲 · 敌城独守{cut ? " · 粮道已断，反击减弱 20%" : ""}</small>
+      <small>
+        {warning(s, c.owner)}休闲 · 敌城独守
+        {cut ? " · 粮道已断，反击减弱 20%" : ""}
+      </small>
     );
   return (
     <div className="scout-report">
+      {warning(s, c.owner) && <b>{warning(s, c.owner)}</b>}
       {cut && (
         <small>粮道已断 · {date(cut.until)}前援军减半，反击减弱 20%</small>
       )}

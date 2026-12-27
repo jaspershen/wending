@@ -1,3 +1,4 @@
+import { patron, treaties, warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import { type Game, fmt, date } from "./game.ts";
@@ -16,9 +17,11 @@ export function Embassy({
   update,
   initial,
   solicit = false,
+  subvert = false,
 }: {
   initial?: number;
   solicit?: boolean;
+  subvert?: boolean;
   s: Game;
   update: (fn: (g: Game) => string, msg: string) => void;
 }) {
@@ -27,7 +30,9 @@ export function Embassy({
   const [nation, set] = useState(
       initial && ids.includes(initial) ? initial : ids[0],
     ),
-    [action, pick] = useState(solicit ? 2 : 0),
+    [action, pick] = useState(
+      subvert ? mandates.indexOf("策反附庸") : solicit ? 2 : 0,
+    ),
     [ally, select] = useState(-1),
     [gift, toggle] = useState(false);
   const realm = ids.includes(nation) ? nation : ids[0],
@@ -42,6 +47,7 @@ export function Embassy({
     "称臣 360 日，按辖州每月进贡，现约 " + fmt(tribute(s, realm)) + " 贯。",
     "索取 900 贯并停战 90 日。若对方拒绝，将立即开战且声望 −5。",
     "瓦解两国盟约。若密议泄露，声望 −3。",
+    "劝其脱离宗主，两国停战九十日。归心越高越难策反，失败声望 −3。",
   ][action];
   return (
     <div className="edict-form">
@@ -87,7 +93,7 @@ export function Embassy({
           </select>
           {other >= 0 && (
             <label>
-              {action === 1 ? "合击" : "离间"}
+              {action === 1 ? "合击" : kind === "策反附庸" ? "宗主" : "离间"}
               <select value={other} onChange={(e) => select(+e.target.value)}>
                 {available.map((i) => (
                   <option key={i} value={i}>
@@ -98,6 +104,15 @@ export function Embassy({
             </label>
           )}
           <small>{details}</small>
+          {patron(s, realm) && (
+            <small>
+              宗主 · {realmName(s, patron(s, realm)!.a)}　归心{" "}
+              {patron(s, realm)!.trust} / 100　{warning(s, realm)}
+            </small>
+          )}
+          {kind === "招为附庸" && treaties(s).some((r) => r.a === realm) && (
+            <small>若该国称臣，所属各藩将自行独立。</small>
+          )}
           <label>
             <input
               type="checkbox"

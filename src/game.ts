@@ -1,3 +1,4 @@
+import { patron, excuse } from "./patronage.ts";
 import { abroad } from "./vassal-state.ts";
 import { schismDay, reconcileSplits } from "./schisms.ts";
 import { breakawayNames, newSchisms, validSchisms } from "./schism-state.ts";
@@ -162,7 +163,13 @@ import {
   runMissions,
   sendBriefs,
 } from "./strategy.ts";
-import { newWorld, pruneWorld, validWorld, worldTurn } from "./world.ts";
+import {
+  dispatchTitle,
+  newWorld,
+  pruneWorld,
+  validWorld,
+  worldTurn,
+} from "./world.ts";
 import {
   type Invasion,
   strengthOf,
@@ -447,7 +454,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 53;
+export const SAVE_VERSION = 54;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -2740,7 +2747,7 @@ function dispatchEnemy(s: Game) {
   }
   s.invasions.push(...orders);
   const partners = [...new Set(orders.map((r) => r.owner))];
-  for (const i of partners) if (!s.wars[i]) declareWar(s, i);
+  for (const i of partners) if (!s.wars[i]) declareWar(s, i, false);
   for (const r of orders) {
     r.march = newMarch(r, s.world.seed, s.day);
     const intel = brief(s, r);
@@ -2810,7 +2817,7 @@ export function advance(
       const force = Math.min(c.pop, 1800 + Math.floor(c.pop / 50));
       c.pop -= force;
       loseCity(s, i, force, enemy);
-      if (!s.wars[enemy]) declareWar(s, enemy);
+      if (!s.wars[enemy]) declareWar(s, enemy, false);
       territory(theater(s, enemy), i, false);
       recoveryNews(
         s,
@@ -2895,12 +2902,17 @@ export function advance(
             "列国",
             realmName(s, e.a) + e.kind + realmName(s, e.b) + "。",
           );
-        if (e.kind === "吞并") {
-          foreignAftermath(s, e.b, e.a);
+        if (["称臣", "脱藩", "续封", "纳土"].includes(e.kind)) {
+          const msg = dispatchTitle(s, e) + "。";
+          inscribe(s, "列国", msg);
+          log(s, "列国 · " + msg);
+        }
+        if (e.kind === "吞并" || e.kind === "纳土") {
+          if (e.kind === "吞并") foreignAftermath(s, e.b, e.a);
           report(
             s,
             realmName(s, e.a) +
-              "吞并" +
+              (e.kind === "纳土" ? "和平接收" : "吞并") +
               realmName(s, e.b) +
               "，详见「外交 → 列国」。",
           );
@@ -4639,7 +4651,7 @@ export function available(s: Game, i: number) {
 }
 export const defender = (s: Game) =>
   s.officers.findIndex((_, i) => available(s, i));
-export function declareWar(s: Game, i: number) {
+export function declareWar(s: Game, i: number, offensive = true) {
   if (i === s.side || !factions[i] || !s.cities.some((c) => c.owner === i))
     return "无此敌国";
   if (s.wars[i]) return "已在交战";
@@ -4654,6 +4666,29 @@ export function declareWar(s: Game, i: number) {
       : "与" + realmName(s, i) + "开战。",
   );
   log(s, "向" + realmName(s, i) + "宣战，两国交兵。");
+  const p = offensive && patron(s, i);
+  if (p && !s.wars[p.a]) {
+    const status = excuse(s, p);
+    if (!status) {
+      declareWar(s, p.a, false);
+      p.trust = clamp(p.trust + 6);
+      report(
+        s,
+        realmName(s, p.a) + "为保护附庸" + realmName(s, i) + "对我宣战。",
+      );
+    } else {
+      p.trust = clamp(p.trust - 15);
+      report(
+        s,
+        "宗主" +
+          realmName(s, p.a) +
+          status +
+          "，未能驰援" +
+          realmName(s, i) +
+          "。",
+      );
+    }
+  }
   return "";
 }
 function conclude(s: Game, w: Conflict, result: Conflict["result"]) {

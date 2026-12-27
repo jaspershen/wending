@@ -105,7 +105,9 @@ export function mobilize(s: Game, arrival: number, limit: number) {
       modifiers(s, owner).aggression +
       (joint &&
       i === 1 &&
-      [...partners].some((id) => relation(s, id, owner)?.kind === "结盟")
+      [...partners].some((id) =>
+        ["结盟", "宗藩"].includes(relation(s, id, owner)?.kind ?? ""),
+      )
         ? 2
         : 0) +
       (i === 2 && owner === result[0].owner ? 1 : 0);

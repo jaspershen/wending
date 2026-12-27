@@ -65,7 +65,7 @@ test("V42 迁移只增加空白朝局，不追溯任期、不补造弹章", () =
     s = decode(json);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(json)),
-    version: 53,
+    version: 54,
     schisms: newSchisms(),
     foreign: newForeign(),
     annals: newAnnals(),

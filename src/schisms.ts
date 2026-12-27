@@ -1,3 +1,4 @@
+import { submitToSong } from "./patronage.ts";
 import { recall } from "./vassals.ts";
 import { newTies } from "./vassal-state.ts";
 import {
@@ -241,6 +242,7 @@ function close(s: Game, w: Schism, result: string) {
     } else {
       if (pact) recall(s, pact);
       s.embassy.pacts = s.embassy.pacts.filter((x) => x.realm !== p.id);
+      submitToSong(s, p.id);
       s.embassy.pacts.push({
         realm: p.id,
         kind: "附庸",

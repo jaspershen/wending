@@ -86,7 +86,7 @@ test("战区迁移不重编旧档。拒绝重号、虚报兵力和重复携粮",
   const raw = file("v38-watch");
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 53,
+    version: 54,
     schisms: newSchisms(),
     foreign: newForeign(),
     annals: newAnnals(),

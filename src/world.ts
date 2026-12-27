@@ -1,3 +1,10 @@
+import {
+  type Protectorate,
+  patron,
+  seekProtection,
+  tributeTurn,
+  validProtectorates,
+} from "./patronage.ts";
 import { charter, stationAt } from "./vassal-state.ts";
 import { report } from "./game.ts";
 import { warPower, related, shareOf } from "./schism-state.ts";
@@ -19,14 +26,54 @@ export type War = Pair & {
   wonA: number;
   wonB: number;
 };
-type Relation = Pact | War;
-type Action = "结盟" | "盟满" | "宣战" | "攻克" | "守住" | "议和" | "吞并";
+type Relation = Pact | War | Protectorate;
+type Action =
+  | "结盟"
+  | "盟满"
+  | "宣战"
+  | "攻克"
+  | "守住"
+  | "议和"
+  | "吞并"
+  | "称臣"
+  | "纳土"
+  | "脱藩"
+  | "续封";
 export type Dispatch = Pair & {
   day: number;
   kind: Action;
   city: number;
   detail: string;
 };
+export function dispatchTitle(s: Game, e: Dispatch) {
+  const a = realmName(s, e.a),
+    b = realmName(s, e.b),
+    city = s.cities[e.city]?.name;
+  switch (e.kind) {
+    case "攻克":
+      return a + "攻克" + b + "的" + city;
+    case "守住":
+      return b + "守住" + city + "，击退" + a;
+    case "宣战":
+      return a + "向" + b + "宣战";
+    case "议和":
+      return a + "与" + b + "议和";
+    case "盟满":
+      return a + "与" + b + "盟约期满";
+    case "结盟":
+      return a + "与" + b + "结盟";
+    case "称臣":
+      return b + "向" + a + "称臣";
+    case "续封":
+      return a + "续封" + b;
+    case "脱藩":
+      return b + "脱离" + a;
+    case "纳土":
+      return b + "纳土归附" + a;
+    case "吞并":
+      return a + "吞并" + b;
+  }
+}
 export function newWorld(seed = 959) {
   return { seed, relations: [] as Relation[], news: [] as Dispatch[] };
 }
@@ -39,7 +86,7 @@ export const relation = (s: Game, a: number, b: number) =>
   s.world.relations.find((p) => includesRealm(p, a) && other(p, a) === b);
 const npc = (s: Game, id: number) =>
   id !== s.side && id >= 0 && !domestic(id) && id < s.wars.length;
-function record(
+export function record(
   s: Game,
   kind: Action,
   a: number,
@@ -52,13 +99,20 @@ function record(
   // Never discard the record of who annexed a country.
   if (news.length > 100) {
     let i = news.length - 1;
-    while (i > 0 && news[i].kind === "吞并") i--;
+    while (i > 0 && ["吞并", "纳土"].includes(news[i].kind)) i--;
     news.splice(i, 1);
   }
 }
 export function pruneWorld(s: Game, owners: Set<number>) {
   s.world.relations = s.world.relations.filter(
-    (p) => owners.has(p.a) && owners.has(p.b) && npc(s, p.a) && npc(s, p.b),
+    // An envoy can negotiate peace mid-month. Expire it on the actual date,
+    // without waiting for the next monthly diplomacy turn.
+    (p) =>
+      (p.kind !== "停战" || p.until > s.day) &&
+      owners.has(p.a) &&
+      owners.has(p.b) &&
+      npc(s, p.a) &&
+      npc(s, p.b),
   );
 }
 function intact(s: Game, id: number) {
@@ -104,6 +158,7 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
       // Prefer a neighbor exposed on several fronts, but avoid opening a third war.
       if (
         touch &&
+        !patron(s, a) &&
         (charter(s, a)?.ties?.command ?? -1) < 0 &&
         modifiers(s, a).aggression > -2 &&
         strength >= 2000 &&
@@ -309,14 +364,21 @@ function battle(
   const { a, b, i, j, levies, force, seat } = best;
   const target = s.cities[j],
     home = target.guards;
-  const pact = s.world.relations.find(
-    (p) => p.kind === "结盟" && includesRealm(p, b),
-  );
+  const protector = patron(s, b);
+  const pact = [
+    protector,
+    s.world.relations.find((p) => p.kind === "结盟" && includesRealm(p, b)),
+  ].find((p) => {
+    if (!p) return false;
+    const id = other(p, b);
+    return (
+      id !== a &&
+      !["停战", "结盟", "宗藩"].includes(relation(s, id, a)?.kind ?? "") &&
+      !rulerHeld(s, id)
+    );
+  });
   const ally = pact ? other(pact, b) : -1;
-  const canHelp =
-    ally >= 0 &&
-    !["停战", "结盟"].includes(relation(s, ally, a)?.kind ?? "") &&
-    !rulerHeld(s, ally);
+  const canHelp = ally >= 0;
   // Reinforcements can traverse friendly land, but cannot cross a siege.
   const line = [j],
     relief: { city: number; n: number }[] = [];
@@ -337,7 +399,9 @@ function battle(
       const n = Math.min(
         c.guards - 650,
         Math.floor(c.guards * 0.25),
-        c.owner === b ? 3000 - help : 2400 - foreign,
+        c.owner === b
+          ? 3000 - help
+          : (protector && pact === protector ? 4000 : 2400) - foreign,
       );
       if (n <= 0) continue;
       relief.push({ city: k, n });
@@ -423,6 +487,11 @@ function battle(
   w.lostB += a === w.a ? ownLoss : losses;
   blocked.add(j);
   blocked.add(i);
+  if (protector && pact === protector && foreign) {
+    protector.aid += foreign;
+    protector.losses += allyLoss;
+    protector.trust = Math.min(100, protector.trust + 5);
+  }
   const aid = foreign
     ? "。" +
       realmName(s, ally) +
@@ -477,6 +546,7 @@ export function worldTurn(s: Game) {
   }
   const staff: string[] = [],
     expired: Pair[] = [];
+  tributeTurn(s);
   for (const p of [...s.world.relations]) {
     if (p.kind !== "交战" && p.until <= s.day) {
       expired.push(p);
@@ -489,6 +559,7 @@ export function worldTurn(s: Game) {
     if (p.kind === "交战" && s.world.relations.includes(p))
       battle(s, p, roll, blocked, staff);
   }
+  seekProtection(s);
   choosePartners(s, roll, expired);
 }
 
@@ -522,7 +593,7 @@ export function validWorld(s: Game) {
     seen.add(key);
     if (r.kind === "交战") {
       if (![r.lostA, r.lostB, r.wonA, r.wonB].every(nat)) return false;
-    } else {
+    } else if (r.kind !== "宗藩") {
       if (
         (r.kind !== "停战" && r.kind !== "结盟") ||
         r.until !== r.since + (r.kind === "结盟" ? 180 : 90) ||
@@ -536,21 +607,32 @@ export function validWorld(s: Game) {
       }
     }
   }
+  if (!validProtectorates(s)) return false;
   let day = s.day;
   for (const e of world.news) {
     if (
       !pair(e) ||
       !nat(e.day) ||
       e.day > day ||
-      !["宣战", "结盟", "盟满", "议和", "吞并", "守住", "攻克"].includes(
-        e.kind,
-      ) ||
+      ![
+        "宣战",
+        "结盟",
+        "盟满",
+        "议和",
+        "吞并",
+        "守住",
+        "攻克",
+        "称臣",
+        "续封",
+        "脱藩",
+        "纳土",
+      ].includes(e.kind) ||
       typeof e.detail !== "string" ||
       e.detail.length > 240
     )
       return false;
     if (
-      ["攻克", "吞并", "守住"].includes(e.kind)
+      ["攻克", "吞并", "守住", "纳土"].includes(e.kind)
         ? !nat(e.city) || !s.cities[e.city]
         : e.city !== -1
     )

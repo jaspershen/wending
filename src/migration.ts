@@ -301,6 +301,28 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  // Existing relations carry over. Foreign protectorates arise only on future turns.
+  53: (old) => {
+    const { world, day } = old;
+    if (
+      !record(world) ||
+      !Array.isArray(world.relations) ||
+      typeof day !== "number"
+    )
+      invalid();
+    // Earlier saves could still hold a truce that expired between two monthly turns.
+    const relations = world.relations.filter(
+      (r) =>
+        !(
+          record(r) &&
+          r.kind === "停战" &&
+          typeof r.since === "number" &&
+          r.until === r.since + 90 &&
+          r.until <= day
+        ),
+    );
+    return { ...old, version: 54, world: { ...world, relations } };
+  },
   52: (old) => {
     if (!record(old.embassy) || !Array.isArray(old.embassy.pacts)) invalid();
     return {
