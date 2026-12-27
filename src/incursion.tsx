@@ -1,3 +1,4 @@
+import { OrdersHint } from "./doctrine-view.tsx";
 import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { pressure, rescueFor, awaitingOrders } from "./blockade.ts";
@@ -88,6 +89,7 @@ export function EnemyOrders({
                 )
               )}
             </div>
+            <OrdersHint s={s} r={r} />
             {r.siege && (
               <small>
                 已守 {s.day - r.siege.since} 日 · 坚固 {r.siege.fort} · 预计可守{" "}

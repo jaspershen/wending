@@ -95,12 +95,12 @@ test("V0.51 附庸迁档保留原期限、兵力、贡额与现金，不倒推�
   });
   old.truce[3] = old.day + 360;
   const s = reload(decode(JSON.stringify(old)));
-  assert.equal(s.version, 58);
+  assert.equal(s.version, 59);
   assert.equal(tribute(s, 3), 500);
   assert.deepEqual(ties(s), newTies());
   const restored = structuredClone(s);
   delete restored.embassy.pacts[0].ties;
-  const { survey, arsenal, league, ...prior } = restored;
+  const { survey, rivals, arsenal, league, ...prior } = restored;
   assert.deepEqual({ ...prior, version: 52 }, old);
 });
 test("减贡实际改变月贡和预算预测，一月只收一次，拒绝重复调额", () => {

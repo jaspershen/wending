@@ -8298,3 +8298,93 @@ details.spy-letter summary small {
 .ov-tabs button {
   gap: 4px;
 }
+
+.rival-list,
+.rival-tech,
+.rival-actions {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rival-list {
+  padding-top: 6px;
+}
+.rival-list button,
+.rival-actions button {
+  border: 1px solid #b49260;
+  border-radius: 4px;
+  background: linear-gradient(#fffaf0, #f4e8c7);
+  font-size: 15px;
+  min-height: 42px;
+  padding: 5px 1px;
+  position: relative;
+}
+.rival-actions button:last-child,
+.rival-list button[aria-pressed="true"] {
+  background: #1e524b;
+  color: #ffedc1;
+}
+.rival-list i {
+  position: absolute;
+  right: -3px;
+  top: -6px;
+  border-radius: 4px;
+  font: 12px/17px serif;
+  background: #a03c28;
+  color: white;
+  padding: 0 2px;
+}
+.rival-meter {
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffff35;
+  margin: 8px 0;
+}
+.rival-meter i {
+  height: 100%;
+  background: #f7cb7c;
+  border-radius: inherit;
+}
+.rival-tech {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  font-size: 14px;
+  margin: 9px 0;
+}
+.rival-tech div {
+  background: #f4e9c9;
+  padding: 7px 0;
+  border-radius: 4px;
+  color: #204d47;
+}
+.rival-tech span {
+  display: block;
+  font-size: 13px;
+}
+.rival-actions {
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+}
+.rival-desk .watch-title strong,
+.rival-desk summary {
+  color: #863a24;
+  font-weight: bold;
+}
+.orders-hint {
+  display: grid;
+  grid-column: 1/-1;
+  gap: 3px;
+  margin: 8px 0;
+  padding: 7px 9px;
+  border-left: 3px solid #ac7136;
+  background: #f6edda;
+  color: #56462f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.orders-hint b {
+  color: #843a23;
+}
+.orders-hint .plan-broken {
+  color: #196058;
+  font-weight: bold;
+}

@@ -59,9 +59,9 @@ test("V0.59 的在库、随军、赐号与常备编制原样保留，御览台�
     new URL("./fixtures/v57-regiment.json", import.meta.url),
     "utf8",
   );
-  const { survey, version, ...rest } = reload(decode(raw));
+  const { survey, rivals, version, ...rest } = reload(decode(raw));
   assert.deepEqual(survey, newSurvey());
-  assert.equal(version, 58);
+  assert.equal(version, 59);
   assert.deepEqual({ ...rest, version: 57 }, JSON.parse(raw));
 });
 test("合批预览不改变原局，逐案复核和单独照准一致，保留批录", () => {

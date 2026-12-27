@@ -1,3 +1,10 @@
+import {
+  newRivals,
+  validRivals,
+  rivalMonth,
+  recordCommand,
+  countered,
+} from "./doctrine.ts";
 import { newSurvey, closeMonth, validSurvey } from "./overview.ts";
 import {
   type Roll,
@@ -483,7 +490,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 58;
+export const SAVE_VERSION = 59;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -497,6 +504,7 @@ export function fresh() {
     league: newLeague(),
     arsenal: newArsenal(),
     survey: newSurvey(),
+    rivals: newRivals(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -2685,6 +2693,7 @@ function runSieges(s: Game) {
       }
       continue;
     }
+    if (r.siege) recordCommand(s, r.owner, result === "陷落", r);
     const w = theater(s, r.owner),
       c = s.cities[r.target];
     cancelRescue(s, r);
@@ -2847,6 +2856,7 @@ export function advance(
     closeMonth(s);
     s.day++;
     arsenalDay(s);
+    rivalMonth(s);
     replenishGear(s);
     if (beginYear(s))
       log(
@@ -4136,6 +4146,14 @@ export function finish(
     win = result === "大捷";
   const gloryGain = Math.min(8, 100 - s.glory);
   const enemy = b.defense ? attacker(s, b.target) : c.owner;
+  if (b.duration > 0 && enemy !== undefined && (!b.defense || b.assault))
+    recordCommand(
+      s,
+      b.assault?.owner ?? enemy,
+      !win,
+      b.assault,
+      b.difficulty ?? 0,
+    );
   const tookSeat = win && !b.defense && courtSeat(s, c.owner) === b.target;
   if (tookSeat && isFront(b)) b.tookCapital = true;
   const fall =
@@ -4463,6 +4481,26 @@ export function tick(s: Game, b: Battle = s.battle!) {
       : 0);
   const closed = b.phase && b.wall > 0;
   const enemy = opposition(s, b, enemySkill);
+  if (b.duration === 1 && b.assault?.plan) {
+    const r = b.assault,
+      p = r.plan!;
+    note(
+      b,
+      "敌军" +
+        p.role +
+        " · " +
+        p.tactic +
+        (b.sortie
+          ? " · 途中遭截"
+          : countered(s, r)
+            ? "已破"
+            : p.tactic === "强攻"
+              ? " · 恃械攻城"
+              : p.tactic === "围点打援" && isFront(b) && b.origin === b.target
+                ? " · 就地迎敌，避开伏兵"
+                : " · 前六刻谨防突击"),
+    );
+  }
   // Only the first ranks reach an intact gate. Extra troops can replace losses.
   const frontage = closed
     ? Math.min(1, enemy.frontage / Math.max(1, combined))
@@ -5945,6 +5983,7 @@ export function valid(obj: unknown): obj is Game {
     league,
     arsenal,
     survey,
+    rivals: rivalStates,
     ...fixed
   } = base;
   if (
@@ -6064,6 +6103,7 @@ export function valid(obj: unknown): obj is Game {
     !validLeague(s) ||
     !validArsenal(s) ||
     !validSurvey(s) ||
+    !validRivals(s) ||
     !validEmbassy(s) ||
     !validDesk(s) ||
     !validRecords(s) ||

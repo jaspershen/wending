@@ -1,3 +1,4 @@
+import { newRivals } from "./doctrine.ts";
 import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
@@ -62,11 +63,12 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 58,
+    version: 59,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
     survey: newSurvey(),
+    rivals: newRivals(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

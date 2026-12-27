@@ -1,3 +1,5 @@
+import { RivalDesk } from "./doctrine-view.tsx";
+import { staffFor } from "./doctrine.ts";
 import { Overview } from "./overview-view.tsx";
 import { Arsenal } from "./arsenal-view.tsx";
 import { VassalDesk, VassalLink } from "./vassal-view.tsx";
@@ -515,6 +517,11 @@ function App({
     own = c.owner === s.side,
     b = s.battle,
     our = held(s);
+  const [rivalId, setRivalId] = useState(-1);
+  function rivals(id = -1) {
+    setRivalId(id);
+    open("敌情研判");
+  }
   function military(tab: number, target = -1) {
     feature(target);
     tell("");
@@ -1805,6 +1812,16 @@ function App({
                     id={country}
                     open={() => open("列国朝廷")}
                   />
+                  {staffFor(s, country) &&
+                    s.cities.some((c) => c.owner === country) && (
+                      <button
+                        className="wide watch-link"
+                        onClick={() => rivals(country)}
+                      >
+                        <b>敌情研判</b>
+                        <span>主力与军备 ›</span>
+                      </button>
+                    )}
                   <RealmProfile
                     s={s}
                     info={all.find((r) => r.id === country)!}
@@ -1980,6 +1997,10 @@ function App({
                   <h3>朝廷派系与权力斗争</h3>
                   <p>
                     从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
+                  </p>
+                  <h3>敌情研判</h3>
+                  <p>
+                    从「军务」或各国「势力详情」查阅主力历练、整补和军备。标准、困难下列国按邻军、地形和驻防选取进攻方向。斥候可以破解偷袭和伏兵，强攻宜断粮，多国协同可逐路击退或议和分化。
                   </p>
                   <h3>军团机动与野战</h3>
                   <p>
@@ -2275,6 +2296,15 @@ function App({
                     {n === step ? " ✓" : ""}
                   </button>
                 ))}
+              {scene === "敌情研判" && (
+                <RivalDesk
+                  s={s}
+                  initial={rivalId}
+                  update={update}
+                  defend={(i) => military(0, i)}
+                  spy={(i) => spies(i)}
+                />
+              )}
               {scene === "军器监" && (
                 <Arsenal s={s} update={update} back={() => open("军务")} />
               )}
@@ -2435,6 +2465,7 @@ function App({
               )}
               {scene === "军务" && (
                 <Command
+                  rivals={() => rivals()}
                   arsenal={() => open("军器监")}
                   armory={() => open("兵种与天时")}
                   theaters={() => open("战区与会战")}
@@ -2817,7 +2848,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.60　{cache}</p>
+                  <p>陈桥风云　V0.61　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>

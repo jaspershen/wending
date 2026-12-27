@@ -1,3 +1,4 @@
+import { siegeModifier } from "./doctrine.ts";
 import { brief, validSortie } from "./maneuvers.ts";
 import {
   rations,
@@ -37,24 +38,28 @@ export function shelter(s: Game, r: Invasion): Siege {
     consumed: 0,
   };
 }
-export function pressure(s: Game, r: Invasion) {
+export function pressure(s: Game, r: Invasion, resolvingToday = false) {
   const city = s.cities[r.target],
     garrison = sum(cityTroops(s, r.target));
   const n = strengthOf(r),
     power = Math.min(5, Math.floor(garrison / 2000));
-  const damage = Math.max(
-    3,
-    6 + r.difficulty + Math.floor(n / 3000) - power - (city.wall >= 70 ? 1 : 0),
-  );
+  const first = resolvingToday ? s.day : Math.max(s.day, r.arrival) + 1;
+  const base =
+    6 + r.difficulty + Math.floor(n / 3000) - power - (city.wall >= 70 ? 1 : 0);
+  const hurt = (day: number) => Math.max(3, base + siegeModifier(s, r, day));
+  const damage = hurt(first);
   const grain = 40 + Math.ceil(city.pop / 3000) + Math.ceil(garrison / 250);
   const fort = (r.siege ?? shelter(s, r)).fort;
   // The calendar applies the siege ration before regular army upkeep.
   const daily = rations(s) + grain;
   const fed = s.grain < grain ? 0 : 1 + Math.floor((s.grain - grain) / daily);
-  const days =
-    fed * damage >= fort
-      ? Math.ceil(fort / damage)
-      : fed + Math.ceil((fort - fed * damage) / (damage + 5));
+  // Forecast at current force levels, allowing the surprise bonus to lapse.
+  let days = 0,
+    left = fort;
+  while (left > 0) {
+    left -= hurt(first + days) + (days >= fed ? 5 : 0);
+    days++;
+  }
   return { garrison, grain, damage, fort, days };
 }
 export const rescueFor = (s: Game, r: Invasion) =>
@@ -78,7 +83,7 @@ export function survivors(r: Invasion, left: number) {
 export function siegeDay(s: Game, r: Invasion) {
   const h = r.siege;
   if (!h || s.day <= h.since) return;
-  const p = pressure(s, r),
+  const p = pressure(s, r, true),
     c = s.cities[r.target],
     war = theater(s, r.owner);
   const food = Math.min(s.grain, p.grain);

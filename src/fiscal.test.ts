@@ -1,3 +1,4 @@
+import { newRivals } from "./doctrine.ts";
 import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
@@ -71,11 +72,12 @@ test("V43 升级逐项保留旧政令和战局，既往开支不追记", () => {
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 58,
+    version: 59,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
     survey: newSurvey(),
+    rivals: newRivals(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

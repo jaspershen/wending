@@ -1,3 +1,4 @@
+import { tactics as raidTactic } from "./doctrine.ts";
 import {
   type Game,
   type Battle,
@@ -397,6 +398,7 @@ export function changeAxis(s: Game, r: Invasion) {
   m.shifted = true;
   m.cleared = false;
   r.target = other;
+  if (r.plan) r.plan.tactic = raidTactic(s, r, r.plan.role);
   report(
     s,
     "敌军避开" +
@@ -435,7 +437,11 @@ export function marchDay(s: Game, r: Invasion) {
   const m = (r.march ??= newMarch(r, s.world.seed, s.day - 1));
   const blocked = disrupted(s, r.origin) || m.cut;
   const siege = !!r.siege;
-  const burn = 1 + Number(!!blocked) + Number(siege && m.cleared);
+  const burn =
+    1 +
+    Number(!!blocked) +
+    Number(siege && m.cleared) +
+    Number(siege && r.plan?.tactic === "强攻");
   m.food = Math.max(0, m.food - burn);
   if (siege) {
     if (

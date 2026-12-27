@@ -1,3 +1,4 @@
+import { newRivals } from "./doctrine.ts";
 import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
@@ -71,11 +72,12 @@ test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的�
   const raw = file("v37-envoy");
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 58,
+    version: 59,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
     survey: newSurvey(),
+    rivals: newRivals(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

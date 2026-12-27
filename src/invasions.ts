@@ -1,3 +1,4 @@
+import { type Plan, threatScore, planOrders, validPlan } from "./doctrine.ts";
 import { modifiers } from "./foreign-state.ts";
 import { type MarchState, validMarch, validSortie } from "./maneuvers.ts";
 import { type Siege, validSiege } from "./blockade.ts";
@@ -9,6 +10,7 @@ import { validDifficulty } from "./opposition.ts";
 import { depot } from "./regions.ts";
 
 export type Invasion = {
+  plan?: Plan;
   siege?: Siege;
   march?: MarchState;
   owner: number;
@@ -82,7 +84,12 @@ export function mobilize(
           s.cities[target].wall * 40 +
           (target === s.hq ? 8000 : 0) -
           c.guards;
-        return { owner: c.owner, origin, target, score };
+        return {
+          owner: c.owner,
+          origin,
+          target,
+          score: threatScore(s, c.owner, target, score),
+        };
       });
   });
   const joint =
@@ -202,6 +209,7 @@ export function mobilize(
         a.origin,
         result.flatMap((r) => [r.leader, r.deputy]),
       );
+  planOrders(s, result);
   return result;
 }
 
@@ -267,6 +275,7 @@ export function validInvasions(s: Game) {
       ) ||
       strengthOf(r) < 1000 ||
       !validMarch(r) ||
+      !validPlan(s, r) ||
       typeof r.leader !== "string" ||
       typeof r.deputy !== "string" ||
       (!r.leader && r.deputy)

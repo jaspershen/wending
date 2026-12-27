@@ -2947,6 +2947,7 @@ export function FrontCard({
   );
 }
 export function Command({
+  rivals,
   arsenal,
   armory,
   theaters,
@@ -2964,6 +2965,7 @@ export function Command({
   city: number;
   initial: number;
   featured: number;
+  rivals: () => void;
   arsenal: () => void;
   armory: () => void;
   theaters: () => void;
@@ -3081,6 +3083,15 @@ export function Command({
           </button>
         ))}
       </div>
+      <button className="wide watch-link" onClick={rivals}>
+        <b>敌情研判</b>
+        <span>
+          {s.invasions.length
+            ? s.invasions.length + " 路来袭"
+            : "列国主力与军备"}{" "}
+          ›
+        </span>
+      </button>
       {(tab === 0 || tab === 2) && <Maneuvers s={s} update={update} />}
       <TheaterLink s={s} open={theaters} />
       <ArsenalLink s={s} open={arsenal} />

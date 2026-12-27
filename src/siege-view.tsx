@@ -1,3 +1,4 @@
+import { OrdersHint } from "./doctrine-view.tsx";
 import { useState } from "react";
 import {
   type Game,
@@ -69,6 +70,7 @@ export function SiegeDesk({ s, r, update }: Props) {
           <span>约可守 {p.days} 日</span>
         </div>
       </section>
+      <OrdersHint s={s} r={r} />
       <div className="watch-line">
         <strong>守城待援</strong>
         <small>

@@ -1,3 +1,4 @@
+import { homePower, recordCommand } from "./doctrine.ts";
 import {
   type Protectorate,
   patron,
@@ -422,14 +423,22 @@ function battle(
     def = leader(b, j);
   const guard = stationAt(s, b, j);
   const garrison = home + help + foreign + (guard?.men ?? 0);
-  const attack = warPower(s, a) * force * atk.power * (0.82 + roll() * 0.36);
+  const attack =
+    homePower(s, a, j, false) *
+    warPower(s, a) *
+    force *
+    atk.power *
+    (0.82 + roll() * 0.36);
   const defense =
+    homePower(s, b, j, true) *
     warPower(s, b) *
     (garrison + 2 * (guard?.men ?? 0)) *
     def.power *
     (1 + target.wall / 210 + (seat ? 0.25 : 0)) *
     (0.82 + roll() * 0.36);
   const won = attack > defense;
+  recordCommand(s, a, won);
+  recordCommand(s, b, !won);
   const losses = Math.min(
     force,
     Math.round(force * (won ? 0.12 : 0.29) + Math.min(force, garrison) * 0.16),

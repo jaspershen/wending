@@ -37,6 +37,7 @@ export const shortcuts = [
   "局势",
   "军区",
   "文官与朝廷",
+  "敌情研判",
 ] as const;
 export const triggers = [
   "来袭与前线告急",

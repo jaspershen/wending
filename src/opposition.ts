@@ -1,3 +1,4 @@
+import { enemyPower } from "./doctrine.ts";
 import { disrupted } from "./intel-state.ts";
 import type { Game, Battle } from "./game.ts";
 import { courtSeat, exits } from "./war.ts";
@@ -104,6 +105,7 @@ export function opposition(s: Game, b: Battle, skill: number) {
     pressure:
       (!b.defense && disrupted(s, b.target) ? 0.8 : 1) *
       command *
+      enemyPower(s, b) *
       rules.pressure *
       (level && seat ? 1.25 : 1),
     breach: rules.breach,

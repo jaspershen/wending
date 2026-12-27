@@ -1,3 +1,4 @@
+import { OrdersHint } from "./doctrine-view.tsx";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import {
@@ -255,6 +256,7 @@ function Road({ s, r, update }: Props & { r: Invasion }) {
         {m.cut ? " · 粮道已断" : ""}
         {m.cleared ? " · 已清野" : ""}
       </small>
+      <OrdersHint s={s} r={r} />
       <div className="field-actions">
         {!info.exact && (
           <button

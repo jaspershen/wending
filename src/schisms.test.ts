@@ -54,9 +54,18 @@ test("V0.50 旧档追加独立国别，原军令、条约、朝局和兵额逐�
     new URL("./fixtures/v51-foreign.json", import.meta.url),
     "utf8",
   );
-  const { wars, truce, version, survey, arsenal, league, schisms, ...rest } =
-    reload(decode(raw));
-  assert.equal(version, 58);
+  const {
+    wars,
+    truce,
+    version,
+    survey,
+    rivals,
+    arsenal,
+    league,
+    schisms,
+    ...rest
+  } = reload(decode(raw));
+  assert.equal(version, 59);
   assert.deepEqual(
     {
       ...rest,
