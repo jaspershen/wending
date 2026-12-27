@@ -1,3 +1,4 @@
+import { inactive } from "./careers.ts";
 import { activeIntel } from "./intel-state.ts";
 import { civilOffice } from "./civil.ts";
 import {
@@ -213,7 +214,9 @@ export const people: Record<string, [string, string]> = {
 export function courtPeople(s: Game, id: number) {
   const ruler = id === s.side && id !== 0 ? s.officers[0].name : sovereigns[id];
   const roster = s.officers
-    .filter((o, i) => (id === s.side ? o.hired : service(s, i) === id))
+    .filter((o, i) =>
+      id === s.side ? o.hired && !inactive(s, i) : service(s, i) === id,
+    )
     .map((o) => o.name);
   const names = Array.from(
     new Set([...roster, ...(historical[id]?.split(" ") ?? [])]),
@@ -223,6 +226,8 @@ export function courtPeople(s: Game, id: number) {
 export function posting(s: Game, id: number) {
   const o = s.officers[id];
   if (!o) return "";
+  if (inactive(s, id))
+    return s.careers.files.find((p) => p.id === o.id)!.status;
   const jailer = captor(s, id);
   if (jailer) return "被" + factions[jailer.enemy] + "扣押";
   if (detained(s, id)) return "被俘待处置";

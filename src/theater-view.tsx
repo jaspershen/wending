@@ -1,3 +1,4 @@
+import { Compatibility } from "./careers-view.tsx";
 import { Kit, BattleGround, Weather } from "./arms-view.tsx";
 import { kits } from "./arms.ts";
 import { strengthOf } from "./invasions.ts";
@@ -249,6 +250,14 @@ function Found({ s, update, back }: Props & { back: () => void }) {
       <small>
         以上预设会重填各路，可继续修改。主力主将兼任大元帅。可新编或调入本国边境的闲置军团。新军优先抽调禁军，继以附近城防军，最后动用亲军。
       </small>
+      {n > 0 && o.strategy === "合兵会战" && (
+        <Compatibility
+          s={s}
+          team={corps.flatMap((a, i) =>
+            roster[i].role === "预备" ? [] : [a.leader],
+          )}
+        />
+      )}
       {roster.map((r, i) => (
         <section className="theater-unit" key={i}>
           <div className="theater-head">

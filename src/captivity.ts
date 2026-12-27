@@ -1,3 +1,4 @@
+import { tiesToCourt } from "./careers.ts";
 import { honors } from "./loyalty.ts";
 import type { Game, Battle } from "./game.ts";
 import type { Conflict } from "./war.ts";
@@ -64,7 +65,8 @@ export function defectionChance(s: Game, enemy: number, p: Hostage) {
     0.6 * prestige(s, enemy) -
     0.7 * s.officers[p.id].loyal -
     0.15 * s.glory +
-    pressure;
+    pressure -
+    tiesToCourt(s, p.id);
   return Math.max(1, Math.min(85, Math.round(risk)));
 }
 
@@ -96,7 +98,8 @@ export function recruitChance(s: Game, w: Conflict, id: number) {
       0.6 * s.glory -
       0.8 * s.officers[id].loyal +
       advantage +
-      (fallen ? 20 : 0),
+      (fallen ? 20 : 0) +
+      tiesToCourt(s, id),
   );
 }
 export function talkChance(s: Game, w: Conflict, p: Hostage) {

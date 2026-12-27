@@ -1,3 +1,4 @@
+import { inactive } from "./careers.ts";
 import { clamp, date, factions, fmt, log, type Game } from "./game.ts";
 import { captor, rejoin } from "./captivity.ts";
 import { unemployed } from "./command.ts";
@@ -55,7 +56,7 @@ const official = (s: Game, name: string) =>
 const current = (s: Game, e: Episode) =>
   s.cities.find((c) => c.id === e.city && c.owner === s.side);
 const present = (s: Game, i: number) =>
-  i > 0 && s.officers[i].hired && !captor(s, i);
+  i > 0 && s.officers[i].hired && !inactive(s, i) && !captor(s, i);
 const cao = (s: Game) => s.officers.findIndex((o) => o.id === "曹彬");
 const wars = (s: Game) => s.wars.flatMap((v, i) => (v ? [factions[i]] : []));
 const flooded = new Set("开封 郑州 滑州 澶州 卫州 郓州 曹州 濮州".split(" "));

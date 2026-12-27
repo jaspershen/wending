@@ -74,12 +74,13 @@ test("旧档只增加空的奏折与朝议，无补扣、无追奏，原有中�
     chronicle,
     embassy,
     desk,
+    careers,
     arms,
     theaters,
     ...old
   } = decode(raw);
   assert.deepEqual({ ...old, version: 30 }, JSON.parse(raw));
-  assert.equal(version, 40);
+  assert.equal(version, 41);
   assert.equal(counsel.papers.length, 0);
   const s = decode(raw);
   advance(s, 1);

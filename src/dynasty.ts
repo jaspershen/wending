@@ -1,3 +1,4 @@
+import { inactive } from "./careers.ts";
 import { type Game, clamp, log, date, imperialCommand } from "./game.ts";
 import { honors } from "./loyalty.ts";
 import { captor } from "./captivity.ts";
@@ -225,7 +226,7 @@ function succeed(s: Game, reason: Reign["reason"]) {
   r.style = effect.politics >= effect.skill ? 4 : 0;
   s.glory = effect.glory;
   for (const [i, o] of s.officers.entries())
-    if (i && o.hired && !captor(s, i))
+    if (i && o.hired && !inactive(s, i) && !captor(s, i))
       o.loyal = clamp(o.loyal + effect.support);
   h.gen++;
   h.since = s.day;

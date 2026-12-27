@@ -1,3 +1,5 @@
+import { Careers, CareerBrief } from "./careers-view.tsx";
+import { inactive } from "./careers.ts";
 import { Armory, Weather, BattleGround } from "./arms-view.tsx";
 import { Theaters, TheaterLink } from "./theater-view.tsx";
 import { WatchLink, WatchDesk } from "./watch-view.tsx";
@@ -405,12 +407,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const [speed, run] = useState(initial.battle?.mode === 2 ? 20 : 0),
     [lane, pick] = useState(1),
     [officerTab, filter] = useState(0),
+    [careerId, readCareer] = useState(1),
     [panel, show] = useState(true);
   const roster = officerTab === 0;
   function listed(tab: number, i: number) {
     if (tab === 2)
       return defectorRealm(s, i) !== undefined && !unemployed(s, i);
-    return tab === 0 ? s.officers[i].hired : unemployed(s, i);
+    return tab === 0
+      ? s.officers[i].hired && !inactive(s, i)
+      : unemployed(s, i);
   }
   const [map, setMap] = useState(() => {
     try {
@@ -887,7 +892,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
   const insurgents = rebels.filter((id) => s.wars[s.cities[id].owner]);
   const uneasy = s.officers
     .flatMap((o, i) =>
-      i && o.hired && !captor(s, i) && o.loyal <= danger ? [i] : [],
+      i && o.hired && !inactive(s, i) && !captor(s, i) && o.loyal <= danger
+        ? [i]
+        : [],
     )
     .sort((a, b) => s.officers[a].loyal - s.officers[b].loyal);
   const alert = insurgents.length
@@ -1629,6 +1636,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
                   </p>
+                  <h3>将录与交游</h3>
+                  <p>
+                    在「将领」中点将录，查看各国将领的专长、性格、师承和近事。战斗增长历练，同阵结交或结怨。师徒每十日均空闲且无伤时传授主修。可赐宴、调解、准许结义或延医治伤。致仕后仍可从将录起复，已辞世者只留生平。
+                  </p>
                   <h3>兵种与天时</h3>
                   <p>
                     军务中按军阶设置七兵种，合计须为
@@ -1989,6 +2000,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <Deployment s={s} city={city} update={update} rally={rally} />
                 </>
               )}
+              {scene === "将录与交游" && (
+                <Careers
+                  s={s}
+                  initial={careerId}
+                  update={update}
+                  back={() => open("将领")}
+                />
+              )}
               {scene === "将领" && (
                 <>
                   <div className="tabs">
@@ -2003,6 +2022,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       </button>
                     ))}
                   </div>
+                  <button
+                    className="wide watch-link"
+                    onClick={() => {
+                      readCareer(1);
+                      open("将录与交游");
+                    }}
+                  >
+                    <UsersRound size={16} />
+                    <b>将录与交游</b>
+                    <span>成长 · 师承 · 履历</span>
+                  </button>
                   <p>
                     声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/
                     {ORDERS_PER_TEN_DAYS}
@@ -2070,6 +2100,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                                 "需声望 " + (o.skill - 28)
                               )}
                             </small>
+                            {i > 0 && (
+                              <CareerBrief
+                                s={s}
+                                i={i}
+                                open={() => {
+                                  readCareer(i);
+                                  open("将录与交游");
+                                }}
+                              />
+                            )}
                             <details className="officer-bio">
                               <summary aria-label={o.name + "小传"}>
                                 人物小传
@@ -2273,7 +2313,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.40　{cache}</p>
+                  <p>陈桥风云　V0.41　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

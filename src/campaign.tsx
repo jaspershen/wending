@@ -1,3 +1,4 @@
+import { Compatibility } from "./careers-view.tsx";
 import { ArmsLink, Recon, BattleGround, LegionKit } from "./arms-view.tsx";
 import { tableFor, distribute, routeDays } from "./arms.ts";
 import { TheaterLink } from "./theater-view.tsx";
@@ -793,6 +794,10 @@ function StaffControls({
     ids.map((i) => s.officers[i].name).join("、") || "未任命";
   return (
     <section className="staff-picker">
+      <Compatibility
+        s={s}
+        team={[leader, ...staff.deputies, ...staff.generals]}
+      />
       <div className="field-action">
         主将
         <select
@@ -2160,6 +2165,10 @@ export function Deployment({
           </small>
         )}
       </div>
+      <Compatibility
+        s={s}
+        team={[leader, ...staff.deputies, ...staff.generals]}
+      />
       {staffIssue && <small className="caution">{staffIssue}</small>}
       <small>胜后留驻前线。议和或灭国后请旨，未经确认不会解散。</small>
       <Muster
@@ -2324,6 +2333,7 @@ function StaffList({ s, a }: { s: Game; a: Legion | Front }) {
       </span>
       {!!deputies.length && <span>副将　{names(deputies)}</span>}
       {!!extras.length && <span>随军　{names(extras)}</span>}
+      <Compatibility s={s} team={[a.leader, a.deputy, ...a.support]} />
     </div>
   );
 }

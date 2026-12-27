@@ -1,3 +1,4 @@
+import { StaffEffect } from "./careers-view.tsx";
 import { useState } from "react";
 import {
   CloudRain,
@@ -204,6 +205,7 @@ export function BattleGround({
         enemy={b.arms.enemy}
         defense={b.defense}
       />
+      <StaffEffect s={s} b={b} />
       <Roll row={row} />
       {b.arms.forage > 100 && (
         <small>骑兵马料 · 接战耗粮 +{b.arms.forage - 100}%</small>

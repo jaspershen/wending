@@ -1,3 +1,4 @@
+import { newCareers } from "./careers.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -41,7 +42,12 @@ const restored = (s: Game) => decode(JSON.stringify(s));
 test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", () => {
   const old = raw("v39-theater"),
     s = decode(old);
-  assert.deepEqual(s, { ...JSON.parse(old), version: 40, arms: newArms() });
+  assert.deepEqual(s, {
+    ...JSON.parse(old),
+    version: 41,
+    careers: newCareers(),
+    arms: newArms(),
+  });
   assert.equal(deployed(s, s.fronts[0]), undefined);
   const first = s.legions.find((a) => a.wing)!.ready;
   assert.equal(

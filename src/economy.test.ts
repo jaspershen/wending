@@ -1,3 +1,4 @@
+import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
 import { newTheaters } from "./theaters.ts";
 import { newDesk } from "./watch.ts";
@@ -44,7 +45,8 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 40,
+    version: 41,
+    careers: newCareers(),
     arms: newArms(),
     theaters: newTheaters(),
     desk: newDesk(),

@@ -1,3 +1,4 @@
+import { tiesToCourt } from "./careers.ts";
 import { speakers } from "./special.ts";
 import { SpecialCouncil } from "./special-view.tsx";
 import { Embassy } from "./embassy-view.tsx";
@@ -227,7 +228,8 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
               </strong>
             </div>
             <small>
-              对我忠诚 {o.loyal} · 我方声望 {s.glory}
+              对我忠诚 {o.loyal} · 我方声望 {s.glory} · 本朝人缘{" "}
+              {tiesToCourt(s, p.id)}
             </small>
             <small>
               {sovereigns[w.enemy]}声望 {prestige(s, w.enemy)} · 已扣押{" "}
@@ -399,7 +401,8 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                 {g.action === "待处置" ? (
                   <>
                     <small>
-                      原主忠诚 {o.loyal} · 我方声望 {s.glory} · 招降成功率{" "}
+                      原主忠诚 {o.loyal} · 我方声望 {s.glory} · 本朝人缘{" "}
+                      {tiesToCourt(s, g.id)} · 招降成功率{" "}
                       <b>{recruitChance(s, w, g.id)}%</b>
                     </small>
                     {wait > 0 ? (

@@ -1,4 +1,14 @@
 import {
+  newCareers,
+  validCareers,
+  careerDay,
+  afterAction,
+  fieldBonus,
+  remember,
+  promotePeers,
+  inactive,
+} from "./careers.ts";
+import {
   type Outfit,
   newArms,
   validTable,
@@ -370,11 +380,12 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 40;
+export const SAVE_VERSION = 41;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    careers: newCareers(),
     arms: newArms(),
     world: newWorld(),
     civil: vacantCourt(),
@@ -1860,8 +1871,10 @@ export const power = (s: Game) =>
             ),
           )) /
           (s.scaled ? 2800 : 210) +
-        s.officers.filter((o, i) => o.hired && !captor(s, i) && o.loyal >= 75)
-          .length *
+        s.officers.filter(
+          (o, i) =>
+            o.hired && !inactive(s, i) && !captor(s, i) && o.loyal >= 75,
+        ).length *
           3,
     ),
   );
@@ -2018,6 +2031,7 @@ function leaveService(s: Game, id: number, employer = -1) {
       if (past) past.action = "转投";
     }
   const o = s.officers[id];
+  remember(s, id, employer >= 0 ? "转投" + factions[employer] : "离开本朝");
   o.hired = false;
   o.loyal = 55;
   o.honors = {
@@ -2133,7 +2147,7 @@ function depart(s: Game, i: number) {
 }
 function reviewLoyalty(s: Game, random: () => number) {
   for (const [i, o] of s.officers.entries()) {
-    if (!i || !o.hired || captor(s, i)) continue;
+    if (!i || !o.hired || inactive(s, i) || captor(s, i)) continue;
     noticeMerit(s, i);
     const h = o.honors,
       r = review(o, s.day);
@@ -2202,6 +2216,7 @@ function approachCaptives(s: Game, random: () => number) {
       }
       leaveService(s, p.id);
       p.method = "投敌";
+      remember(s, p.id, "降于" + factions[w.enemy]);
       p.offerDay = s.day;
 
       report(
@@ -2328,6 +2343,7 @@ export function advance(
       civilPrior = s.civil.reports[0];
     s.day++;
     houseTurn(s);
+    careerDay(s);
     const completed = progress(s);
     if (completed.length) log(s, "兴业 · " + completed.join("，") + "。");
     settleTrade(s);
@@ -2687,6 +2703,7 @@ export function council(s: Game, kind: string, i = 0) {
             : 1500;
   if (!s.points) return "本旬政令已用尽";
   if (s.money < price) return "府库钱财不足";
+  if ((rank || kind === "赏赐") && inactive(s, i)) return "此人已离任";
   if (kind === "和谈") {
     if (
       i === s.side ||
@@ -2713,6 +2730,8 @@ export function council(s: Game, kind: string, i = 0) {
     if (o.merit < rank.required) return "累计战功不足";
     const h = o.honors;
     h[rank.key]++;
+    remember(s, i, kind + " · " + rank.rank);
+    promotePeers(s, i);
     h.credited = o.merit;
     h.waiting = -1;
     o.loyal = clamp(o.loyal + rank.gain);
@@ -2732,6 +2751,7 @@ export function council(s: Game, kind: string, i = 0) {
     o.loyal = clamp(o.loyal + 12);
     if (o.loyal > danger) o.honors.warned = -1;
     s.trust += 2;
+    remember(s, i, "奉旨受赏");
     log(s, "赏赐" + o.name + "，军心振奋。");
   }
   if (kind === "招揽") {
@@ -2741,6 +2761,7 @@ export function council(s: Game, kind: string, i = 0) {
     rejoin(s, i);
     o.hired = true;
     o.loyal = 65;
+    remember(s, i, "应召来投");
     log(s, o.name + "来投，愿听调遣。");
   }
   s.money -= price;
@@ -2818,7 +2839,13 @@ export function choose(s: Game, i: number) {
       for (const c of s.cities) c.imperial = Math.floor(c.imperial * ratio);
       s.regular = keep - posted(s);
       s.officers.forEach((o, k) => {
-        if (o.hired && k > 0 && o.loyal < 60 && !captor(s, k)) {
+        if (
+          o.hired &&
+          k > 0 &&
+          !inactive(s, k) &&
+          o.loyal < 60 &&
+          !captor(s, k)
+        ) {
           o.hired = false;
           o.honors = { ...honors(o.merit), departures: o.honors.departures };
         }
@@ -3531,6 +3558,7 @@ export function finish(
     );
   if (captive)
     note(b, "俘获敌将" + b.rival + "，可在「外交 → 俘虏」招降或释放。");
+  afterAction(s, b, win);
   b.outcome = result;
   const front = isFront(b) ? b : null;
   const war = enemy === undefined ? undefined : ongoing(s, enemy);
@@ -3544,6 +3572,7 @@ export function finish(
           random,
         )
       : -1;
+  if (lost > 0) remember(s, lost, c.name + "兵败被俘");
   const leaderless =
     lost === b.leader && b.deputy < 0 && !front?.support.length;
   if (front) {
@@ -3755,6 +3784,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
   }
   b.tick++;
   b.duration++;
+  const team = fieldBonus(s, b);
   const troops = deployed(s, b);
   const field =
     b.arms && troops
@@ -3885,7 +3915,15 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const efficiency = field
       ? ((closed ? 100 : field.attack) + (k === 2 ? 0 : bonus)) / 100
       : 1;
-    let hit = a[i] * scale * 0.052 * strength * attack * wave * efficiency;
+    let hit =
+      a[i] *
+      scale *
+      0.052 *
+      strength *
+      attack *
+      wave *
+      efficiency *
+      (1 + team.attack / 100);
     if (closed) {
       hit *= frontage;
       b.wall = Math.max(
@@ -3906,6 +3944,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const hurt =
       (pressure *
         enemy.pressure *
+        (1 - team.protection / 100) *
         ((field?.pressure ?? 100) / 100) *
         (k === 2 ? 1 - bonus / 100 : 1) *
         0.058 *
@@ -3989,6 +4028,7 @@ export function available(s: Game, i: number) {
       (s.battle.leader === i || s.battle.deputy === i)
     ) &&
     !!s.officers[i]?.hired &&
+    !inactive(s, i) &&
     !captor(s, i) &&
     !assigned(s, i) &&
     !civilOffice(s, s.officers[i].id) &&
@@ -4215,6 +4255,7 @@ export function disposeOfficer(
     rejoin(s, id);
     o.hired = true;
     o.loyal = 55;
+    remember(s, id, "受降入仕");
   }
   log(s, (hire ? "招降" : "释放") + factions[w.enemy] + "将领" + o.name + "。");
   return "";
@@ -4264,6 +4305,7 @@ export function recoverOfficer(
     detail = "送还" + s.officers[swap].name + "，";
   } else return "请选择交涉方式";
   p.method = method;
+  remember(s, p.id, method + "归朝");
   report(s, method + "成功，" + detail + name + "已归队，可重新任命。");
   return "";
 }
@@ -5126,6 +5168,7 @@ export function valid(obj: unknown): obj is Game {
     embassy,
     desk,
     theaters,
+    careers,
     ...fixed
   } = base;
   if (
@@ -5294,6 +5337,7 @@ export function valid(obj: unknown): obj is Game {
     if (
       !Number.isInteger(i) ||
       !s.officers[i]?.hired ||
+      (!historicalBattle && inactive(s, i)) ||
       used.has(i) ||
       (!historicalBattle && !!civilOffice(s, s.officers[i].id)) ||
       (!historicalBattle && captor(s, i))
@@ -5610,7 +5654,7 @@ export function valid(obj: unknown): obj is Game {
     )
       return false;
   }
-  if (!validTheaters(s) || !validInvasions(s)) return false;
+  if (!validTheaters(s) || !validInvasions(s) || !validCareers(s)) return false;
   return s.moves.every(
     (m) =>
       matches({ origin: 0, target: 0, departed: 0, arrival: 0 }, m) &&
