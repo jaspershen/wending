@@ -1,3 +1,7 @@
+import { newTies } from "./vassal-state.ts";
+import { recall } from "./vassals.ts";
+import { heldBy } from "./captivity.ts";
+import { realmName } from "./foreign.ts";
 import { court } from "./foreign-state.ts";
 import { historicalAccession } from "./foreign.ts";
 import {
@@ -328,28 +332,37 @@ function vassal(s: Game, id: number) {
   s.embassy.pacts.push({
     realm: id,
     kind: "附庸",
+    ties: newTies(),
     since: s.day,
     until: s.day + 360,
   });
   s.truce[id] = Math.max(s.truce[id], s.day + 360);
 }
-function acceptLand(s: Game, id: number, all: boolean) {
+export function acceptLand(s: Game, id: number, all: boolean, keep = false) {
   const towns = s.cities.flatMap((c, i) =>
     c.owner === id && (all || (near(s, i) && !c.cap)) ? [i] : [],
   );
   const selected = all ? towns : towns.slice(0, 1);
   for (const i of selected) {
     const c = s.cities[i];
-    c.pop += c.guards;
-    c.guards = 0;
-    acquire(s, i, all ? "受降" : "割让");
+    if (!keep) {
+      c.pop += c.guards;
+      c.guards = 0;
+    }
+    acquire(s, i, all ? "纳土" : "割让");
   }
   if (all) {
+    const pact = bond(s, id);
+    if (pact) {
+      recall(s, pact);
+      s.embassy.pacts = s.embassy.pacts.filter((p) => p !== pact);
+    }
+    for (const p of heldBy(s, id)) p.method = "获救";
     scholarFlight(s, id, s.side);
     for (const a of s.legions)
       if (a.banner.enemy === id) {
         delete a.banner.mission;
-        a.review = "吴越纳土，请另行调度。";
+        a.review = realmName(s, id) + "纳土，请另行调度。";
       }
   }
   return selected.map((i) => s.cities[i].name).join("、");

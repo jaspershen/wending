@@ -1,3 +1,5 @@
+import { charter, newTies, validTies, type Ties } from "./vassal-state.ts";
+import { clientDay, withdraw } from "./vassals.ts";
 import { realmName } from "./foreign.ts";
 import { modifiers } from "./foreign-state.ts";
 import { record as inscribe } from "./annals.ts";
@@ -40,7 +42,8 @@ type Envoy = Request & {
   chance: number;
   roll: number;
 };
-type Bond = {
+export type Bond = {
+  ties?: Ties;
   realm: number;
   kind: "盟友" | "附庸";
   since: number;
@@ -87,7 +90,11 @@ export function partners(s: Game, i: number, kind: Kind) {
   return [-1];
 }
 export const tribute = (s: Game, i: number) =>
-  Math.min(500, 40 * s.cities.filter((c) => c.owner === i).length);
+  Math.floor(
+    (Math.min(500, 40 * s.cities.filter((c) => c.owner === i).length) *
+      (charter(s, i)?.ties?.rate ?? 100)) /
+      100,
+  );
 export function expectedTribute(s: Game) {
   const next = s.day + 30 - (s.day % 30);
   return s.embassy.pacts.reduce(
@@ -215,7 +222,7 @@ export function sendEnvoy(s: Game, r: Request, random = Math.random) {
   );
   return "";
 }
-function record(s: Game, text: string) {
+export function record(s: Game, text: string) {
   inscribe(s, "列国", text);
   const z = s.embassy;
   z.news.unshift({ day: s.day, text });
@@ -260,6 +267,7 @@ function resolve(s: Game, r: Envoy) {
   z.pacts.push({
     realm: i,
     kind: client ? "附庸" : "盟友",
+    ...(client ? { ties: newTies() } : {}),
     since: s.day,
     until: s.day + term,
   });
@@ -269,6 +277,9 @@ function resolve(s: Game, r: Envoy) {
 }
 export function prunePacts(s: Game) {
   s.embassy.pacts = s.embassy.pacts.filter((p) => {
+    const guard = p.ties?.guard;
+    if (guard && s.cities[guard.seat].owner !== p.realm)
+      withdraw(s, p, "驻地失守");
     if (!state(s, p.realm)) {
       record(s, realmName(s, p.realm) + "已失国，旧约终止。");
       return false;
@@ -289,12 +300,16 @@ export function embassyTurn(s: Game) {
         const n = tribute(s, p.realm);
         postCash(s, "朝贡", n);
         z.received += n;
+        (p.ties ??= newTies()).paid += n;
         log(s, realmName(s, p.realm) + "进贡 " + fmt(n) + " 贯。");
       }
   }
-  for (const p of z.pacts)
-    if (p.until <= s.day)
+  for (const p of z.pacts) {
+    if (p.until <= s.day) {
+      withdraw(s, p, "约期届满");
       record(s, realmName(s, p.realm) + " · " + p.kind + "之约期满。");
+    } else clientDay(s, p);
+  }
   z.pacts = z.pacts.filter((p) => p.until > s.day);
   for (const r of z.missions)
     if (r.due <= s.day) record(s, subject(s, r) + " · " + resolve(s, r));
@@ -320,7 +335,11 @@ export function validEmbassy(s: Game) {
         nat(p.since) &&
         p.since <= s.day &&
         ["盟友", "附庸"].includes(p.kind) &&
-        p.until === p.since + (p.kind === "盟友" ? 180 : 360) &&
+        (p.ties === undefined ||
+          (p.kind === "附庸" && validTies(s, p.ties, p.since, p.realm))) &&
+        p.until ===
+          p.since +
+            (p.kind === "盟友" ? 180 : 360 * (1 + (p.ties?.renewals ?? 0))) &&
         p.until > s.day &&
         s.truce[p.realm] >= p.until,
     ) &&
@@ -363,7 +382,7 @@ export function validEmbassy(s: Game) {
         r.text.length <= 240,
     ) &&
     nat(z.received) &&
-    z.received <= 500 * s.wars.length &&
+    z.received <= 625 * s.wars.length &&
     (z.paidOn === -1
       ? z.received === 0
       : nat(z.paidOn) &&

@@ -14,7 +14,7 @@ import { depot, district } from "./regions.ts";
 import { seats } from "./prefectures.ts";
 import { domestic } from "./command.ts";
 
-export const ways = ["攻取", "割让", "受降"] as const;
+export const ways = ["攻取", "割让", "受降", "纳土"] as const;
 export const plans = [
   "因俗而治",
   "赈粮安置",
@@ -143,7 +143,9 @@ export function acquire(s: Game, i: number, way: Town["way"]) {
       ? [36, 20, 48, 8]
       : way === "割让"
         ? [56, 35, 30, 2]
-        : [64, 42, 24, 0];
+        : way === "纳土"
+          ? [72, 60, 15, 0]
+          : [64, 42, 24, 0];
   c.wealth = Math.max(1, c.wealth - loss);
   s.recovery.towns.unshift({
     city: c.id,

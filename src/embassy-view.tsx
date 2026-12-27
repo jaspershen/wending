@@ -14,14 +14,20 @@ import {
 export function Embassy({
   s,
   update,
+  initial,
+  solicit = false,
 }: {
+  initial?: number;
+  solicit?: boolean;
   s: Game;
   update: (fn: (g: Game) => string, msg: string) => void;
 }) {
   const z = s.embassy,
     ids = courts(s);
-  const [nation, set] = useState(ids[0]),
-    [action, pick] = useState(0),
+  const [nation, set] = useState(
+      initial && ids.includes(initial) ? initial : ids[0],
+    ),
+    [action, pick] = useState(solicit ? 2 : 0),
     [ally, select] = useState(-1),
     [gift, toggle] = useState(false);
   const realm = ids.includes(nation) ? nation : ids[0],
@@ -132,13 +138,17 @@ export function Embassy({
       ) : (
         <small>暂无可出使的国家</small>
       )}
-      <h3>使节回报</h3>
-      {z.news.slice(0, 12).map((n, i) => (
-        <small key={i}>
-          {date(n.day)}　{n.text}
-        </small>
-      ))}
-      {!z.news.length && <small>尚无回报</small>}
+      {!solicit && (
+        <>
+          <h3>使节回报</h3>
+          {z.news.slice(0, 12).map((n, i) => (
+            <small key={i}>
+              {date(n.day)}　{n.text}
+            </small>
+          ))}
+          {!z.news.length && <small>尚无回报</small>}
+        </>
+      )}
     </div>
   );
 }

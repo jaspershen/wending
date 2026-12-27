@@ -406,7 +406,7 @@ export function RecoveryDesk({
           <section className="watch-line">
             <strong>暂无新附州府</strong>
             <p>
-              攻克敌城、接受割地或受降后，可在此安置流民、恢复市集，与各族代表共议乡约。
+              攻克敌城、接受割地、受降或和平纳土后，可在此安置流民、恢复市集，与各族代表共议乡约。
             </p>
             <small>
               旧存档已有的州府照常治理。只有升级后新接管的州府会列入本册。

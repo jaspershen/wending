@@ -1,3 +1,4 @@
+import { abroad } from "./vassal-state.ts";
 import { schismDay, reconcileSplits } from "./schisms.ts";
 import { breakawayNames, newSchisms, validSchisms } from "./schism-state.ts";
 import { newForeign, validForeign } from "./foreign-state.ts";
@@ -446,7 +447,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 52;
+export const SAVE_VERSION = 53;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -1669,6 +1670,7 @@ const expedition = (b: Front) => [
   ...b.pending.map((w) => w.unit),
 ];
 export const fieldArmy = (s: Game) =>
+  abroad(s) +
   active(s).reduce((n, b) => n + sum(b.ours) + pendingCount(b), 0) +
   sum(s.moves.map(moveCount)) +
   sum(s.legions.map((a) => sum(fieldCounts(a))));
@@ -1691,7 +1693,7 @@ export function rolls(s: Game) {
       s.regular + posted(s),
       localArmy(s),
     ],
-    away = [0, 0, 0];
+    away = [0, abroad(s), 0];
   for (const f of active(s)) for (const u of expedition(f)) addUnit(away, u);
   for (const m of [...s.moves, ...s.legions])
     for (const u of m.units) addUnit(away, u);

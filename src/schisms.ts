@@ -1,3 +1,5 @@
+import { recall } from "./vassals.ts";
+import { newTies } from "./vassal-state.ts";
 import {
   type Game,
   report,
@@ -231,15 +233,24 @@ function close(s: Game, w: Schism, result: string) {
   w.result = result;
   const p = survivors(s, w).find((p) => p.id === w.client);
   if (p && p.support >= 60 && !s.wars[p.id] && !rulerHeld(s, p.id)) {
-    s.embassy.pacts = s.embassy.pacts.filter((x) => x.realm !== p.id);
-    s.embassy.pacts.push({
-      realm: p.id,
-      kind: "附庸",
-      since: s.day,
-      until: s.day + 360,
-    });
-    s.truce[p.id] = Math.max(s.truce[p.id], s.day + 360);
-    w.result += "，" + realmName(s, p.id) + "奉宋为宗主 360 日";
+    const pact = s.embassy.pacts.find(
+      (x) => x.realm === p.id && x.kind === "附庸",
+    );
+    if (pact && pact.until > s.day) {
+      w.result += "，" + realmName(s, p.id) + "已称臣，原附庸之约照旧";
+    } else {
+      if (pact) recall(s, pact);
+      s.embassy.pacts = s.embassy.pacts.filter((x) => x.realm !== p.id);
+      s.embassy.pacts.push({
+        realm: p.id,
+        kind: "附庸",
+        ties: newTies(),
+        since: s.day,
+        until: s.day + 360,
+      });
+      s.truce[p.id] = Math.max(s.truce[p.id], s.day + 360);
+      w.result += "，" + realmName(s, p.id) + "奉宋为宗主 360 日";
+    }
   } else if (w.client >= 0) w.result += "，扶立未成";
   const summary = w.parties
     .map(

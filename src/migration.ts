@@ -1,3 +1,4 @@
+import { newTies } from "./vassal-state.ts";
 import { slotCount, newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
@@ -300,6 +301,19 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  52: (old) => {
+    if (!record(old.embassy) || !Array.isArray(old.embassy.pacts)) invalid();
+    return {
+      ...old,
+      version: 53,
+      embassy: {
+        ...old.embassy,
+        pacts: old.embassy.pacts.map((p) =>
+          record(p) && p.kind === "附庸" ? { ...p, ties: newTies() } : p,
+        ),
+      },
+    };
+  },
   51: (old) => {
     if (
       !Array.isArray(old.wars) ||
@@ -859,8 +873,29 @@ export function migrate(input: unknown): Game {
       return { ...e, city: e.city === -1 ? -1 : cities.index(e.city) };
     }),
   };
+  if (!record(data.embassy) || !Array.isArray(data.embassy.pacts)) invalid();
+  const embassy = {
+    ...data.embassy,
+    pacts: data.embassy.pacts.map((p) => {
+      if (!record(p)) invalid();
+      if (!record(p.ties) || !record(p.ties.guard)) return p;
+      const d = p.ties.guard;
+      return {
+        ...p,
+        ties: {
+          ...p.ties,
+          guard: {
+            ...d,
+            origin: cities.index(d.origin),
+            seat: cities.index(d.seat),
+          },
+        },
+      };
+    }),
+  };
   const result = {
     ...data,
+    embassy,
     world,
     invasions,
     defenses,

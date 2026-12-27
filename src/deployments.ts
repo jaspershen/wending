@@ -86,6 +86,24 @@ export function deployments(s: Game) {
   function add(order: Order, counts: number[], route?: March) {
     result.push({ ...order, owner: s.side, counts, count: sum(counts), route });
   }
+  for (const p of s.embassy.pacts) {
+    const d = p.ties?.guard;
+    if (!d) continue;
+    const moving = d.arrival > s.day;
+    add(
+      {
+        kind: moving ? "调动" : "驻军",
+        name: realmName(s, p.realm) + " · 驻外禁军",
+        commander: "",
+        target: d.seat,
+        status: moving ? "赴援" : "协防",
+      },
+      [0, d.men, 0],
+      moving
+        ? { origin: d.origin, departed: d.departed, arrival: d.arrival }
+        : undefined,
+    );
+  }
   function columns(
     order: Order,
     units: Move["units"],

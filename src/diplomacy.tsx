@@ -1,3 +1,4 @@
+import { VassalLink } from "./vassal-view.tsx";
 import { SchismLink } from "./schisms-view.tsx";
 import { CourtsLink } from "./foreign-view.tsx";
 import { realmName } from "./foreign.ts";
@@ -936,6 +937,7 @@ function Parley({ s, w, update, back }: Detail) {
   );
 }
 export function Diplomacy({
+  vassals,
   schisms,
   courts,
   recover,
@@ -949,6 +951,7 @@ export function Diplomacy({
 }: Props & {
   recover: (id: string) => void;
   schisms: () => void;
+  vassals: () => void;
   courts: () => void;
   spies: () => void;
   notice?: number;
@@ -1028,6 +1031,7 @@ export function Diplomacy({
           </button>
         ))}
       </div>
+      {(tab === 0 || tab === 4) && <VassalLink s={s} open={vassals} />}
       {(tab === 0 || tab === 3) && <CourtsLink s={s} open={courts} />}
       {(tab === 0 || tab === 3) && <SchismLink s={s} open={schisms} />}
       {tab === 4 ? (

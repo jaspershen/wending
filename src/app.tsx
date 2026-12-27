@@ -1,3 +1,4 @@
+import { VassalDesk, VassalLink } from "./vassal-view.tsx";
 import { SchismDesk, SchismLink } from "./schisms-view.tsx";
 import { CourtsLink, ForeignDesk } from "./foreign-view.tsx";
 import { realmName } from "./foreign.ts";
@@ -1601,6 +1602,14 @@ function App({
                 />
               )}
               {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
+              {scene === "附庸与纳土" && (
+                <VassalDesk
+                  s={s}
+                  initial={country}
+                  locate={locate}
+                  update={update}
+                />
+              )}
               {scene === "内战与干涉" && (
                 <SchismDesk
                   s={s}
@@ -1654,6 +1663,11 @@ function App({
                   {country !== s.side && (
                     <SpyLink s={s} open={() => spies(country)} />
                   )}
+                  <VassalLink
+                    s={s}
+                    id={country}
+                    open={() => open("附庸与纳土")}
+                  />
                   <SchismLink
                     s={s}
                     id={country}
@@ -1945,6 +1959,14 @@ function App({
                   <h3>攻取京师</h3>
                   <p>
                     从「势力」点国名，查看京师或行都。破城时参战余部不少于开战时守军，或敌方已无相邻州可退，就能俘获国主。若国主突围，可追击行都。俘君后，敌境守军不超过破城余部的四倍即可迫降。议和会送还国主，灭国后可安置故主或准其归隐。
+                  </p>
+                  <h3>附庸与纳土</h3>
+                  <p>
+                    建宋后从「外交 →
+                    附庸与纳土」招抚列国。可减贡、赐金、互市兴学，归心达到 55
+                    后派禁军协防。驻军抵达满三十日、归心达 70、融合达 45
+                    可接掌兵权。再过三十日，归心达 85、融合达 75、声望达
+                    50，局势安定时可接纳国土。守军可还乡或留编城防。重贡可能激起离叛，约满前六十日可续约。
                   </p>
                   <h3>内战与干涉</h3>
                   <p>
@@ -2606,6 +2628,10 @@ function App({
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
                 <Diplomacy
+                  vassals={() => {
+                    setCountry(0);
+                    open("附庸与纳土");
+                  }}
                   schisms={() => {
                     setCountry(0);
                     open("内战与干涉");
@@ -2627,7 +2653,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.51　{cache}</p>
+                  <p>陈桥风云　V0.52　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>

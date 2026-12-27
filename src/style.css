@@ -7457,3 +7457,47 @@ details.spy-letter summary small {
   font-size: 15px;
   padding: 7px 2px;
 }
+
+/* 宗藩 */
+.client-meter {
+  margin: 8px 0;
+}
+.client-meter span {
+  flex: 1;
+  border-radius: 3px;
+  background: #0d2e2c;
+  height: 7px;
+  overflow: hidden;
+}
+.client-meter i {
+  display: block;
+  height: 100%;
+  background: #e8bd6d;
+}
+.client-meter + .client-meter i {
+  background: #8dd2bd;
+}
+.client-steps {
+  display: flex;
+  gap: 3px;
+  font-size: 14px;
+}
+.client-steps span {
+  flex: 1;
+  text-align: center;
+  background: #e4d6b7;
+  color: #66502f;
+  padding: 5px 0;
+  clip-path: polygon(0 0, 90% 0, 100% 50%, 90% 100%, 0 100%, 10% 50%);
+}
+.client-steps span.done {
+  background: #225951;
+  color: #fff6db;
+}
+.client-decree button.wide {
+  margin: 7px 0 2px;
+  font-size: 15px;
+}
+.watch-desk .client-block {
+  color: #923819;
+}

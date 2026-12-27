@@ -1,3 +1,5 @@
+import { charter, stationAt } from "./vassal-state.ts";
+import { report } from "./game.ts";
 import { warPower, related, shareOf } from "./schism-state.ts";
 import { realmName, monarch } from "./foreign.ts";
 import { modifiers } from "./foreign-state.ts";
@@ -102,6 +104,7 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
       // Prefer a neighbor exposed on several fronts, but avoid opening a third war.
       if (
         touch &&
+        (charter(s, a)?.ties?.command ?? -1) < 0 &&
         modifiers(s, a).aggression > -2 &&
         strength >= 2000 &&
         strength > enemy * 0.48 &&
@@ -353,11 +356,12 @@ function battle(
   };
   const atk = leader(a, i),
     def = leader(b, j);
-  const garrison = home + help + foreign;
+  const guard = stationAt(s, b, j);
+  const garrison = home + help + foreign + (guard?.men ?? 0);
   const attack = warPower(s, a) * force * atk.power * (0.82 + roll() * 0.36);
   const defense =
     warPower(s, b) *
-    garrison *
+    (garrison + 2 * (guard?.men ?? 0)) *
     def.power *
     (1 + target.wall / 210 + (seat ? 0.25 : 0)) *
     (0.82 + roll() * 0.36);
@@ -366,6 +370,28 @@ function battle(
     force,
     Math.round(force * (won ? 0.12 : 0.29) + Math.min(force, garrison) * 0.16),
   );
+  if (guard) {
+    const loss = Math.min(guard.men, Math.ceil(guard.men * (won ? 0.4 : 0.08)));
+    guard.men -= loss;
+    const ties = charter(s, b)!.ties!;
+    ties.trust = Math.min(100, ties.trust + (won ? 0 : 5));
+    if (!guard.men) {
+      ties.guard = null;
+      ties.command = -1;
+    }
+    report(
+      s,
+      "驻" +
+        target.name +
+        "禁军协防" +
+        (won ? "失利" : "告捷") +
+        "，折损 " +
+        fmt(loss) +
+        " 人，余 " +
+        fmt(guard.men) +
+        " 人。",
+    );
+  }
   const homeLoss = won ? home : Math.floor(home * 0.21);
   let ownLoss = homeLoss,
     allyLoss = 0;

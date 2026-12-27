@@ -111,7 +111,9 @@ export function placeForces(
       p = pixel(at(s.day, d)),
       dual =
         group.some((e) => e.kind === "驻军") &&
-        group.some((e) => e.kind !== "驻军");
+        group.some(
+          (e) => e.kind !== "驻军" || e.owner !== s.cities[e.target].owner,
+        );
     const half = dual ? 32 : 22;
     const candidates = [
       [0, -1],
@@ -287,9 +289,17 @@ export function ForceLayer({
       {layout.markers.map(({ label, rows }, i) => {
         const d = rows[0],
           town = s.cities[d.target].name;
-        const mobile = rows.filter((r) => r.kind !== "驻军"),
-          guards = rows.filter((r) => r.kind === "驻军");
-        const clash = !!(mobile.length && guards.length && d.owner !== s.side);
+        const local = (r: Deployment) =>
+          r.kind === "驻军" && r.owner === s.cities[r.target].owner;
+        const mobile = rows.filter((r) => !local(r)),
+          guards = rows.filter(local);
+        const assistance = mobile.some((r) => r.status === "协防");
+        const clash = !!(
+          !assistance &&
+          mobile.length &&
+          guards.length &&
+          d.owner !== s.side
+        );
         const name =
           d.kind === "来袭"
             ? d.status === "预计来袭"
@@ -330,9 +340,11 @@ export function ForceLayer({
                       ? Crown
                       : Shield;
               const label =
-                clash && part.length === 1
-                  ? part[0].commander.split("、")[0]
-                  : "";
+                assistance && !j
+                  ? "宋援"
+                  : clash && part.length === 1
+                    ? part[0].commander.split("、")[0]
+                    : "";
               return (
                 <span key={j} className={side(s, part[0])}>
                   {label ? <em>{label}</em> : <Icon size={13} />}{" "}
@@ -516,6 +528,7 @@ export function SituationDetail({
                   </small>
                   {d.kind === "驻军" &&
                     !mine &&
+                    d.owner === city.owner &&
                     !d.commander &&
                     staff.length > 0 && (
                       <small>
