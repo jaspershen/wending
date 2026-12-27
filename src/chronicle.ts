@@ -517,7 +517,7 @@ export function chronicleTurn(s: Game) {
     z.pending = propose(s, own);
   }
   if (!z.seen.includes(z.pending.kind)) z.seen.push(z.pending.kind);
-  z.next = s.day + (s.day < 180 ? 60 : 90);
+  z.next = s.day + (s.day - s.startDay < 180 ? 60 : 90);
   log(
     s,
     "天下纪事 · " +

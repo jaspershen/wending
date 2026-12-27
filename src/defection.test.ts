@@ -9,7 +9,7 @@ import {
   council,
   disposeOfficer,
   finish,
-  newCampaign,
+  zhouCampaign,
   recoverOfficer,
   settleWar,
   start,
@@ -147,7 +147,7 @@ test("实际边关来袭由旧将带兵，可再俘并招回，原国不再派�
   verify(s);
 });
 test("原属北汉的降将再次改投北汉，同一战争内能再次被俘并单独处置", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.story = 3;
   assert.equal(start(s, 4, 1, 8000, 3), "");
   finish(s, "大捷", s.fronts[0]);
@@ -175,7 +175,7 @@ test("原属北汉的降将再次改投北汉，同一战争内能再次被俘�
   verify(s);
 });
 test("跨国改投后只在新君麾下作战，投敌后灭国进入敌俘册，不按我将放还", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.story = 3;
   start(s, 4, 1, 8000, 3);
   finish(s, "大捷", s.fronts[0]);

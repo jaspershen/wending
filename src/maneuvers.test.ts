@@ -8,7 +8,7 @@ import {
   check,
   closeBattle,
   finish,
-  newCampaign,
+  zhouCampaign,
   valid,
   intercept,
   recallSortie,
@@ -39,7 +39,7 @@ import { supplyOrder } from "./supply.ts";
 import { enemyRelief } from "./opposition.ts";
 
 function base(d = 1) {
-  const s = newCampaign(d, 959);
+  const s = zhouCampaign(d, 959);
   s.story = 3;
   s.grain = 100000;
   return s;

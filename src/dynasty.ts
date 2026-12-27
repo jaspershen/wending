@@ -333,7 +333,7 @@ export function validHouse(s: Game) {
   if (h.gen === 1) {
     if (
       h.birth !== -32 * year ||
-      h.since !== 0 ||
+      h.since !== s.startDay ||
       h.politics !== 0 ||
       s.officers[0].name !== "赵匡胤"
     )
@@ -383,7 +383,7 @@ export function validHouse(s: Game) {
       (i
         ? v.name === h.history[i - 1].heir && v.start === h.history[i - 1].end
         : gen === 1
-          ? v.name === "赵匡胤"
+          ? v.name === "赵匡胤" && v.start === s.startDay
           : [childName(gen - 1, false), childName(gen - 1, true)].includes(
               v.name,
             )) &&

@@ -16,7 +16,7 @@ import {
   CENTRAL,
   finish,
   isFront,
-  newCampaign,
+  zhouCampaign,
   redirect,
   retask,
   returnHome,
@@ -43,7 +43,7 @@ import {
 const file = (n: string) =>
   readFileSync(new URL("./fixtures/" + n + ".json", import.meta.url), "utf8");
 function base() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.grain = 250000;
   s.money = 50000;
   s.story = 3;
@@ -75,7 +75,8 @@ test("旧档维持原账，旧战役照常直供，新战役启用随军仓", ()
   const raw = file("v35-chronicle");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

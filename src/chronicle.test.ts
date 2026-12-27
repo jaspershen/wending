@@ -11,7 +11,13 @@ import { newEmbassy } from "./embassy.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { advance, choose, declareWar, newCampaign, type Game } from "./game.ts";
+import {
+  advance,
+  choose,
+  declareWar,
+  zhouCampaign,
+  type Game,
+} from "./game.ts";
 import { decode } from "./migration.ts";
 import { appoint, candidates } from "./civil.ts";
 import {
@@ -23,7 +29,7 @@ import {
 } from "./chronicle.ts";
 
 function base() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.extended = true;
   s.nextRaid = 99999;
@@ -48,7 +54,8 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

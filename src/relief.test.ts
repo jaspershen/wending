@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   valid,
   finish,
@@ -30,7 +30,7 @@ const rows = [
   { source: CENTRAL, count: 5000 },
   { source: PERSONAL, count: 2000 },
 ];
-function raid(s = newCampaign()) {
+function raid(s = zhouCampaign()) {
   s.event = "边关急报";
   s.ambush = 53;
   s.raidOwner = 1;
@@ -38,7 +38,7 @@ function raid(s = newCampaign()) {
   return s;
 }
 function march() {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(
     start(
       s,

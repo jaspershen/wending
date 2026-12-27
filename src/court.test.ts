@@ -8,7 +8,7 @@ import {
   decideRuler,
   declareWar,
   finish,
-  newCampaign,
+  zhouCampaign,
   refuse,
   settleWar,
   sortie,
@@ -43,7 +43,7 @@ function march(s: Game) {
   verify(s);
 }
 function taiyuan(count: number) {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(start(s, 4, 1, count, 3), "");
   march(s);
   assert.equal(refuse(s, 1), "");
@@ -101,7 +101,7 @@ test("国主突围迁宪州，追击行都后仍可俘君和迫降", () => {
   verify(s);
 });
 test("京师一役即可请降，无须攻到半数。议和送还国主，下一战追踪新都", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.cities[4].owner = 0;
   check(s);
   assert.equal(start(s, 3, 1, 23000, 3), "");
@@ -122,7 +122,7 @@ test("京师一役即可请降，无须攻到半数。议和送还国主，下�
   verify(s);
 });
 test("国主虽被俘，各地兵力雄厚仍能抵抗，消耗守军后再受降", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.cities[4].owner = 0;
   check(s);
   for (const c of s.cities)
@@ -145,7 +145,7 @@ test("国主虽被俘，各地兵力雄厚仍能抵抗，消耗守军后再受�
   verify(s);
 });
 test("封锁退路可俘君，不能重复俘获", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   for (const i of exits(s, 3)) s.cities[i].owner = 0;
   check(s);
   assert.equal(exits(s, 3).length, 0);
@@ -158,7 +158,7 @@ test("封锁退路可俘君，不能重复俘获", () => {
   verify(s);
 });
 test("夺取普通州府、别国旧都、攻击失败都不误判俘君", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.cities[4].cap = true;
   assert.equal(courtSeat(s, 1), 3);
   assert.equal(start(s, 4, 1, 20000, 3), "");
@@ -197,7 +197,7 @@ test("V13 旧战史和俘虏不补造擒君记录，损坏的去向和重复处�
 });
 
 test("先到先战时，尚在路上的后军不能封锁宫门", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.cities[4].owner = 0;
   check(s);
   assert.equal(

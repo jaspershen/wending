@@ -8,7 +8,7 @@ import {
   sum,
   tick,
   valid,
-  newCampaign,
+  zhouCampaign,
   raidStrength,
   choose,
   type Game,
@@ -18,7 +18,7 @@ import { enemyRelief } from "./opposition.ts";
 import { deployments } from "./deployments.ts";
 const roundTrip = (s: Game) => decode(JSON.stringify(s));
 function attack(level: number) {
-  const s = newCampaign(level);
+  const s = zhouCampaign(level);
   assert.equal(start(s, 4, 1, [{ source: CENTRAL, count: 8000 }], 2), "");
   advance(s, 3);
   assert.ok(s.battle);
@@ -51,14 +51,14 @@ test("首刻从邻城守军抽调，读档和下一刻不重复扣兵，分路�
   tick(g);
   assert.equal(g.battle!.foes, 6960);
   assert.deepEqual(g.cities, s.cities);
-  const f = newCampaign();
+  const f = zhouCampaign();
   assert.equal(start(f, 4, 1, [{ source: CENTRAL, count: 8000 }], 3), "");
   for (let i = 0; i < 5 && !f.fronts[0].duration; i++) advance(f, 1);
   assert.equal(f.fronts[0].foes, 6960);
   assert.ok(valid(f));
 });
 test("牵制沁州阻断其出援，弱城留兵，难度切换不重算已派出的军令", () => {
-  const s = newCampaign(2);
+  const s = zhouCampaign(2);
   assert.equal(enemyRelief(s, 4).total, 5200);
   assert.equal(start(s, 4, 1, 12000, 2), "");
   assert.equal(start(s, 132, 2, 3000, 3), "");
@@ -70,7 +70,7 @@ test("牵制沁州阻断其出援，弱城留兵，难度切换不重算已派�
   assert.equal(g.battle!.foes, 6900);
   assert.equal(g.cities[132].guards, 2200);
   assert.ok(valid(g));
-  const other = newCampaign(2);
+  const other = zhouCampaign(2);
   other.cities[132].guards = 801;
   assert.equal(
     enemyRelief(other, 4).sources.find((r) => r.city === 132)?.count,
@@ -81,7 +81,7 @@ test("牵制沁州阻断其出援，弱城留兵，难度切换不重算已派�
 });
 test("来袭军情、地图和救援实际兵力相符", () => {
   for (const d of [0, 1, 2]) {
-    const s = newCampaign(d);
+    const s = zhouCampaign(d);
     s.nextRaid = 1;
     const forecast = deployments(s).find((m) => m.kind === "来袭")!;
     advance(s, 1);

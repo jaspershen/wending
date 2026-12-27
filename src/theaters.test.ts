@@ -12,7 +12,7 @@ import {
   advance,
   declareWar,
   fieldCounts,
-  newCampaign,
+  zhouCampaign,
   settleWar,
   stagingSites,
   standDown,
@@ -43,7 +43,7 @@ const file = (name: string) =>
     "utf8",
   );
 function setup() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.grain = 500000;
   s.nextRaid = 500;
@@ -81,7 +81,8 @@ test("战区迁移不重编旧档。拒绝重号、虚报兵力和重复携粮",
   const raw = file("v38-watch");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

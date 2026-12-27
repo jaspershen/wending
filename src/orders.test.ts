@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { decode } from "./migration.ts";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   check,
   choose,
@@ -80,7 +80,7 @@ test("议和请旨可以读档，保留军团后可跨国改派", () => {
 });
 
 test("先到先战中改派，后军随行且总兵力不变", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     n = totalArmy(s);
   assert.equal(
     start(
@@ -115,7 +115,7 @@ test("先到先战中改派，后军随行且总兵力不变", () => {
 });
 
 test("撤军休整保留番号，转援合并须单独确认", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.story = 3;
   assert.equal(start(s, 4, 1, 3000, 3), "");
   declareWar(s, 3);
@@ -169,7 +169,7 @@ test("移驻或补兵途中可按各部位置改派", () => {
 });
 
 test("兵力耗尽且主将被俘后可重新任将补兵", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.story = 3;
   assert.equal(start(s, 4, 1, 3000, 3), "");
   s.fronts[0].ours = [0, 0, 0];
@@ -189,7 +189,7 @@ test("兵力耗尽且主将被俘后可重新任将补兵", () => {
 
 test("易帜时低忠将领离去，军团保留并按序接任或等待补缺", () => {
   for (const deputy of [-1, 2]) {
-    const s = newCampaign();
+    const s = zhouCampaign();
     assert.equal(start(s, 4, 1, 3000, 3, false, deputy), "");
     s.officers[1].loyal = 40;
     s.officers[2].loyal = 90;

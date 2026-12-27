@@ -7,7 +7,7 @@ import {
   council,
   delegate,
   finish,
-  newCampaign,
+  zhouCampaign,
   settleWar,
   sortie,
   objectives,
@@ -29,7 +29,7 @@ import { ongoing, courtSeat } from "./war.ts";
 const order: Mandate = { goal: "攻灭", days: 360, interval: 10 };
 const staff = { name: "南征军", deputies: [], generals: [] };
 function setup(spec = order, emperor = false) {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.nextRaid = 1000;
   s.story = 3;
   s.grain = 300000;

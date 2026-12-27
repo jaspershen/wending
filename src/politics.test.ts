@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  newCampaign,
+  zhouCampaign,
   valid,
   advance,
   start,
@@ -37,7 +37,7 @@ const raw = (name: string) =>
     "utf8",
   );
 function setup() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.nextRaid = 600;
   s.grain = 500000;
@@ -60,7 +60,8 @@ test("V42 迁移只增加空白朝局，不追溯任期、不补造弹章", () =
     s = decode(json);
   assert.deepEqual(s, {
     ...JSON.parse(json),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

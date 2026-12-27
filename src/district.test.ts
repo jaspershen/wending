@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  newCampaign,
+  zhouCampaign,
   issueZone,
   organize,
   guardDraft,
@@ -52,7 +52,7 @@ function verify(s: Game) {
   );
 }
 test("新局开封三万亲军、五万禁军，十三军区合计二十万城防军，旧档保留兵额", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.deepEqual(totals(s), [30000, 50000, 200000]);
   assert.equal(totalArmy(s), 280000);
   assert.equal(
@@ -82,7 +82,7 @@ test("新局开封三万亲军、五万禁军，十三军区合计二十万城�
   verify(old);
 });
 test("新设、调入、划出、迁营、合并可连续进行，各州恰属一个军区，原驻军不复制", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     before = structuredClone(s);
   assert.equal(issueZone(s, head), "");
   const z = district(87, s);
@@ -132,7 +132,7 @@ test("新设、调入、划出、迁营、合并可连续进行，各州恰属�
   verify(s);
 });
 test("军区将领不能兼任，辖州受袭由主副将共同迎战，卸任后可出征", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(issueZone(s, head), "");
   assert.equal(available(s, 1), false);
   assert.equal(available(s, 2), false);
@@ -162,7 +162,7 @@ test("军区将领不能兼任，辖州受袭由主副将共同迎战，卸任�
   verify(s);
 });
 test("拒绝非法划区、重复军职、敌城和错误存档，不改原局", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     before = structuredClone(s);
   for (const change of [
     { chief: 0 },
@@ -191,7 +191,7 @@ test("拒绝非法划区、重复军职、敌城和错误存档，不改原局",
   }
 });
 test("百姓到城防、城防到禁军、禁军到亲军，按人扣除并准确预告军饷", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     people = pop(s);
   assert.ok(recruit(s, { area: -1, tier: 1, count: 1 }));
   for (const [tier, count, after] of [
@@ -218,7 +218,7 @@ test("百姓到城防、城防到禁军、禁军到亲军，按人扣除并准�
   assert.deepEqual(s, before);
 });
 test("选拔限驻防兵源，全国名额不可通过反复选拔或换区刷新，旬初重置", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.money = 1000000;
   s.story = 3;
   assert.equal(transfer(s, CENTRAL, 2, 20000), "");
@@ -237,7 +237,7 @@ test("选拔限驻防兵源，全国名额不可通过反复选拔或换区刷�
   verify(s);
 });
 test("自动补员从城防军择优选拔，只转军种，空额不足时按实扣费", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.story = 3;
   assert.equal(configureGuard(s, 50250, true), "");
   const draft = guardDraft(s);

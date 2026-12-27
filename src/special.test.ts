@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   choose,
   valid,
@@ -43,7 +43,7 @@ import {
 } from "./embassy.ts";
 import { relation } from "./world.ts";
 import { decode } from "./migration.ts";
-const base = () => newCampaign(1, 959);
+const base = () => zhouCampaign(1, 959);
 function reload(s: Game) {
   assert.ok(valid(s));
   const copy = decode(JSON.stringify(s));

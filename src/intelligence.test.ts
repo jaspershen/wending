@@ -15,7 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   advance,
-  newCampaign,
+  zhouCampaign,
   declareWar,
   valid,
   start,
@@ -35,7 +35,7 @@ const cut: Target = { kind: "破坏粮道", target: "辽州", enemy: 1 };
 const trick: Target = { kind: "反间计", target: "杨业", enemy: 1 };
 const recruit: Target = { ...trick, kind: "策反敌将" };
 const base = () => {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   return s;
 };
@@ -59,7 +59,8 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
   );
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

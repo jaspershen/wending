@@ -415,10 +415,18 @@ function Honors({
   );
 }
 
-function App({ initial, notice }: { initial: Game; notice: string }) {
+function App({
+  initial,
+  notice,
+  opening = false,
+}: {
+  initial: Game;
+  notice: string;
+  opening?: boolean;
+}) {
   const [s, set] = useState(() => organize(structuredClone(initial))),
     [city, select] = useState(0),
-    [view, open] = useState(""),
+    [view, open] = useState(opening ? "黄袍加身" : ""),
     [toast, tell] = useState(notice);
   const [zoom, scale] = useState(() => {
       try {
@@ -735,6 +743,12 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
     focus(id);
     tell("");
     open("出征");
+  }
+  function restart() {
+    load(newCampaign(s.difficulty));
+    tell("");
+    setLesson(0);
+    open("黄袍加身");
   }
   function load(g: Game) {
     set(organize(g));
@@ -1193,7 +1207,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <ScrollText size={16} />
             奏折待批 · {pendingPapers.length}
           </button>
-        ) : !defense && guideHint && s.day === 0 ? (
+        ) : !defense && guideHint && s.day === s.startDay ? (
           <button className="objective" onClick={() => open("新手引导")}>
             <BookOpen size={16} />
             新手引导
@@ -1640,26 +1654,79 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {scene === "分享游戏" && <SharePanel s={s} />}
               {scene === "战绩分享" && <SharePanel s={s} record />}
+              {scene === "黄袍加身" && (
+                <section className="accession">
+                  <div
+                    className="accession-scene"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(90deg, #142f2cf5 10%, #142f2c91 68%, #142f2c33), url(" +
+                        assets.capital +
+                        "),url(" +
+                        assets.map +
+                        ")",
+                    }}
+                  >
+                    <div>
+                      <span>建隆元年 · 正月</span>
+                      <h3>大宋立国</h3>
+                      <strong>赵匡胤 · 皇帝</strong>
+                    </div>
+                    {image("zhao")}
+                  </div>
+                  <p>
+                    陈桥驿外，诸将为你披上黄袍，军中山呼万岁。你领兵回到开封，受禅即位，定国号为宋。
+                  </p>
+                  <div className="accession-roll">
+                    <span>
+                      京师 <b>开封</b>
+                    </span>
+                    <span>
+                      辖州 <b>{our.length}</b>
+                    </span>
+                    <span>
+                      三军 <b>{fmt(totalArmy(s))}</b>
+                    </span>
+                  </div>
+                  <p>北汉据守河东，南唐隔江而望。先安民积粮，还是点将出师？</p>
+                  <button className="wide teal" onClick={() => open("")}>
+                    开始理政
+                  </button>
+                  <button className="wide" onClick={() => open("新手引导")}>
+                    新手引导
+                  </button>
+                </section>
+              )}
               {scene === "局势" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
                   <p>
-                    显德六年，世宗新丧，幼主临朝。你手握禁军，进退之间都牵动天下。
+                    {s.side === 7
+                      ? "陈桥驿诸军拥立赵匡胤。大宋定都开封，天下尚未一统。"
+                      : s.path
+                        ? "陈桥之变已定，天下诸国仍各据一方。"
+                        : "显德六年，世宗新丧，幼主临朝。你手握禁军，进退之间都牵动天下。"}
                   </p>
                   <h4>第一章　陈桥风云</h4>
                   <p>
                     {s.path
-                      ? "你已选择「" + s.path + "」。"
+                      ? s.startDay
+                        ? "现辖 " + our.length + " 州。"
+                        : "你已选择「" + s.path + "」。"
                       : "距陈桥之变还有 " +
                         (180 - s.day) +
                         " 日。军权达到 68 可接受拥立，也可选择忠于后周或拥兵自立。"}
                     {s.extended
                       ? "继续征战，领有全部州城即可一统天下。"
-                      : "忠周或建宋需领有 " +
-                        goal(0) +
-                        " 城，自立需领有 " +
-                        goal(8) +
-                        " 城。"}
+                      : s.path
+                        ? "领有 " +
+                          goal(s.side) +
+                          " 城达成首个目标，之后可继续征战。"
+                        : "忠周或建宋需领有 " +
+                          goal(0) +
+                          " 城，自立需领有 " +
+                          goal(8) +
+                          " 城。"}
                     没有年限。{lossRule(s)}
                   </p>
                   <Meter n={power(s)} label="军权" />
@@ -1922,9 +1989,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     石。兵越多耗粮越快，粮尽会逃兵。点顶部资源查钱粮收支。
                   </p>
                   <p>
-                    ⑤ 推进时间会在要事发生时暂停。第 181
-                    日陈桥抉择后，忠周或建宋领有 {goal(0)} 城、自立领有{" "}
-                    {goal(8)} 城获胜。{lossRule(s)}
+                    ⑤ 推进时间会在要事发生时暂停。
+                    {s.path
+                      ? "领有 " +
+                        goal(s.side) +
+                        " 城达成首个目标，之后可继续统一天下。"
+                      : "第 181 日陈桥抉择后，忠周或建宋领有 " +
+                        goal(0) +
+                        " 城、自立领有 " +
+                        goal(8) +
+                        " 城获胜。"}
+                    {lossRule(s)}
                   </p>
                   <button className="wide teal" onClick={() => military(1)}>
                     点兵出征
@@ -2450,7 +2525,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.47　{cache}</p>
+                  <p>陈桥风云　V0.47.1　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2555,16 +2630,17 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     onClick={() => {
                       if (
                         confirm(
-                          "重新开始会替换自动存档。保留手动存档，确定重开？",
+                          "从 960 年陈桥黄袍加身重新开始？将替换自动档和事发前进度，保留手动存档。",
                         )
                       )
-                        load(newCampaign(s.difficulty));
+                        restart();
                     }}
                   >
                     重新开始
                   </button>
                   <p>
-                    自动进度仅保存在当前浏览器。请定期导出备份。人物能力、政区与事件为游戏化设定。
+                    新局从 960
+                    年赵匡胤黄袍加身开始。自动进度仅保存在当前浏览器。请定期导出备份。人物能力、政区与事件为游戏化设定。
                   </p>
                 </>
               )}
@@ -2752,13 +2828,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       onClick={() => {
                         if (
                           confirm(
-                            "确定重回 959 年？会替换自动档和事发前进度，保留手动存档。",
+                            "确定从 960 年黄袍加身重新开始？会替换自动档和事发前进度，保留手动存档。",
                           )
                         )
-                          load(newCampaign(s.difficulty));
+                          restart();
                       }}
                     >
-                      重开 · 959年
+                      重开 · 960年
                     </button>
                   </div>
                 </>
@@ -3160,7 +3236,7 @@ function Recovery({ error }: { error: unknown }) {
     }
     inspect().catch((e) => warn(message(e)));
   }, []);
-  async function replace(game: Game) {
+  async function replace(game: Game, opening = false) {
     if (original === null) {
       warn("无法读取原档，请重新打开后再试");
       return;
@@ -3175,7 +3251,13 @@ function Recovery({ error }: { error: unknown }) {
       return;
     try {
       await save(game);
-      root.render(<App initial={game} notice="已载入进度" />);
+      root.render(
+        <App
+          initial={game}
+          notice={opening ? "" : "已载入进度"}
+          opening={opening}
+        />,
+      );
     } catch (e) {
       warn(message(e));
     }
@@ -3225,7 +3307,7 @@ function Recovery({ error }: { error: unknown }) {
                 </label>
                 <button
                   className="choice"
-                  onClick={() => replace(newCampaign())}
+                  onClick={() => replace(newCampaign(), true)}
                 >
                   放弃自动档并重新开始
                 </button>
@@ -3255,6 +3337,7 @@ async function boot() {
     root.render(
       <App
         initial={result?.game ?? newCampaign()}
+        opening={!result}
         notice={result?.upgraded ? "已升级存档，原档已保留" : ""}
       />,
     );

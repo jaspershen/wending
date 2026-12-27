@@ -8,7 +8,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   type Game,
-  newCampaign,
+  zhouCampaign,
   advance,
   valid,
   available,
@@ -42,7 +42,7 @@ const raw = (name: string) =>
     "utf8",
   );
 function setup() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.nextRaid = 500;
   s.grain = 500000;
@@ -65,7 +65,8 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
     s = decode(json);
   assert.deepEqual(s, {
     ...JSON.parse(json),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

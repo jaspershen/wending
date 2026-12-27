@@ -14,7 +14,7 @@ import {
   CENTRAL,
   delegate,
   finish,
-  newCampaign,
+  zhouCampaign,
   start,
   totalArmy,
   valid,
@@ -47,7 +47,7 @@ function load(s: Game) {
   return g;
 }
 function setup() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   assert.equal(start(s, 4, 1, 8000, 3, false, -1, CENTRAL), "");
   assert.equal(start(s, 5, 2, 12000, 3, false, -1, CENTRAL), "");
   return s;
@@ -63,7 +63,8 @@ test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的�
   const raw = file("v37-envoy");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),
@@ -91,7 +92,7 @@ test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的�
   }
 });
 test("全军默认只覆盖进攻，单路独立调整，定报暂停日期推进，读档不重复报送", () => {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   configure(s, null, { ...standard, interval: 3 });
   assert.equal(start(s, 5, 1, 6000, 3, false, -1, CENTRAL), "");
   assert.equal(start(s, 4, 2, 9000, 3, false, -1, CENTRAL), "");
@@ -195,7 +196,7 @@ test("军区急运和方略立即生效，重复下令不扣钱粮，撤军后�
   assert.deepEqual(s, after);
 });
 test("亲自指挥、转交主将与战后读档保留督战设置和结报", () => {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   configure(s, null, standard);
   assert.equal(start(s, 4, 1, 8000, 0, false, -1, CENTRAL), "");
   advance(s, 3);

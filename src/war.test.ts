@@ -11,7 +11,7 @@ import {
   disposeOfficer,
   disposeSoldiers,
   finish,
-  newCampaign,
+  zhouCampaign,
   objectives,
   redirect,
   refuse,
@@ -40,7 +40,7 @@ const verify = (s: Game) => {
   assert.deepEqual(decode(JSON.stringify(s)), s);
 };
 function victory(n = 10) {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.cities
     .filter((c) => c.owner === 1 && c.id !== "辽州")
     .slice(n - 1)
@@ -63,7 +63,7 @@ function victory(n = 10) {
   return s;
 }
 test("遣使求和可还价，双方按签约条款交割。停战到期另开一卷", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   declareWar(s, 1);
   const w = s.conflicts[0],
     before = structuredClone(s);
@@ -116,7 +116,7 @@ test("对方来使、拒绝、再议与限期停战，不动其他国家的军�
   verify(s);
 });
 test("我方割让大营，守军与帝驾退回，不丢失军队，敌军不凭空增兵", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   declareWar(s, 1);
   const id = border(s, 1, false).find((i) => s.cities[i].guards > 0)!;
   assert.ok(id > 0);
@@ -207,7 +207,7 @@ test("不受降，最后一州攻破即灭国，自动存档中战报与待处�
   verify(s);
 });
 test("已招入麾下的将领不重复被俘，结算中途保存可继续分批处置", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.officers[23].hired = true;
   start(s, 4, 1, 8000, 3);
   finish(s, "大捷", s.fronts[0]);
@@ -224,7 +224,7 @@ test("已招入麾下的将领不重复被俘，结算中途保存可继续分�
   verify(g);
 });
 test("撤军、在途增援与议和中的未决战损只各入账一次", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   start(s, 4, 1, 5000, 3);
   const f = s.fronts[0],
     w = s.conflicts[0];
@@ -245,7 +245,7 @@ test("撤军、在途增援与议和中的未决战损只各入账一次", () =>
   verify(s);
 });
 test("守城、弃城与花钱固守归入入侵国战史", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   declareWar(s, 1);
   const w = s.conflicts[0];
   s.raidOwner = 1;
@@ -267,7 +267,7 @@ test("守城、弃城与花钱固守归入入侵国战史", () => {
   verify(s);
 });
 test("久战可触发来使，旧档仅从升级时记录，损坏俘册拒绝写入", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.story = 3;
   declareWar(s, 1);
   advance(s, 30);
@@ -293,7 +293,7 @@ test("久战可触发来使，旧档仅从升级时记录，损坏俘册拒绝�
 });
 test("战况悬殊时来使可用边州抵扣部分赔偿，双方提案均可兑现", () => {
   for (const winning of [true, false]) {
-    const s = newCampaign();
+    const s = zhouCampaign();
     declareWar(s, 1);
     const w = s.conflicts[0];
     if (winning) w.wins = 7;
@@ -306,7 +306,7 @@ test("战况悬殊时来使可用边州抵扣部分赔偿，双方提案均可�
   }
 });
 test("战中存档不得缺少交战国记录，已经处置的降兵不能重复收编", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   declareWar(s, 1);
   s.conflicts = [];
   assert.throws(() => migrate(s));

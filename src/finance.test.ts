@@ -9,7 +9,7 @@ import {
   daysToTax,
 } from "./finance.ts";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   payroll,
   check,
@@ -27,7 +27,7 @@ import { decode, migrate } from "./migration.ts";
 import { whitePeace } from "./war.ts";
 
 function realm() {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.nextRaid = 900;
   s.story = 3;
   return s;

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   buyGrain,
   recruit,
@@ -41,7 +41,7 @@ import {
 } from "./fiscal.ts";
 
 function base(day = 0) {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.day = day;
   s.nextRaid = 1000;
@@ -63,7 +63,8 @@ test("V43 升级逐项保留旧政令和战局，既往开支不追记", () => {
     s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

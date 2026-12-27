@@ -8,7 +8,7 @@ import {
   closeBattle,
   declareWar,
   finish,
-  newCampaign,
+  zhouCampaign,
   relieve,
   date,
   settleWar,
@@ -33,7 +33,7 @@ function reload(s: Game) {
   return copy;
 }
 function prepare(level = 2) {
-  const s = newCampaign(level, 959);
+  const s = zhouCampaign(level, 959);
   s.story = 3;
   s.grain = 80000;
   advance(s, 32);
@@ -233,7 +233,7 @@ test("存档拒绝重复将领、重复目标、伪造兵数和错配在途军�
   }
 });
 test("从959年推进至963年，时间不会触发失败，称帝后猜忌清零，失去领土仍会落败", () => {
-  let s = newCampaign(1);
+  let s = zhouCampaign(1);
   s.money = 300000;
   s.grain = 2000000;
   for (let i = 0; i < 400 && s.day < 1350; i++) {
@@ -253,11 +253,11 @@ test("从959年推进至963年，时间不会触发失败，称帝后猜忌清�
   assert.equal(s.ending, "");
   assert.equal(s.fear, 0);
   reload(s);
-  const z = newCampaign();
+  const z = zhouCampaign();
   z.fear = 100;
   check(z);
   assert.equal(z.ending, "奉诏解甲");
-  const t = newCampaign();
+  const t = zhouCampaign();
   for (const c of t.cities) c.owner = 1;
   check(t);
   assert.equal(t.ending, "山河破碎");

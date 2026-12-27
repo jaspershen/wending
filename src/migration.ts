@@ -296,6 +296,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  47: (old) => ({ ...old, version: 48, startDay: 0 }),
   46: (old) => {
     if (!Array.isArray(old.invasions) || !record(old.world)) invalid();
     if (

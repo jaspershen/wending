@@ -6,7 +6,7 @@ import {
   check,
   declareWar,
   finish,
-  newCampaign,
+  zhouCampaign,
   start,
   totalArmy,
   valid,
@@ -20,7 +20,7 @@ import { ongoing, whitePeace } from "./war.ts";
 import { detained } from "./command.ts";
 
 function setup(seed = 959) {
-  const s = newCampaign(1, seed);
+  const s = zhouCampaign(1, seed);
   s.nextRaid = 1000;
   s.story = 3;
   s.grain = 300000;

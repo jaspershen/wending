@@ -14,7 +14,7 @@ import { newIntel } from "./intel-state.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { advance, declareWar, newCampaign, valid, type Game } from "./game.ts";
+import { advance, declareWar, zhouCampaign, valid, type Game } from "./game.ts";
 import { appointCabinet, convene, resolve } from "./deliberation.ts";
 import { ministries } from "./civil.ts";
 import { decode } from "./migration.ts";
@@ -33,7 +33,7 @@ import {
   capacity,
 } from "./economy.ts";
 const base = () => {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.nextRaid = 999;
   return s;
@@ -50,7 +50,8 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

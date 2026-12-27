@@ -425,7 +425,9 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 47;
+export const SAVE_VERSION = 48;
+// Day zero remains July 959 for historical saves. Day 180 opens the next game year.
+export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -456,6 +458,7 @@ export function fresh() {
     regional: false,
     legions: [] as Legion[],
     nextLegion: 1,
+    startDay: 0,
     day: 0,
     side: 0,
     path: "",
@@ -624,7 +627,8 @@ export function organize(s: Game) {
 }
 // The old scenario is also used to reconstruct pre-district saves. Only a
 // genuinely new campaign receives the larger establishment and revenue scale.
-export function newCampaign(
+// The original scenario is also used to exercise saves from before the accession.
+export function zhouCampaign(
   difficulty = normalDifficulty,
   seed = Math.floor(Math.random() * 4294967296),
 ) {
@@ -664,6 +668,25 @@ export function newCampaign(
     allotted = target;
   }
   return organize(s);
+}
+
+export function newCampaign(difficulty = normalDifficulty, seed?: number) {
+  const s = zhouCampaign(difficulty, seed);
+  // Establish a new realm directly. Playing the old coup would remove troops
+  // according to the loyalty accumulated in a six-month prologue.
+  s.startDay = s.day = s.house.since = SONG_START;
+  s.nextRaid += s.startDay;
+  s.story = 3;
+  s.side = 7;
+  s.path = "黄袍加身";
+  s.fear = 0;
+  for (const c of s.cities) if (c.owner === 0) c.owner = s.side;
+  s.log = [
+    "【开封】大宋立国，定都开封。可在朝堂任命宰相、册立太子，在内政开放夜市。",
+    "【陈桥驿】诸军拥立赵匡胤，黄袍加身。",
+  ];
+  check(s);
+  return s;
 }
 export type ZoneOrder = {
   id: number;
@@ -2821,7 +2844,7 @@ export function advance(
     if (!s.ending && !s.battle) submitPapers(s);
     if (s.ending || s.battle) break;
     for (const w of s.conflicts) if (!w.result) approach(s, w);
-    if (!s.path && s.day >= 180) s.event = "陈桥驿变";
+    if (!s.path && s.day >= SONG_START) s.event = "陈桥驿变";
     else if (s.story < 3 && s.day >= [10, 65, 125][s.story])
       s.event = ["河朔流民", "禁中密诏", "诸将夜宴"][s.story++];
     else if (openRaid(s)) break;
@@ -5644,7 +5667,12 @@ export function valid(obj: unknown): obj is Game {
       (s.taxDay <= 0 || s.taxDay > s.day || s.taxDay % 30 !== 0)) ||
     s.taxTotal < 0 ||
     ![0, 7, 8].includes(s.side) ||
-    s.day < 0 ||
+    s.day < s.startDay ||
+    (s.startDay !== 0 &&
+      (s.startDay !== SONG_START ||
+        s.side !== 7 ||
+        s.path !== "黄袍加身" ||
+        s.story !== 3)) ||
     (s.raidOwner !== -1 && !factions[s.raidOwner]) ||
     s.points < 0 ||
     s.points > ORDERS_PER_TEN_DAYS ||

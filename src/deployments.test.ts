@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { deployments, progress } from "./deployments.ts";
 import {
-  newCampaign,
+  zhouCampaign,
   sum,
   cityTroops,
   advance,
@@ -53,12 +53,12 @@ const levies = [
   { source: 2, count: 3000 },
 ];
 function attack(timing: "先到先战" | "会齐再战") {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(start(s, 4, 1, levies, 3, false, 2, JOINT, timing), "");
   return s;
 }
 test("兵势按大营列三军，合计与全国名册一致，无兵州不重复计算", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   const all = check(s);
   assert.equal(all.filter((d) => d.owner === s.side).length, 13);
   assert.deepEqual(all.find((d) => d.target === 0)?.counts, cityTroops(s, 0));
@@ -116,7 +116,7 @@ test("先到先战按战场余兵与城内预备队计数，后军和增援单�
   }
 });
 test("前线集结、军区调防、待命均以各自军令为准", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(
     assemble(
       s,
@@ -138,7 +138,7 @@ test("前线集结、军区调防、待命均以各自军令为准", () => {
   assert.ok(!after.some((d) => d.route));
 });
 test("来袭预报跟随交战、停战变化，不虚增守军，实际边关急报与未改变的预报一致", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.nextRaid = 5;
   const raid = check(s).find((d) => d.kind === "来袭")!;
   assert.equal(s.cities[raid.route!.origin].owner, raid.owner);

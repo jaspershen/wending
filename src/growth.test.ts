@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   choose,
   buyGrain,
@@ -48,7 +48,7 @@ function topFive(s: Game, index: number) {
     .map((x) => x.id);
 }
 function firstMonth() {
-  const s = newCampaign(1, 959),
+  const s = zhouCampaign(1, 959),
     money = s.money;
   build(s, reform(0));
   build(s, reform(1));
@@ -122,7 +122,7 @@ test("休闲难度保持两成上缴，购粮、守边、建宋及夜市增收�
   reload(s);
 });
 test("水利增加本州人口和富裕度，不向国库直接送粮，免征期间继续受益", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.story = 3;
   const g = structuredClone(s);
   build(s, project(2, 1));
@@ -138,7 +138,7 @@ test("水利增加本州人口和富裕度，不向国库直接送粮，免征�
   assert.ok(forecast(s, s.cities[1]).due > forecast(g, g.cities[1]).due);
 });
 test("港口只在沿海州可建，与工坊、市集和夜市的加成按税基相加", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     id = s.cities.findIndex((c) => isPort(c) && c.owner === s.side);
   s.story = 3;
   const c = s.cities[id];
@@ -151,7 +151,7 @@ test("港口只在沿海州可建，与工坊、市集和夜市的加成按税�
   reload(s);
 });
 test("工程失守暂停，收复后续建，月底未完工不计入上缴", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.day = 24;
   s.nextRaid = 999; // Isolate construction from military reports.
   s.story = 3;
@@ -172,7 +172,7 @@ test("工程失守暂停，收复后续建，月底未完工不计入上缴", ()
   reload(s);
 });
 test("越权、重复、并行占州或资金不足均拒绝整单，缺政令不得开工", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   build(s, reform(0));
   build(s, project(1, 1));
   const before = structuredClone(s);

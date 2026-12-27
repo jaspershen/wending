@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   available,
   check,
@@ -30,7 +30,7 @@ import { decode } from "./migration.ts";
 import { collectTax } from "./finance.ts";
 
 function base() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.nextRaid = 1000;
   s.grain = 300000;

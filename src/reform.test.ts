@@ -10,7 +10,7 @@ import {
   factions,
   finish,
   issueZone,
-  newCampaign,
+  zhouCampaign,
   reformPlan,
   reform,
   rolls,
@@ -43,7 +43,7 @@ function days(s: Game) {
   assert.equal(s.moves.length, 0);
 }
 test("同时合并多区，保留接收区主副将，撤编将领可再任用，预览不改变存档", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   for (let n = 0; n < 3; n++) {
     const z = district(n, s);
     assert.equal(
@@ -73,7 +73,7 @@ test("同时合并多区，保留接收区主副将，撤编将领可再任用�
   verify(s);
 });
 test("撤销京畿后可逐州交接，开封仍为新辖区大营，外驻禁军和亲军保留军种", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(transfer(s, -1, 1, 4444), "");
   assert.equal(transfer(s, -2, 2, 888), "");
   days(s);
@@ -89,7 +89,7 @@ test("撤销京畿后可逐州交接，开封仍为新辖区大营，外驻禁�
   verify(s);
 });
 test("军区并撤不改变在途军令或作战军团，班师按新辖区归建", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(
     start(
       s,
@@ -117,7 +117,7 @@ test("军区并撤不改变在途军令或作战军团，班师按新辖区归�
   verify(s);
 });
 test("撤销边区时不转移敌方实际驻军，收复失地后按新辖区归建", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.cities[53].owner = 1;
   s.cities[53].guards = 3100;
   check(s);
@@ -132,7 +132,7 @@ test("撤销边区时不转移敌方实际驻军，收复失地后按新辖区�
   verify(s);
 });
 test("拒绝重复撤销、无主州、敌方接收、向本区划转和撤销最后一个军区", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     before = structuredClone(s);
   for (const patch of [
     { retire: [] },
@@ -167,7 +167,7 @@ test("拒绝重复撤销、无主州、敌方接收、向本区划转和撤销�
   verify(s);
 });
 test("所有势力有领袖与臣将小传，原有将领均可查阅，建宋和自立两条路线有对应君主", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     before = structuredClone(s);
   const found = new Set<string>();
   for (const [id] of factions.slice(0, 11).entries()) {
@@ -185,7 +185,7 @@ test("所有势力有领袖与臣将小传，原有将领均可查阅，建宋�
   assert.ok(s.officers.every((o) => people[o.name]));
   assert.deepEqual(s, before);
   for (const choice of [1, 2]) {
-    const g = newCampaign();
+    const g = zhouCampaign();
     g.glory = g.trust = 100;
     g.event = "陈桥驿变";
     assert.equal(choose(g, choice), "");
@@ -195,7 +195,7 @@ test("所有势力有领袖与臣将小传，原有将领均可查阅，建宋�
   }
 });
 test("人物志随军区任免、战场归属和被俘状态变化，保留旧档战况", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(
     issueZone(s, { ...district(1, s), chief: 1, deputy: 2, giveTo: -1 }),
     "",

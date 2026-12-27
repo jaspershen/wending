@@ -8,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  newCampaign,
+  zhouCampaign,
   valid,
   advance,
   totalArmy,
@@ -49,7 +49,8 @@ test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", (
     s = decode(old);
   assert.deepEqual(s, {
     ...JSON.parse(old),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),
@@ -73,7 +74,7 @@ test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", (
   assert.deepEqual(restored(s), s);
 });
 test("七兵种按每一军的整数人数配平。改编不改兵额和品级，重复或非法改令不扣政令", () => {
-  const s = newCampaign(),
+  const s = zhouCampaign(),
     t = newArms();
   assert.deepEqual(
     [0, 1, 2].map((i) => combatRating([0, 1, 2].map((j) => +(i === j)))),
@@ -132,7 +133,7 @@ test("平原、山地、江河和关隘适用不同搭配。敌国优势、守�
 });
 test("配兵影响实际抵达日、野战杀伤、破门与马料。出征后改编不改在途部队", () => {
   function play(k: number, gate = false) {
-    const s = newCampaign(1);
+    const s = zhouCampaign(1);
     s.arms[1] = [...kits[k].row];
     const rows = [{ source: CENTRAL, count: 8000 }];
     const predicted = musterPlan(s, 4, rows);
@@ -186,7 +187,7 @@ test("战区不同军团按各自配兵会师，后方改编不改变已参战�
   }
 });
 test("专属配兵随军团保留，预备军归营后可撤销专属编制", () => {
-  const s = newCampaign(1, 959),
+  const s = zhouCampaign(1, 959),
     enemy = 3,
     sites = stagingSites(s, enemy);
   assert.equal(

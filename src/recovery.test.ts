@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   type Game,
-  newCampaign,
+  zhouCampaign,
   advance,
   valid,
   check,
@@ -47,7 +47,7 @@ function verify(s: Game) {
   return copy;
 }
 function base(day = 29) {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.day = day;
   s.story = 3;
   s.nextRaid = 2000;
@@ -80,7 +80,8 @@ test("V44 升级保留国债、粮仓与预算，既有州府不追罚", () => {
   Object.assign(old.fiscal.current.amounts, { 官营: 0, 售粮: 0 });
   assert.deepEqual(s, {
     ...old,
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

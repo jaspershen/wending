@@ -19,7 +19,7 @@ import {
   CENTRAL,
   choose,
   imperialCommand,
-  newCampaign,
+  zhouCampaign,
   stagingSites,
   totalArmy,
   valid,
@@ -48,7 +48,7 @@ import {
 const elder = "赵德昭",
   young = "赵德芳";
 function base() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.nextRaid = 99999;
   s.extended = true;
   s.story = 3;
@@ -95,7 +95,8 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 47,
+    version: 48,
+    startDay: 0,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

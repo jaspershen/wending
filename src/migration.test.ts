@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { alignRoster, decode, migrate, SaveError } from "./migration.ts";
 import {
   advance,
-  newCampaign,
+  zhouCampaign,
   relocate,
   choose,
   closeBattle,
@@ -50,6 +50,7 @@ for (const name of ["siege", "event", "campaign"]) {
       ...other
     }: any) => other;
     const {
+      startDay,
       world,
       civil,
       counsel,
@@ -233,7 +234,7 @@ test("旧边报沿用原来的来敌，原州归属保留，新增州按路线�
   );
 });
 test("每旬可下达一百道政令，第 101 道被拒绝，读档不刷新额度", () => {
-  let s = newCampaign();
+  let s = zhouCampaign();
   assert.equal(s.points, 100);
   for (let i = 1; i <= 100; i++) {
     assert.equal(relocate(s, i % 2), "");

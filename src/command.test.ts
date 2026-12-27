@@ -7,7 +7,7 @@ import {
   valid,
   tick,
   finish,
-  newCampaign,
+  zhouCampaign,
   settleWar,
   issueZone,
   available,
@@ -42,7 +42,7 @@ function take(s: Game, city = 4) {
   finish(s, "大捷", s.fronts[0]);
 }
 test("开局八国各自任将，敌方在职人员不可直接招揽。后周在野将领可招募", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.glory = 100;
   for (const enemy of [1, 2, 3, 4, 5, 6, 9, 10]) {
     const posts = foreignStaff(s, enemy);
@@ -72,7 +72,7 @@ test("开局八国各自任将，敌方在职人员不可直接招揽。后周�
   verify(s);
 });
 test("同国三路不重复领兵，按实际对手俘虏副将，空缺由偏将率领", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   for (const [city, leader] of [
     [4, 1],
     [126, 2],
@@ -103,7 +103,7 @@ test("同国三路不重复领兵，按实际对手俘虏副将，空缺由偏�
   verify(s);
 });
 test("灭国前即可招降新将，能任军区主副将、卸任再出征，不能兼任两职", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   take(s, 225);
   const id = s.officers.findIndex((o) => o.name === "梁延嗣");
   assert.equal(posting(s, id), "被俘待处置");
@@ -128,7 +128,7 @@ test("灭国前即可招降新将，能任军区主副将、卸任再出征，�
   verify(s);
 });
 test("释放后本战不再领兵，议和后重回原军，下一战可再次被俘", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   take(s);
   assert.equal(disposeOfficer(s, 0, 23, false), "");
   assert.ok(onParole(s, 23));
@@ -149,7 +149,7 @@ test("释放后本战不再领兵，议和后重回原军，下一战可再次�
   verify(s);
 });
 test("敌人发动进攻时分派未出战的将领，守城大捷能俘将", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(start(s, 4, 1, 3500, 3), "");
   s.raidOwner = 1;
   s.event = "边关急报";
@@ -163,7 +163,7 @@ test("敌人发动进攻时分派未出战的将领，守城大捷能俘将", ()
   verify(s);
 });
 test("敌将统率参与伤害结算，败退不俘敌将，敌将胜后记功", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   start(s, 4, 1, 5000, 3);
   const other = structuredClone(s);
   other.officers[23].skill = 45;
@@ -177,7 +177,7 @@ test("敌将统率参与伤害结算，败退不俘敌将，敌将胜后记功",
   verify(s);
 });
 test("陈桥易帜时低忠诚降将离任，原战事不重复抓取，自立后周将可迎战", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   take(s);
   disposeOfficer(s, 0, 23, true, () => 0);
   appoint(s, 23);
@@ -191,7 +191,7 @@ test("陈桥易帜时低忠诚降将离任，原战事不重复抓取，自立�
   verify(s);
 });
 test("第14版旧档保留旧有招募和俘册，给进行中的战场补上可用敌将，新档拒绝丢将", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.officers[23].hired = true;
   assert.equal(start(s, 4, 1, 3500, 3), "");
   const raw = JSON.parse(JSON.stringify(s));
@@ -211,7 +211,7 @@ test("第14版旧档保留旧有招募和俘册，给进行中的战场补上可
 });
 test("八国守将与来犯将领均可被俘招降并任命，原国君不列入将领名册", () => {
   for (const enemy of [1, 2, 3, 4, 5, 6, 9, 10]) {
-    const s = newCampaign();
+    const s = zhouCampaign();
     declareWar(s, enemy);
     const staff = foreignStaff(s, enemy);
     for (const { id } of staff) {

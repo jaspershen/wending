@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   check,
   valid,
@@ -27,7 +27,7 @@ import {
 } from "./deliberation.ts";
 
 function base() {
-  const s = newCampaign(1, 959);
+  const s = zhouCampaign(1, 959);
   s.story = 3;
   s.nextRaid = 999;
   s.grain = 300000;
@@ -76,6 +76,7 @@ test("旧档只增加空的奏折与朝议，无补扣、无追奏，原有中�
     desk,
     fiscal,
     recovery,
+    startDay,
     revenue,
     rescues,
     politics,
@@ -86,7 +87,7 @@ test("旧档只增加空的奏折与朝议，无补扣、无追奏，原有中�
     ...old
   } = decode(raw);
   assert.deepEqual({ ...old, version: 30 }, JSON.parse(raw));
-  assert.equal(version, 47);
+  assert.equal(version, 48);
   assert.equal(counsel.papers.length, 0);
   const s = decode(raw);
   advance(s, 1);

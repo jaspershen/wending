@@ -117,7 +117,7 @@ function picture(s: Game, record: boolean) {
   label("我方疆域", 698, 811, 28, green);
   paint(55, 891, 850, 2, "#bd9f66");
   const stats = [
-    ["征程", fmt(s.day) + " 日"],
+    ["征程", fmt(s.day - s.startDay) + " 日"],
     ["战胜", fmt(s.wins) + " 场"],
     ["战败", fmt(losses) + " 场"],
     ["声望", String(s.glory)],
@@ -177,7 +177,7 @@ export function SharePanel({
       if (!record) {
         await navigator.share({
           title: "问鼎 · 五代十国",
-          text: "从显德六年开始，书写你的五代十国。",
+          text: "陈桥驿黄袍加身，从开封启程，书写你的大宋。",
           url: GAME_URL,
         });
         return;

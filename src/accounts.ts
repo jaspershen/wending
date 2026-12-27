@@ -1,6 +1,6 @@
 import type { Game } from "./game.ts";
 
-// The campaign opens on 959-07-01. Close the old ledger before collecting January tax.
+// The shared calendar begins on 959-07-01. Close the old ledger before collecting January tax.
 export const fiscalYear = (day: number) => 959 + Math.floor((day + 180) / 360);
 export const nextYear = (day: number) => 180 + (fiscalYear(day) - 959) * 360;
 export const lines = ["州政", "兴业", "募兵", "购粮"] as const;

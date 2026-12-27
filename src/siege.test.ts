@@ -11,7 +11,7 @@ import {
   closeBattle,
   finish,
   holdCity,
-  newCampaign,
+  zhouCampaign,
   relieve,
   resumeSiege,
   settleWar,
@@ -40,7 +40,7 @@ const go = (s: Game, n: number) => {
     advance(s, 1, () => 0.95);
 };
 function attack(d = 0, day = 43) {
-  const s = newCampaign(d, 959);
+  const s = zhouCampaign(d, 959);
   s.story = 3;
   s.grain = 100000;
   go(s, day);

@@ -7066,3 +7066,60 @@ details.spy-letter summary small {
   color: #942f22;
   margin-top: 8px;
 }
+.accession-scene {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 142px;
+  padding: 18px 6%;
+  border: 1px solid #97713c;
+  border-radius: 5px;
+  background-color: #153b36;
+  background-size: cover;
+  background-position: center;
+  color: #ffedc5;
+  font-size: 15px;
+}
+.accession-scene img {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 43%;
+  height: 96%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.accession-scene div {
+  z-index: 1;
+  text-shadow: 0 1px 3px #162620;
+}
+.accession-scene h3 {
+  font-size: clamp(24px, 7.7vw, 36px);
+  color: #ffdc90;
+  margin: 6px 0;
+  letter-spacing: 0.1em;
+}
+.accession p {
+  margin: 14px 0;
+  line-height: 1.8;
+}
+.accession-roll {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 5px;
+  font-size: 14px;
+  text-align: center;
+  background: #eddfbd77;
+  padding: 10px 0;
+  border-block: 1px solid #c0a272;
+}
+.accession-roll b {
+  display: block;
+  color: #20564d;
+  font-size: 18px;
+}
+.accession .wide + .wide {
+  margin-top: 8px;
+}

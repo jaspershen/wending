@@ -18,7 +18,7 @@ import {
   declareWar,
   disposeOfficer,
   finish,
-  newCampaign,
+  zhouCampaign,
   start,
   totalArmy,
   valid,
@@ -33,7 +33,7 @@ import { decode, migrate } from "./migration.ts";
 import { realms } from "./realms.ts";
 
 function setup() {
-  const s = newCampaign();
+  const s = zhouCampaign();
   s.nextRaid = 200;
   s.story = 3;
   return s;

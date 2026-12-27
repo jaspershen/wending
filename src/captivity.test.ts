@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
-  newCampaign,
+  zhouCampaign,
   advance,
   choose,
   available,
@@ -163,7 +163,7 @@ for (const [id, roll] of [
   [4, 0.76],
 ])
   test("多将军团被俘后依序接掌，保留其余人员和兵力 · " + id, () => {
-    const s = newCampaign(),
+    const s = zhouCampaign(),
       total = totalArmy(s);
     assert.equal(
       start(s, 4, 1, 8000, 0, false, 2, JOINT, "会齐再战", {
@@ -199,7 +199,7 @@ test("独将被擒余部保留待任命，未被擒则保留军团，主动撤�
     [1, yes, "撤军"],
     [0, yes, "败退"],
   ] as const) {
-    const s = newCampaign();
+    const s = zhouCampaign();
     start(s, 4, id, 8000, 0);
     advance(s, 4);
     s.battle!.ours = [500, 500, 500];
@@ -213,7 +213,7 @@ test("独将被擒余部保留待任命，未被擒则保留军团，主动撤�
   }
 });
 test("军区主将守城被俘，副将接任，守城战报可以存取", () => {
-  const s = newCampaign();
+  const s = zhouCampaign();
   assert.equal(
     issueZone(s, { ...district(2, s), chief: 1, deputy: 2, giveTo: -1 }),
     "",
