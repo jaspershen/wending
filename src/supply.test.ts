@@ -1,3 +1,4 @@
+import { newLeague } from "./league.ts";
 import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
@@ -80,8 +81,9 @@ test("旧档维持原账，旧战役照常直供，新战役启用随军仓", ()
   const raw = file("v35-chronicle");
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 54,
+    version: 55,
     schisms: newSchisms(),
+    league: newLeague(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

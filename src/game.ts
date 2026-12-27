@@ -1,3 +1,10 @@
+import {
+  newLeague,
+  leagueDay,
+  reviewLeague,
+  validLeague,
+  changeThreat,
+} from "./league.ts";
 import { patron, excuse } from "./patronage.ts";
 import { abroad } from "./vassal-state.ts";
 import { schismDay, reconcileSplits } from "./schisms.ts";
@@ -454,7 +461,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 54;
+export const SAVE_VERSION = 55;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -465,6 +472,7 @@ export function fresh() {
     annals: newAnnals(),
     foreign: newForeign(),
     schisms: newSchisms(),
+    league: newLeague(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -2169,6 +2177,7 @@ export function check(s: Game) {
       realmName(s, r.owner) + corpsName(s, r) + "进军路线中断，撤回余部。",
     );
   }
+  reviewLeague(s);
   reconcileStory(s);
   reconcileHistory(s);
   if (!held(s).length) s.ending = "山河破碎";
@@ -2739,7 +2748,11 @@ function dispatchEnemy(s: Game) {
   const arrival = s.nextRaid;
   s.nextRaid += 50;
   const orders = mobilize(s, arrival, raidStrength(arrival, s.difficulty));
+  sendEnemy(s, orders);
+}
+function sendEnemy(s: Game, orders: Invasion[]) {
   if (!orders.length) return;
+  const arrival = orders[0].arrival;
   if (s.authority.crisis) {
     if (orders.some((r) => r.owner === 1))
       report(s, "北汉乘藩镇动荡进兵，请速整北防。");
@@ -2945,6 +2958,10 @@ export function advance(
     march(s);
     inspectFronts(s);
     sendBriefs(s);
+    leagueDay(s, (orders) => sendEnemy(s, orders));
+    // Coalition offensives replace the ordinary raid during the alliance.
+    if (s.league.members.length && s.nextRaid - 10 <= s.day)
+      s.nextRaid = s.day + 50;
     if (
       s.regional &&
       !s.ending &&
@@ -4744,6 +4761,12 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
       if (result !== "失国") askOrders(s, a, reason);
     }
   if (result === "攻灭" || result === "受降") {
+    changeThreat(
+      s,
+      w.enemy,
+      24,
+      realmName(s, w.enemy) + (result === "受降" ? "举国投降" : "覆亡"),
+    );
     capture(s, w);
     scholarFlight(s, w.enemy, s.side);
   }
@@ -5849,6 +5872,7 @@ export function valid(obj: unknown): obj is Game {
     annals,
     foreign,
     schisms,
+    league,
     ...fixed
   } = base;
   if (
@@ -5965,6 +5989,7 @@ export function valid(obj: unknown): obj is Game {
   if (
     !Array.isArray(s.moves) ||
     !validWorld(s) ||
+    !validLeague(s) ||
     !validEmbassy(s) ||
     !validDesk(s) ||
     !validRecords(s) ||

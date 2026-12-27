@@ -11,7 +11,7 @@ export const difficulties = [
     pressure: 1,
     breach: 1,
     frontage: Infinity,
-    description: "各城独守，敌军每次只派一路。",
+    description: "各城独守，普通进攻一路，反宋联盟最多两路。",
   },
   {
     name: "标准",
@@ -22,7 +22,7 @@ export const difficulties = [
     breach: 0.66,
     frontage: 6500,
     description:
-      "最多两路来袭，可遇多国联军。邻城分兵来援，强攻坚城时大军难以展开。",
+      "普通进攻最多两路，反宋联盟最多三路。邻城分兵来援，强攻坚城时大军难以展开。",
   },
   {
     name: "困难",
@@ -33,7 +33,7 @@ export const difficulties = [
     breach: 0.48,
     frontage: 5000,
     description:
-      "最多三路来袭，敌国可从首次出兵就结盟。守军反击更强，建议分兵牵制。",
+      "普通进攻最多三路，反宋联盟最多四路。守军反击更强，建议分兵牵制。",
   },
 ] as const;
 export const normalDifficulty = 1;

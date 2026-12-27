@@ -59,7 +59,12 @@ const adjacent = seats.map((_, i) =>
 
 // Muster only from connected friendly towns. A besieged town can neither
 // send troops nor serve as a road for another column.
-export function mobilize(s: Game, arrival: number, limit: number) {
+export function mobilize(
+  s: Game,
+  arrival: number,
+  limit: number,
+  league?: { ids: number[]; commit: boolean },
+) {
   const besieged = new Set(s.fronts.map((b) => b.target));
   if (s.battle && !s.battle.defense && !s.battle.outcome)
     besieged.add(s.battle.target);
@@ -86,13 +91,21 @@ export function mobilize(s: Game, arrival: number, limit: number) {
       (arrival >= 90 ||
         new Set(borders.filter((b) => s.wars[b.owner]).map((b) => b.owner))
           .size >= 2));
-  const max = s.difficulty === 0 ? 1 : s.difficulty === 2 ? 3 : 2;
+  const max = league
+    ? league.ids.length
+    : s.difficulty === 0
+      ? 1
+      : s.difficulty === 2
+        ? 3
+        : 2;
   const result: Invasion[] = [];
   for (let i = 0; i < max; i++) {
     const partners = new Set(result.map((r) => r.owner));
     const eligible = borders.filter(
       (b) =>
-        (!i || joint || partners.has(b.owner)) &&
+        (league
+          ? b.owner === league.ids[i] && !partners.has(b.owner)
+          : !i || joint || partners.has(b.owner)) &&
         ![...partners].some(
           (id) => relation(s, id, b.owner)?.kind === "交战",
         ) &&
@@ -110,7 +123,7 @@ export function mobilize(s: Game, arrival: number, limit: number) {
       )
         ? 2
         : 0) +
-      (i === 2 && owner === result[0].owner ? 1 : 0);
+      (i === 2 && owner === result[0]?.owner ? 1 : 0);
     // Favor a second axis far from the first, so one district cannot
     // cover every approach. Active enemies still have priority.
     const exposure = (b: (typeof borders)[number]) =>
@@ -156,7 +169,8 @@ export function mobilize(s: Game, arrival: number, limit: number) {
           }
       }
       if (limit - need < 1000) continue;
-      for (const u of columns) s.cities[u.city].guards -= u.count;
+      if (!league || league.commit)
+        for (const u of columns) s.cities[u.city].guards -= u.count;
       const leader = rivalFor(
         s,
         owner,
@@ -177,7 +191,7 @@ export function mobilize(s: Game, arrival: number, limit: number) {
       formed = true;
       break;
     }
-    if (!formed) break;
+    if (!formed && !league) break;
   }
   // Fill commands before assigning available deputies.
   for (const a of result)
@@ -288,7 +302,7 @@ export function validInvasions(s: Game) {
   if (s.invasions.length && s.event === "边关急报" && !incoming(s))
     return false;
   if (s.defenses.length && s.battle && !s.battle.assault) return false;
-  if (s.invasions.length + s.defenses.length + Number(!!s.battle?.assault) > 3)
+  if (s.invasions.length + s.defenses.length + Number(!!s.battle?.assault) > 4)
     return false;
   for (const a of s.invasions) if (!verify(a)) return false;
   for (const b of s.defenses)

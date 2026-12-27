@@ -1,3 +1,4 @@
+import { newLeague } from "./league.ts";
 import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
@@ -68,8 +69,9 @@ test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的�
   const raw = file("v37-envoy");
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 54,
+    version: 55,
     schisms: newSchisms(),
+    league: newLeague(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

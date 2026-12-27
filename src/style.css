@@ -7531,3 +7531,135 @@ details.spy-letter summary small {
 .watch-desk .client-block {
   color: #923819;
 }
+
+.league,
+.league-paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  line-height: 1.55;
+  text-align: left;
+}
+.league h4,
+.league p {
+  margin: 0;
+}
+.league small {
+  font-size: 14px;
+  display: block;
+  line-height: 1.55;
+}
+.league .accord-banner small {
+  color: #fff1ce;
+}
+.league-title,
+.league-paper > div,
+.league-nation,
+.league-buttons,
+.league nav,
+.league label,
+.league-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.league-title > b {
+  color: #853a24;
+  font-size: 19px;
+}
+.league nav button,
+.league-buttons button {
+  padding: 6px 4px;
+  flex: 1 0 auto;
+  min-height: 41px;
+}
+.league .league-scale {
+  position: relative;
+  display: block;
+  height: 9px;
+  background: #102f2e;
+  border-radius: 8px;
+  margin: 9px 0;
+}
+.league-scale i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f3d78e, #ea8251);
+  border-radius: 8px;
+}
+.league-scale em {
+  position: absolute;
+  top: -4px;
+  height: 17px;
+  width: 2px;
+  background: #fff3c2;
+}
+.league .accord-banner > div {
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.league-paper {
+  border: 1px solid #b99861;
+  background: #fff9ea;
+  border-radius: 6px;
+  padding: 11px;
+  gap: 7px;
+}
+.league-paper b,
+.league-nation b {
+  color: #175550;
+}
+.league-paper strong {
+  color: #8c4024;
+}
+.league-paper select {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+.league-paper .league-route {
+  font-size: 14px;
+  padding: 7px 4px;
+  color: #145752;
+  border: 1px solid #b4c2a5;
+  background: #e6ecdb;
+  flex-wrap: wrap;
+}
+.league-route b {
+  margin-left: auto;
+}
+.league-entry,
+.league-nation {
+  border-top: 1px solid #c6a56880;
+  padding-top: 8px;
+}
+.league-entry small,
+.league-nation small {
+  color: #795533;
+}
+.league summary {
+  color: #843d20;
+  cursor: pointer;
+}
+
+.league .on-road {
+  color: #802c19;
+  background: #fbe4c9;
+  border-color: #cb875f;
+}
+.league .on-road b {
+  color: inherit;
+}
+.league-paper button:not(.league-route, .teal, .red),
+.league-nation button,
+.league-title button {
+  min-height: 38px;
+  border: 1px solid #bd9d6b;
+  border-radius: 4px;
+  padding: 5px 8px;
+  background: #fff3d6;
+}
+.league .league-buttons button {
+  font-size: 15px;
+}

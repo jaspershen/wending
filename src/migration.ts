@@ -1,3 +1,4 @@
+import { newLeague } from "./league.ts";
 import { newTies } from "./vassal-state.ts";
 import { slotCount, newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
@@ -302,6 +303,7 @@ const migrations: Record<
   8: fromV8,
   9: fromV9,
   // Existing relations carry over. Foreign protectorates arise only on future turns.
+  54: (old) => ({ ...old, version: 55, league: newLeague() }),
   53: (old) => {
     const { world, day } = old;
     if (

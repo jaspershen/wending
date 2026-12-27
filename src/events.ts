@@ -1,3 +1,4 @@
+import { changeThreat } from "./league.ts";
 import { submitToSong } from "./patronage.ts";
 import { newTies } from "./vassal-state.ts";
 import { recall } from "./vassals.ts";
@@ -354,6 +355,7 @@ export function acceptLand(s: Game, id: number, all: boolean, keep = false) {
     acquire(s, i, all ? "纳土" : "割让");
   }
   if (all) {
+    if (selected.length) changeThreat(s, id, 4, realmName(s, id) + "和平纳土");
     const pact = bond(s, id);
     if (pact) {
       recall(s, pact);

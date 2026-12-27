@@ -1,3 +1,4 @@
+import { changeThreat } from "./league.ts";
 import {
   type Game,
   clamp,
@@ -137,6 +138,13 @@ export function acquire(s: Game, i: number, way: Town["way"]) {
   const c = s.cities[i],
     former = c.owner;
   if (former === s.side) return;
+  if (way !== "纳土")
+    changeThreat(
+      s,
+      former,
+      way === "攻取" ? 6 : way === "割让" ? 3 : 1,
+      way + " · " + c.name,
+    );
   c.owner = s.side;
   const [calm, ties, risk, loss] =
     way === "攻取"

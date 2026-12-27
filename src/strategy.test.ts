@@ -200,7 +200,12 @@ test("战败后暂停请示，不循环送兵", () => {
 test("称帝后不受降也可连战至全境平定，无需逐城下令", () => {
   const s = setup({ ...order, days: 0 }, true);
   s.grain = 600000;
-  for (let i = 0; i < 240 && s.wars[3]; i++) days(s, 1);
+  // The emperor handles coalition raids while Cao Bin keeps his original order.
+  s.money = 50000;
+  for (let i = 0; i < 240 && s.wars[3]; i++) {
+    while (s.event === "边关急报") assert.equal(choose(s, 1), "");
+    days(s, 1);
+  }
   assert.equal(s.wars[3], false);
   assert.equal(
     s.cities.some((c) => c.owner === 3),

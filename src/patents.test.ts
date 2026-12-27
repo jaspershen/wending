@@ -1,3 +1,4 @@
+import { newLeague } from "./league.ts";
 import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
@@ -75,8 +76,9 @@ test("V41 旧官爵、师徒、行军与忠诚原样迁移，不追扣官俸", (
   const s = decode(JSON.stringify(old));
   assert.deepEqual(s, {
     ...withGovernors(old),
-    version: 54,
+    version: 55,
     schisms: newSchisms(),
+    league: newLeague(),
     foreign: newForeign(),
     annals: newAnnals(),
     authority: newAuthority(),

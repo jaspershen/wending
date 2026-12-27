@@ -1,3 +1,4 @@
+import { LeagueLink, LeagueDesk } from "./league-view.tsx";
 import { warning } from "./patronage.ts";
 import { VassalLink } from "./vassal-view.tsx";
 import { SchismLink } from "./schisms-view.tsx";
@@ -1007,6 +1008,16 @@ export function Diplomacy({
       />
     );
   }
+  if (tab === 5)
+    return (
+      <LeagueDesk
+        s={s}
+        back={() => select(0)}
+        parley={show}
+        locate={locate}
+        update={update}
+      />
+    );
   return (
     <section className="relations pact">
       <div className="tabs">
@@ -1034,6 +1045,7 @@ export function Diplomacy({
           </button>
         ))}
       </div>
+      {(tab === 0 || tab === 3) && <LeagueLink s={s} open={() => select(5)} />}
       {(tab === 0 || tab === 4) && <VassalLink s={s} open={vassals} />}
       {(tab === 0 || tab === 3) && <CourtsLink s={s} open={courts} />}
       {(tab === 0 || tab === 3) && <SchismLink s={s} open={schisms} />}
