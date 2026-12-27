@@ -6520,3 +6520,120 @@ details.spy-letter summary small {
     font-size: 14px;
   }
 }
+
+/* 朝廷派系 */
+.cliques .tabs button {
+  padding: 7px 2px;
+}
+.clique-card,
+.cliques .bench-action.wide,
+.court-votes {
+  text-align: left;
+  border: 1px solid #c1a675;
+  background: #fff8e3;
+  color: #49331f;
+  border-radius: 5px;
+  padding: 10px;
+}
+.clique-card {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 36px minmax(0, 1fr) 14px;
+  gap: 10px;
+  font-size: 15px;
+}
+.clique-card:disabled {
+  opacity: 0.64;
+}
+.clique-stamp {
+  font-size: 21px;
+  border: 3px double currentColor;
+  text-align: center;
+  padding: 3px 0;
+  font-family: serif;
+}
+.clique-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.clique-line strong,
+.court-votes b,
+.cliques .bench-action b {
+  color: #155249;
+}
+.clique-line b,
+.court-votes b.opposed,
+.cliques summary,
+.court-votes summary {
+  color: #88371f;
+}
+.clique-bar {
+  background: #e4d8bd;
+  height: 5px;
+  margin: 6px 0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.clique-bar div {
+  height: 100%;
+}
+.clique-factors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  border-block: 1px solid #cfbd97;
+  padding: 6px 0;
+  margin: 7px 0;
+  font-size: 13px;
+  text-align: center;
+}
+.clique-factors b,
+.court-votes b {
+  display: block;
+}
+.clique-factors b {
+  font-size: 17px;
+  color: #18584f;
+}
+.cliques .watch-line > small,
+.court-votes small {
+  display: block;
+  margin: 6px 0;
+  line-height: 1.6;
+}
+.cliques .watch-line .wide {
+  margin: 6px 0;
+}
+.cliques .bench-action.wide {
+  border-left: 3px solid #236659;
+  font-size: 16px;
+}
+.cliques .bench-action.wide:disabled {
+  opacity: 0.7;
+  border-color: #c2ac81;
+}
+.trial blockquote,
+.bench-finding {
+  padding: 9px 10px;
+  margin: 9px 0;
+  background: #f4e7c7;
+  border-left: 3px solid #974323;
+}
+.bench-finding {
+  background: #e5ecdb;
+  color: #204b41;
+  border-color: #27534c;
+  font-size: 14px;
+}
+.cliques summary,
+.court-votes summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 3px 0;
+}
+.court-votes {
+  font-size: 14px;
+  padding: 6px 10px;
+}

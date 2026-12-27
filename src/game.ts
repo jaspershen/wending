@@ -1,3 +1,4 @@
+import { newPolitics, validPolitics, politicsDay } from "./politics.ts";
 import {
   newPatents,
   issuePatent,
@@ -385,13 +386,14 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 42;
+export const SAVE_VERSION = 43;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
     careers: newCareers(),
     patents: newPatents(),
+    politics: newPolitics(),
     arms: newArms(),
     world: newWorld(),
     civil: vacantCourt(),
@@ -2358,6 +2360,7 @@ export function advance(
     settlePay(s);
     settleStipends(s);
     governance(s);
+    politicsDay(s);
     const daily = rations(s);
     const before = s.grain;
     s.grain -= daily;
@@ -5162,6 +5165,7 @@ export function valid(obj: unknown): obj is Game {
     theaters,
     careers,
     patents,
+    politics,
     ...fixed
   } = base;
   if (
@@ -5651,7 +5655,8 @@ export function valid(obj: unknown): obj is Game {
     !validTheaters(s) ||
     !validInvasions(s) ||
     !validCareers(s) ||
-    !validPatents(s)
+    !validPatents(s) ||
+    !validPolitics(s)
   )
     return false;
   return s.moves.every(

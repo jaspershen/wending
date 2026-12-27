@@ -50,7 +50,7 @@ const index = (s: Game, name: string) =>
   s.officers.findIndex((o) => o.id === name);
 const record = (s: Game, name: string) =>
   s.patents.civil.find((p) => p.name === name);
-export function commend(s: Game, name: string) {
+function dossier(s: Game, name: string) {
   let p = record(s, name);
   if (!p) {
     // Dual-service ministers keep their loyalty and decorations in the existing military roster.
@@ -63,6 +63,10 @@ export function commend(s: Game, name: string) {
     };
     s.patents.civil.push(p);
   }
+  return p;
+}
+export function commend(s: Game, name: string) {
+  const p = dossier(s, name);
   p.merit = Math.min(1000000, p.merit + 1);
 }
 export function rankOf(s: Game, name: string) {
@@ -140,9 +144,9 @@ function note(s: Game, name: string, text: string) {
   const i = index(s, name);
   if (i > 0 && !inactive(s, i)) remember(s, i, text);
 }
-function loyalty(s: Game, name: string, n: number) {
+export function loyalty(s: Game, name: string, n: number) {
   const i = index(s, name),
-    p = s.officers[i] ?? record(s, name);
+    p = s.officers[i] ?? (knownScholar(s, name) ? dossier(s, name) : undefined);
   if (!p) return;
   p.loyal = clamp(p.loyal + n);
   if (i > 0 && p.loyal > danger) s.officers[i].honors.warned = -1;
@@ -337,7 +341,7 @@ export function validPatents(s: Game) {
       !knownScholar(s, p.name) ||
       names.has(p.name) ||
       !nat(p.merit, 1e6) ||
-      !p.merit ||
+      (!p.merit && index(s, p.name) > 0) ||
       !nat(p.office, 4) ||
       !nat(p.title, 5) ||
       !nat(p.loyal, 100) ||

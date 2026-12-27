@@ -1,3 +1,4 @@
+import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
@@ -90,7 +91,8 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 42,
+    version: 43,
+    politics: newPolitics(),
     patents: newPatents(),
     careers: newCareers(),
     arms: newArms(),

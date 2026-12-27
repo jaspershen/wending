@@ -151,7 +151,13 @@ export function relation(t?: Tie) {
           ? "相契"
           : "相识";
 }
-function change(s: Game, i: number, j: number, delta: number, why: string) {
+export function change(
+  s: Game,
+  i: number,
+  j: number,
+  delta: number,
+  why: string,
+) {
   let t = link(s, i, j);
   if (!t) {
     t = {

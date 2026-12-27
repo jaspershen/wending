@@ -1,3 +1,4 @@
+import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
@@ -290,6 +291,7 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  42: (old) => ({ ...old, version: 43, politics: newPolitics() }),
   41: (old) => ({ ...old, version: 42, patents: newPatents() }),
   40: (old) => ({ ...old, version: 41, careers: newCareers() }),
   39: (old) => ({ ...old, version: 40, arms: newArms() }),

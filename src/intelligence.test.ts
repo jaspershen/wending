@@ -1,3 +1,4 @@
+import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import { newArms } from "./arms.ts";
@@ -55,7 +56,8 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
   );
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 42,
+    version: 43,
+    politics: newPolitics(),
     patents: newPatents(),
     careers: newCareers(),
     arms: newArms(),

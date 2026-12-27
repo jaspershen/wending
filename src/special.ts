@@ -1,3 +1,4 @@
+import { nominate, opinions, reaction } from "./debate.ts";
 import { type FieldOrder, fieldPreview, issueField } from "./field-council.ts";
 import {
   type Game,
@@ -130,7 +131,7 @@ export function warningCouncil(s: Game, r: Invasion) {
     target: r.target,
     owner: r.owner,
     arrival: r.arrival,
-    leader: eligible(s, false)[0] ?? -1,
+    leader: nominate(s, local ? "枢密使" : "宰相", eligible(s, false)),
     local,
     count: Math.min(
       reserve(s),
@@ -185,14 +186,18 @@ export function warCouncil(s: Game, target: number, help: boolean) {
   const reinforcements = help ? 0 : enemyRelief(s, target).total;
   const n = enemy + reinforcements,
     cap = reserve(s),
-    leader = eligible(s, help)[0] ?? -1;
+    candidates = eligible(s, help);
   const force = (factor: number) =>
     Math.min(cap, Math.max(1000, Math.ceil((n * factor) / 1000) * 1000));
   const column = (factor: number, local: boolean, siege = 0): March => ({
     kind: help ? "驰援" : "攻取",
     target,
     owner,
-    leader,
+    leader: nominate(
+      s,
+      siege ? "御史中丞" : local ? "枢密使" : "宰相",
+      candidates,
+    ),
     count: force(factor),
     local,
     timing: help || local ? "先到先战" : "会齐再战",
@@ -635,7 +640,9 @@ export function review(s: Game, o: Order) {
 export function approve(s: Game, o: Order, who: string, edited: boolean) {
   const q = preview(s, o);
   if (q.error) return q.error;
+  const votes = opinions(s, o);
   const error = enact(s, o);
+  if (!error) reaction(s, votes);
   if (!error)
     log(
       s,

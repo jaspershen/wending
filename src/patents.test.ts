@@ -1,3 +1,4 @@
+import { newPolitics } from "./politics.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -64,7 +65,12 @@ test("V41 旧官爵、师徒、行军与忠诚原样迁移，不追扣官俸", (
   o.merit = 4;
   Object.assign(o.honors, { office: 2, title: 1, credited: 4 });
   const s = decode(JSON.stringify(old));
-  assert.deepEqual(s, { ...old, version: 42, patents: newPatents() });
+  assert.deepEqual(s, {
+    ...old,
+    version: 43,
+    politics: newPolitics(),
+    patents: newPatents(),
+  });
   assert.equal(stipend(s).total, 34);
   verify(s);
 });

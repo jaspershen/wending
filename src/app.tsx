@@ -1,3 +1,4 @@
+import { PoliticsLink, Politics } from "./politics-view.tsx";
 import { PatentLink, Patents } from "./patents-view.tsx";
 import { rankOf, proposal, commands } from "./patents.ts";
 import { Careers, CareerBrief } from "./careers-view.tsx";
@@ -1160,6 +1161,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <BookOpen size={16} />
             {s.chronicle.pending.kind} · 待裁定
           </button>
+        ) : !defense && s.politics.petition ? (
+          <button className="objective" onClick={() => open("朝廷派系")}>
+            <ScrollText size={16} />
+            {s.politics.petition.target}案 ·{" "}
+            {s.politics.petition.notified
+              ? "查毕待裁"
+              : s.politics.petition.due
+                ? "查证中"
+                : "弹章待审"}
+          </button>
         ) : !defense && s.civil.unread ? (
           <button className="objective" onClick={() => court(3)}>
             <ScrollText size={16} />
@@ -1414,6 +1425,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 (n === "朝堂" &&
                   (atRisk ||
                     s.house.unread > 0 ||
+                    !!s.politics.petition ||
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0 ||
                     s.counsel.meeting)) ||
@@ -1422,6 +1434,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     s.chronicle.pending ||
                     s.intel.unread > 0 ||
                     s.house.unread > 0 ||
+                    !!s.politics.petition ||
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0)) ||
                 (n === "外交" &&
@@ -1570,13 +1583,19 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   />
                 </>
               )}
+              {scene === "朝廷派系" && (
+                <Politics s={s} update={update} official={patents} />
+              )}
               {scene === "奏折与早朝" && (
-                <Audience
-                  s={s}
-                  update={update}
-                  initial={hallTab}
-                  court={() => court(1)}
-                />
+                <>
+                  <PoliticsLink s={s} open={() => open("朝廷派系")} />
+                  <Audience
+                    s={s}
+                    update={update}
+                    initial={hallTab}
+                    court={() => court(1)}
+                  />
+                </>
               )}
               {scene === "文官与朝廷" && (
                 <>
@@ -1661,6 +1680,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   </p>
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
+                  </p>
+                  <h3>朝廷派系与权力斗争</h3>
+                  <p>
+                    从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
                   </p>
                   <h3>官职与封爵</h3>
                   <p>
@@ -1905,6 +1928,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {scene === "奏报" && (
                 <>
+                  <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <TheaterLink s={s} open={() => open("战区与会战")} />
                   <WatchLink s={s} open={() => open("御前督战")} />
                   <SpecialCouncil s={s} update={update} />
@@ -2073,6 +2097,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <span>成长 · 师承 · 履历</span>
                   </button>
                   <PatentLink s={s} open={() => patents()} />
+                  <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <p>
                     声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/
                     {ORDERS_PER_TEN_DAYS}
@@ -2220,6 +2245,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                       </p>
                     </div>
                   </div>
+                  <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <TheaterLink s={s} open={() => open("战区与会战")} />
                   <WatchLink s={s} open={() => open("御前督战")} />
                   <SpecialCouncil s={s} update={update} />
@@ -2356,7 +2382,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.42　{cache}</p>
+                  <p>陈桥风云　V0.43　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

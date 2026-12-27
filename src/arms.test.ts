@@ -1,3 +1,4 @@
+import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import { newCareers } from "./careers.ts";
 import test from "node:test";
@@ -45,7 +46,8 @@ test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", (
     s = decode(old);
   assert.deepEqual(s, {
     ...JSON.parse(old),
-    version: 42,
+    version: 43,
+    politics: newPolitics(),
     patents: newPatents(),
     careers: newCareers(),
     arms: newArms(),

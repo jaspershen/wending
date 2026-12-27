@@ -1,3 +1,5 @@
+import { opinions, canSway } from "./debate.ts";
+import { parties, alignments } from "./politics.ts";
 import {
   type FieldOrder,
   aidLeaders,
@@ -281,7 +283,8 @@ function Debate({
   close: () => void;
   agenda: { title: string; situation: string; options: Advice[] };
 } & Props) {
-  const speaker = speakers(s);
+  const speaker = speakers(s),
+    { groups } = alignments(s);
   const [draft, set] = useState<{ i: number; o: Order } | null>(null);
   function consent(o: Order, who: string, edited: boolean) {
     const q = preview(s, o);
@@ -294,6 +297,9 @@ function Debate({
           ("detail" in q && q.detail ? "\n" + q.detail : "") +
           "\n" +
           (o.kind === "遣散" ? "遣散后须重新招募。" : "") +
+          (canSway(s) && opinions(s, o, groups).length
+            ? "采纳将改变各派声势和领袖忠诚。\n"
+            : "") +
           "确认下令？",
       )
     )
@@ -313,6 +319,8 @@ function Debate({
           who = speaker(a.seat),
           o = edit ? draft.o : a.order,
           q = preview(s, o),
+          votes = opinions(s, o, groups),
+          support = votes.filter((v) => v.yes).length,
           reply = !q.error && review(s, o);
         return (
           <div key={i} className="counsel-option">
@@ -327,6 +335,26 @@ function Debate({
               <small className="reply">
                 {speaker(reply.seat)}复议 · {reply.text}
               </small>
+            )}
+            {votes.length > 0 && (
+              <details className="court-votes">
+                <summary>
+                  各派表态 · {support} 赞成　{votes.length - support} 反对
+                </summary>
+                {votes.map((v) => (
+                  <small key={v.side}>
+                    <b className={v.yes ? "" : "opposed"}>
+                      {v.yes ? "赞成" : "反对"} · {v.name}（{parties[v.side]}）
+                    </b>
+                    {v.reason}
+                  </small>
+                ))}
+                <small>
+                  {canSway(s)
+                    ? "采纳后，赞成方声势 +3、领袖忠诚 +1，反对方声势 −2、领袖忠诚 −1。"
+                    : "距上次采纳不足十日，本次不改变声势或忠诚。"}
+                </small>
+              </details>
             )}
             {q.error && <small className="caution">{q.error}</small>}
             <div className="tabs">

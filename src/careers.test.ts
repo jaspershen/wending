@@ -1,3 +1,4 @@
+import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -61,7 +62,8 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
     s = decode(json);
   assert.deepEqual(s, {
     ...JSON.parse(json),
-    version: 42,
+    version: 43,
+    politics: newPolitics(),
     patents: newPatents(),
     careers: newCareers(),
   });
