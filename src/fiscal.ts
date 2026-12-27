@@ -1,3 +1,4 @@
+import { upkeep } from "./recovery.ts";
 import { at } from "./civil.ts";
 import {
   type Game,
@@ -331,6 +332,7 @@ export function outlook(s: Game) {
       civil += s.civil.budget;
     months++;
   }
+  civil += months * upkeep(s);
   const trade = months * customs(s),
     income = taxes + gifts + trade;
   const wages = days * payroll(s) + s.arrears,

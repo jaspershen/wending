@@ -1,3 +1,4 @@
+import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
@@ -63,7 +64,8 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
     s = decode(json);
   assert.deepEqual(s, {
     ...JSON.parse(json),
-    version: 44,
+    version: 45,
+    recovery: newRecovery(),
     fiscal: newFiscal(),
     politics: newPolitics(),
     patents: newPatents(),

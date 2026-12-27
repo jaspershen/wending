@@ -60,6 +60,7 @@ for (const name of ["siege", "event", "campaign"]) {
       embassy,
       desk,
       fiscal,
+      recovery,
       politics,
       patents,
       careers,

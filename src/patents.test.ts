@@ -1,3 +1,4 @@
+import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
 import assert from "node:assert/strict";
@@ -68,7 +69,8 @@ test("V41 旧官爵、师徒、行军与忠诚原样迁移，不追扣官俸", (
   const s = decode(JSON.stringify(old));
   assert.deepEqual(s, {
     ...old,
-    version: 44,
+    version: 45,
+    recovery: newRecovery(),
     fiscal: newFiscal(),
     politics: newPolitics(),
     patents: newPatents(),

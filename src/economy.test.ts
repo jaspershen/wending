@@ -1,3 +1,4 @@
+import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
 import { newPatents } from "./patents.ts";
@@ -48,7 +49,8 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 44,
+    version: 45,
+    recovery: newRecovery(),
     fiscal: newFiscal(),
     politics: newPolitics(),
     patents: newPatents(),

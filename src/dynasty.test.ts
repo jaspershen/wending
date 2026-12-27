@@ -1,3 +1,4 @@
+import { newRecovery } from "./recovery.ts";
 import { beginYear } from "./accounts.ts";
 import { newFiscal } from "./accounts.ts";
 import { newPolitics } from "./politics.ts";
@@ -93,7 +94,8 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 44,
+    version: 45,
+    recovery: newRecovery(),
     fiscal: newFiscal(),
     politics: newPolitics(),
     patents: newPatents(),

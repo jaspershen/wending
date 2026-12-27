@@ -1,3 +1,4 @@
+import { pendingTowns, indexOfTown } from "./recovery.ts";
 import { tiesToCourt } from "./careers.ts";
 import { speakers } from "./special.ts";
 import { SpecialCouncil } from "./special-view.tsx";
@@ -62,7 +63,11 @@ type Props = {
     close?: boolean,
   ) => void;
 };
-type Detail = Props & { w: Conflict; back: () => void };
+type Detail = Props & {
+  recover?: (id: string) => void;
+  w: Conflict;
+  back: () => void;
+};
 const towns = (s: Game, ids: number[]) =>
   ids.map((i) => s.cities[i].name).join("、") || "无";
 const cashText = (n: number) =>
@@ -526,7 +531,15 @@ function Throne({ s, w, update }: Props & { w: Conflict }) {
   );
 }
 
-function Summary({ s, w, update, back }: Detail) {
+function Summary({ s, w, update, back, recover }: Detail) {
+  const townsToTreat = pendingTowns(s).filter(
+    (t) =>
+      w.gained.includes(indexOfTown(t)) &&
+      t.former === w.enemy &&
+      t.since >= w.started &&
+      t.since <= w.ended,
+  );
+
   const t = w.terms;
   return (
     <section className="relations pact">
@@ -561,6 +574,17 @@ function Summary({ s, w, update, back }: Detail) {
                   "取得敌国最后一州，我军结束作战。在押我将归队。"
                 : "我方最后一州失守。"}
         </p>
+      )}
+      {!!townsToTreat.length && recover && !s.ending && !s.event && (
+        <button
+          className="wide"
+          onClick={() => {
+            if (w.notice) back();
+            recover(townsToTreat[0].city);
+          }}
+        >
+          战后治理 · {townsToTreat.length} 州待治
+        </button>
       )}
       {w.notice &&
         s.legions.some((a) => a.review && a.banner.enemy === w.enemy) && (
@@ -879,6 +903,7 @@ function Parley({ s, w, update, back }: Detail) {
   );
 }
 export function Diplomacy({
+  recover,
   spies,
   locate,
   inspect,
@@ -887,6 +912,7 @@ export function Diplomacy({
   notice = -1,
   captives = false,
 }: Props & {
+  recover: (id: string) => void;
   spies: () => void;
   notice?: number;
   captives?: boolean;
@@ -920,6 +946,7 @@ export function Diplomacy({
     const Detail = w.result ? Summary : Parley;
     return (
       <Detail
+        recover={recover}
         key={s.conflicts.indexOf(w)}
         s={s}
         update={update}

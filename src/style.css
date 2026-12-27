@@ -6727,3 +6727,119 @@ details.spy-letter summary small {
 .budget .caution {
   color: #96311b;
 }
+.recovery .watch-banner > div,
+.local-heading,
+.local-cost,
+.recovery .local-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.recovery select {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  padding: 7px;
+  border-radius: 4px;
+  background: #fffcf0;
+  color: #302419;
+  border: 1px solid #b3935f;
+}
+.recovery .watch-line > small,
+.recovery .watch-line > select,
+.recovery .watch-line > .wide,
+.recovery .watch-line > .tabs,
+.recovery .watch-line > .choice {
+  margin: 7px 0 0;
+}
+.recovery .watch-line > strong,
+.local-heading strong {
+  font-size: 17px;
+  color: #743920;
+}
+.local-heading span {
+  font-size: 14px;
+  color: #24534c;
+}
+.local-cost {
+  margin-top: 10px;
+  border-top: 1px solid #b6975f80;
+  padding-top: 8px;
+  font-size: 14px;
+}
+.local-meter {
+  display: grid;
+  grid-template-columns: 4.4em 1fr 2em;
+  gap: 7px;
+  align-items: center;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.local-meter b {
+  text-align: right;
+  color: #205c53;
+}
+.local-meter > div {
+  border-radius: 2px;
+  background: #e8dbbc;
+  height: 8px;
+  position: relative;
+}
+.local-meter i {
+  display: block;
+  background: #297064;
+  border-radius: 2px;
+  height: 100%;
+}
+.local-meter em {
+  background: #624527;
+  position: absolute;
+  top: -2px;
+  height: 12px;
+  width: 1px;
+}
+.local-meter.opposition i {
+  background: #b35835;
+}
+.local-meter.opposition b,
+.recovery .caution {
+  color: #96381b;
+}
+.recovery .local-warning {
+  padding: 8px;
+  background: #f6e2ca;
+  color: #883117;
+  border-left: 3px solid #a74227;
+  font-size: 14px;
+}
+.recovery .tabs button {
+  padding: 7px 3px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.recovery .local-list {
+  max-height: 32vh;
+  overflow: auto;
+  margin-top: 8px;
+}
+.recovery .local-list button {
+  width: 100%;
+  border-bottom: 1px solid #b6975f80;
+  padding: 10px 3px;
+}
+.recovery .local-list span {
+  font-size: 14px;
+}
+.recovery summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #24534c;
+}
+.recovery .local-request {
+  padding: 7px 9px;
+  color: #174d43;
+  background: #e8edda;
+  border-left: 3px solid #337467;
+}

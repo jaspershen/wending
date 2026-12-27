@@ -1,4 +1,15 @@
 import {
+  newRecovery,
+  acquire,
+  pruneTowns,
+  levies,
+  recoveryTurn,
+  indexOfTown,
+  pendingTowns,
+  validRecovery,
+  news as recoveryNews,
+} from "./recovery.ts";
+import {
   newFiscal,
   validFiscal,
   beginYear,
@@ -396,7 +407,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 44;
+export const SAVE_VERSION = 45;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -405,6 +416,7 @@ export function fresh() {
     patents: newPatents(),
     politics: newPolitics(),
     fiscal: newFiscal(),
+    recovery: newRecovery(),
     arms: newArms(),
     world: newWorld(),
     civil: vacantCourt(),
@@ -1936,6 +1948,7 @@ export function reason(s: Game, id: number) {
   return "";
 }
 export function check(s: Game) {
+  pruneTowns(s);
   purge(s);
   auditPatents(s);
   reconcile(s);
@@ -2019,13 +2032,19 @@ export function check(s: Game) {
   if (!held(s).length) s.ending = "山河破碎";
   else if (s.side === 0 && s.fear >= 100) s.ending = "奉诏解甲";
   else if (s.extended && held(s).length === s.cities.length)
-    s.ending = "天下一统";
+    s.ending = !s.recovery.peace
+      ? "天下一统"
+      : pendingTowns(s).length
+        ? ""
+        : "四海安宁";
   else if (!s.extended && s.path && held(s).length >= goal(s.side))
     s.ending =
       s.side === 0 ? "周室中兴" : s.side === 7 ? "黄袍定鼎" : "一方霸主";
   if (s.ending) s.event = "";
 }
 export function canContinue(s: Game) {
+  if (s.ending === "天下一统")
+    return !s.recovery.peace && pendingTowns(s).length > 0;
   return (
     ["周室中兴", "黄袍定鼎", "一方霸主"].includes(s.ending) &&
     held(s).length < s.cities.length
@@ -2033,6 +2052,13 @@ export function canContinue(s: Game) {
 }
 export function continueCampaign(s: Game) {
   if (!canContinue(s)) return "无法继续征战";
+  if (s.ending === "天下一统") {
+    s.ending = "";
+    s.recovery.peace = true;
+    s.extended = true;
+    log(s, "山河一统，转入休养生息。所有新附州府转常治后可达成四海安宁。");
+    return "";
+  }
   s.ending = "";
   s.extended = true;
   log(s, "诸军奉命继续征战，目标一统天下。");
@@ -2376,11 +2402,34 @@ export function advance(
     const completed = progress(s);
     if (completed.length) log(s, "兴业 · " + completed.join("，") + "。");
     settleTrade(s);
+    const rates = levies(s);
     collectTax(s);
     settlePay(s);
     settleStipends(s);
     settleBonds(s);
     governance(s);
+    const rising = recoveryTurn(s, rates);
+    if (rising) {
+      const i = indexOfTown(rising),
+        c = s.cities[i],
+        enemy = rising.former;
+      const force = Math.min(c.pop, 1800 + Math.floor(c.pop / 50));
+      c.pop -= force;
+      loseCity(s, i, force, enemy);
+      if (!s.wars[enemy]) declareWar(s, enemy);
+      territory(theater(s, enemy), i, false);
+      recoveryNews(
+        s,
+        factions[enemy] +
+          "旧部聚众 " +
+          fmt(force) +
+          " 人占据" +
+          c.name +
+          "。请调军收复。",
+        true,
+      );
+      check(s);
+    }
     politicsDay(s);
     const daily = rations(s);
     manageGrain(s, daily);
@@ -3628,7 +3677,7 @@ export function finish(
     if (o.loyal > danger) o.honors.warned = -1;
     o.skill = clamp(o.skill + 1);
     if (!b.defense) {
-      c.owner = s.side;
+      acquire(s, b.target, "攻取");
       // Legacy battles raised an occupation guard. Districts use a shared reserve.
       c.guards = s.regional ? 0 : Math.min(500, c.pop);
       c.pop -= c.guards;
@@ -3685,7 +3734,9 @@ export function finish(
         : "") +
       (b.rival ? (captive ? "，俘获" : "，对阵") + b.rival : "") +
       (win ? (!gloryGain ? "，声望已满" : "，声望 +" + gloryGain) : "") +
-      (win && !b.defense ? "，缴获 1,500 贯、2,600 石" : "") +
+      (win && !b.defense
+        ? "，缴获 1,500 贯、2,600 石，可在内政办理战后治理"
+        : "") +
       "，损兵 " +
       fmt(b.start - sum(b.ours)) +
       "，耗粮 " +
@@ -4178,7 +4229,7 @@ export function settleWar(s: Game, enemy: number, terms: Terms | null) {
       const c = s.cities[i];
       refuge.guards += c.guards;
       c.guards = 0;
-      c.owner = s.side;
+      acquire(s, i, "割让");
       territory(w, i, true);
     }
     for (const i of terms.give) {
@@ -4191,7 +4242,7 @@ export function settleWar(s: Game, enemy: number, terms: Terms | null) {
         territory(w, i, true);
         w.prisoners += c.guards;
         c.guards = 0;
-        c.owner = s.side;
+        acquire(s, i, "受降");
       }
   }
   conclude(s, w, result);
@@ -5192,6 +5243,7 @@ export function valid(obj: unknown): obj is Game {
     patents,
     politics,
     fiscal,
+    recovery,
     ...fixed
   } = base;
   if (
@@ -5683,7 +5735,8 @@ export function valid(obj: unknown): obj is Game {
     !validCareers(s) ||
     !validPatents(s) ||
     !validPolitics(s) ||
-    !validFiscal(s)
+    !validFiscal(s) ||
+    !validRecovery(s)
   )
     return false;
   return s.moves.every(

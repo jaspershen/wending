@@ -1,3 +1,4 @@
+import { newRecovery } from "./recovery.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -59,7 +60,12 @@ test("V43 升级逐项保留旧政令和战局，既往开支不追记", () => {
       "utf8",
     ),
     s = decode(raw);
-  assert.deepEqual(s, { ...JSON.parse(raw), version: 44, fiscal: newFiscal() });
+  assert.deepEqual(s, {
+    ...JSON.parse(raw),
+    version: 45,
+    recovery: newRecovery(),
+    fiscal: newFiscal(),
+  });
   assert.equal(ledger(s).start, s.day);
   assert.equal(totals(ledger(s)).net, 0);
   reload(s);

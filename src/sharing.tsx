@@ -128,9 +128,11 @@ function picture(s: Game, record: boolean) {
   });
   label("山 河 战 绩", 62, 1169, 44, gold);
   label(
-    s.ending === "天下一统"
-      ? "一统天下 · " + date(s.day)
-      : "扫码开局，书写你的五代十国",
+    s.ending === "四海安宁"
+      ? "四海安宁 · " + date(s.day)
+      : s.ending === "天下一统"
+        ? "一统天下 · " + date(s.day)
+        : "扫码开局，书写你的五代十国",
     62,
     1230,
     32,

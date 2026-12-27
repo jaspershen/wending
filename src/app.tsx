@@ -1,3 +1,5 @@
+import { RecoveryDesk, RecoveryLink } from "./recovery-view.tsx";
+import { pendingTowns } from "./recovery.ts";
 import { FiscalDesk, FiscalLink } from "./fiscal-view.tsx";
 import { PoliticsLink, Politics } from "./politics-view.tsx";
 import { PatentLink, Patents } from "./patents-view.tsx";
@@ -684,6 +686,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
       });
   }
   const [treasury, showTreasury] = useState({ tab: 0, city: -1 });
+  const [newTown, setNewTown] = useState("");
+  function recoverTown(id = "") {
+    setNewTown(id);
+    open("战后治理");
+  }
   function finance(tab: number, city = -1) {
     showTreasury({ tab, city });
     open(tab >= 4 ? "商贸与民生" : tab === 3 ? "发展经济" : "府库");
@@ -1385,6 +1392,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
             <Weather id={city} day={s.day} />
             <CityTroops s={s} id={own ? depot(s, city) : city} />
             <Meter label="民心" n={c.love} />
+
             <div className="actions">
               {own ? (
                 <>
@@ -1685,6 +1693,13 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <h3>朝廷派系与权力斗争</h3>
                   <p>
                     从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
+                  </p>
+                  <h3>战后治理与民族融合</h3>
+                  <p>
+                    新得州府先行因俗而治。到「内政 →
+                    战后治理」安置流民、修复市廛，或通过互市通译和合办乡学推动交融。可在「统筹」按原属势力批量下令，州政预算不足时暂停收费项目。交融达
+                    40 可共立乡约，旧部声势达 75
+                    应尽快赈济、减税。天下一统后仍有新附州府，可以继续治理至四海安宁。
                   </p>
                   <h3>国家财政与年度预算</h3>
                   <p>
@@ -1992,6 +2007,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   update={update}
                 />
               )}
+              {scene === "战后治理" && (
+                <RecoveryDesk
+                  s={s}
+                  update={update}
+                  initial={newTown}
+                  locate={locate}
+                  tax={(i) => finance(1, i)}
+                  court={() => court(2)}
+                />
+              )}
               {scene === "国家财政" && (
                 <FiscalDesk s={s} update={update} back={() => finance(0)} />
               )}
@@ -2007,6 +2032,10 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {(scene === "内政" || scene === "地方治理") && (
                 <>
+                  <RecoveryLink
+                    s={s}
+                    open={() => recoverTown(scene === "地方治理" ? c.id : "")}
+                  />
                   <FiscalLink s={s} open={() => open("国家财政")} />
                   <CourtLink
                     s={s}
@@ -2380,6 +2409,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 scene === "战后总结" ||
                 scene === "使臣入朝") && (
                 <Diplomacy
+                  recover={recoverTown}
                   spies={() => spies()}
                   locate={locate}
                   inspect={inspect}
@@ -2392,7 +2422,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.44　{cache}</p>
+                  <p>陈桥风云　V0.45　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2619,7 +2649,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           "达到 100，昔日权柄尽失。朝堂中可用一道政令和 1,200 贯降低 14 点猜忌。"
                         : !our.length
                           ? "最后一城失陷。"
-                          : "中原大局已定，此卷至此落笔。"}
+                          : s.ending === "四海安宁"
+                            ? "山河一统，各族安居。新附州府已全部转入常治。"
+                            : "中原大局已定，此卷至此落笔。"}
                   </p>
                   <details className="end-share">
                     <summary>战绩分享</summary>
@@ -2658,10 +2690,18 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     <button
                       className="wide red"
                       onClick={() =>
-                        update(continueCampaign, "诸军继续征战", true)
+                        update(
+                          continueCampaign,
+                          s.ending === "天下一统"
+                            ? "继续治理新附州府"
+                            : "诸军继续征战",
+                          true,
+                        )
                       }
                     >
-                      继续征战 · 一统天下
+                      {s.ending === "天下一统"
+                        ? "继续治国 · 待治 " + pendingTowns(s).length + " 州"
+                        : "继续征战 · 一统天下"}
                     </button>
                   )}
                   <div className="tabs">

@@ -87,7 +87,7 @@ const entries = (caps: Limits) =>
     lines.map((k) => [k, caps[k] < 0 ? "" : String(caps[k])]),
   ) as Record<Line, string>;
 const uses = {
-  州政: "文官治州",
+  州政: "治州与战后安抚",
   兴业: "工程、商路与修城",
   募兵: "征募与自动补员",
   购粮: "手动与月初采买",
