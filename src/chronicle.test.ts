@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -53,8 +55,9 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
   const raw = fixture("v34-succession"),
     s = decode(raw);
   assert.deepEqual(s, {
-    ...JSON.parse(raw),
-    version: 48,
+    ...withGovernors(JSON.parse(raw)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

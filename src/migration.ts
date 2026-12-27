@@ -1,3 +1,4 @@
+import { newAuthority } from "./authority.ts";
 import { newMarch } from "./maneuvers.ts";
 import type { Invasion } from "./invasions.ts";
 import { newRevenue } from "./revenue.ts";
@@ -296,6 +297,17 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  48: (old) => {
+    if (!Array.isArray(old.wars) || !Array.isArray(old.truce)) invalid();
+    const append = old.wars.length === factions.length - 2;
+    return {
+      ...old,
+      version: 49,
+      authority: newAuthority(),
+      wars: append ? [...old.wars, false, false] : old.wars,
+      truce: append ? [...old.truce, 0, 0] : old.truce,
+    };
+  },
   47: (old) => ({ ...old, version: 48, startDay: 0 }),
   46: (old) => {
     if (!Array.isArray(old.invasions) || !record(old.world)) invalid();
@@ -604,7 +616,11 @@ export function migrate(input: unknown): Game {
   const officers = alignRoster(
     data.officers,
     model.officers,
-    legacy ? originalOfficers : model.officers.map((o) => o.id),
+    legacy
+      ? originalOfficers
+      : (input.version < 49 ? model.officers.slice(0, -2) : model.officers).map(
+          (o) => o.id,
+        ),
   );
   const camp = (i: unknown) => (i === -1 ? -1 : cities.index(i));
   function guests(rows: unknown) {

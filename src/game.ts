@@ -1,4 +1,13 @@
 import {
+  newAuthority,
+  validAuthority,
+  sealError,
+  strategyBonus,
+  withheld,
+  marchFor,
+} from "./authority.ts";
+import { establish, reconcileMarches, authorityDay } from "./provinces.ts";
+import {
   type Sortie,
   type Tactic,
   newMarch,
@@ -425,13 +434,14 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 48;
+export const SAVE_VERSION = 49;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    authority: newAuthority(),
     careers: newCareers(),
     patents: newPatents(),
     politics: newPolitics(),
@@ -681,6 +691,7 @@ export function newCampaign(difficulty = normalDifficulty, seed?: number) {
   s.path = "黄袍加身";
   s.fear = 0;
   for (const c of s.cities) if (c.owner === 0) c.owner = s.side;
+  establish(s, true);
   s.log = [
     "【开封】大宋立国，定都开封。可在朝堂任命宰相、册立太子，在内政开放夜市。",
     "【陈桥驿】诸军拥立赵匡胤，黄袍加身。",
@@ -775,7 +786,50 @@ export function zonePlan(s: Game, order: ZoneOrder) {
   };
   zones.push(zone);
   zones.sort((a, b) => a.id - b.id);
-  return { zones, zone, dropped, absorbed, error };
+  return {
+    zones,
+    zone,
+    dropped,
+    absorbed,
+    error: error || sealError(s, zones),
+  };
+}
+// A court partition keeps the original general, depot and visiting companies intact.
+export function divideMarch(s: Game, z: Zone, ids: number[]) {
+  const base = depot(s, z.hub),
+    name = s.cities[ids[0]]?.name + "直辖军区";
+  if (
+    !s.zones.includes(z) ||
+    !marchFor(s, base) ||
+    !ids.length ||
+    new Set(ids).size !== ids.length ||
+    ids.some(
+      (i) =>
+        i === base ||
+        i === z.hub ||
+        !z.cities.includes(i) ||
+        s.cities[i].owner !== s.side,
+    )
+  )
+    return "辖区已变";
+  if (s.zones.some((other) => other.name === name)) return "请先更改重名军区";
+  const id = Math.max(...s.zones.map((x) => x.id)) + 1;
+  const n = Math.floor(s.cities[base].guards / 3);
+  const u = n ? draw(s, base, n) : null;
+  s.zones = [
+    ...s.zones.map((old) =>
+      old === z
+        ? { ...z, cities: z.cities.filter((i) => !ids.includes(i)) }
+        : old,
+    ),
+    { id, name, hub: ids[0], cities: ids, chief: -1, deputy: -1 },
+  ];
+  if (u) {
+    u.source = ids[0];
+    settleLocal(s, ids[0], u);
+  }
+  organize(s);
+  return "";
 }
 export function issueZone(s: Game, order: ZoneOrder) {
   const p = zonePlan(s, order);
@@ -873,7 +927,13 @@ export function reformPlan(s: Game, order: Reform) {
       cityTroops(s, i).forEach((n, k) => (troops[k] += n));
     return [{ zone, base, incoming, troops }];
   });
-  return { zones, released, affected, destinations, error: "" };
+  return {
+    zones,
+    released,
+    affected,
+    destinations,
+    error: sealError(s, zones),
+  };
 }
 export function reform(s: Game, order: Reform) {
   const p = reformPlan(s, order);
@@ -1538,7 +1598,9 @@ export const strength = (s: Game, source: number) =>
         : source === JOINT
           ? army(s)
           : s.cities[source]?.owner === s.side
-            ? s.cities[source].guards
+            ? withheld(s, source)
+              ? 0
+              : s.cities[source].guards
             : 0;
 export const campName = (s: Game, i: number) =>
   isPost(i)
@@ -2047,6 +2109,7 @@ export function check(s: Game) {
       }
     }
     organize(s);
+    reconcileMarches(s);
     if (seat >= 0)
       for (const a of s.legions) {
         if (a.wing || s.cities[a.city].owner === s.side) continue;
@@ -2173,11 +2236,17 @@ export function revoltPlan(s: Game, i: number) {
   const force = Math.floor(local * (z?.deputy === i ? 0.3 : 0.6));
   return { base, force, legion };
 }
+export function riseAgainstCourt(s: Game, i: number) {
+  if (!revoltPlan(s, i) || committed(s, i)) return false;
+  depart(s, i);
+  return true;
+}
 function depart(s: Game, i: number) {
   const o = s.officers[i],
     plan = revoltPlan(s, i);
   if (plan) {
     const { base, force, legion } = plan;
+    if (marchFor(s, base)?.lord === o.id) s.authority.crisis = true;
     const enemy = rebelRealm(i),
       city = s.cities[base];
     leaveService(s, i, enemy);
@@ -2252,7 +2321,7 @@ function reviewLoyalty(s: Game, random: () => number) {
       if (s.day === r.first) report(s, msg);
       else log(s, msg);
     }
-    if (o.loyal > danger) continue;
+    if (o.loyal > danger || committed(s, i)) continue;
     if (h.warned < 0) {
       h.warned = s.day;
       const base = revoltPlan(s, i)?.base ?? -1;
@@ -2633,6 +2702,11 @@ function dispatchEnemy(s: Game) {
   s.nextRaid += 50;
   const orders = mobilize(s, arrival, raidStrength(arrival, s.difficulty));
   if (!orders.length) return;
+  if (s.authority.crisis) {
+    if (orders.some((r) => r.owner === 1))
+      report(s, "北汉乘藩镇动荡进兵，请速整北防。");
+    s.authority.crisis = false;
+  }
   s.invasions.push(...orders);
   const partners = [...new Set(orders.map((r) => r.owner))];
   for (const i of partners) if (!s.wars[i]) declareWar(s, i);
@@ -2775,6 +2849,7 @@ export function advance(
     }
     approachCaptives(s, random);
     if (s.day % 10 === 0) reviewLoyalty(s, random);
+    authorityDay(s, random);
     if (s.regional && !s.ending && s.day % 30 === 0) {
       worldTurn(s);
       for (const e of s.world.news) {
@@ -3393,9 +3468,16 @@ export function musterPlan(
       break;
     }
     seen.add(source);
-    const max = strength(s, source);
+    // The garrison defends its own district even if the commander refuses an expedition.
+    const max =
+      source >= 0 &&
+      s.cities[target]?.owner === s.side &&
+      (relief || s.event === "边关急报") &&
+      depot(s, target) === source
+        ? s.cities[source].guards
+        : strength(s, source);
     if (!max) {
-      error = "军营不可用";
+      error = withheld(s, source) || "军营不可用";
       break;
     }
     if (!Number.isSafeInteger(count) || count < 1 || count > max) {
@@ -4293,6 +4375,13 @@ export function tick(s: Game, b: Battle = s.battle!) {
             : b.order[i];
     const strength =
       quality *
+      (1 +
+        strategyBonus(
+          s,
+          b.defense
+            ? (b.assault?.owner ?? s.raidOwner)
+            : s.cities[b.target].owner,
+        )) *
       (0.47 +
         s.drill / 180 +
         o.skill / 390 +
@@ -5628,6 +5717,7 @@ export function valid(obj: unknown): obj is Game {
     recovery,
     revenue,
     rescues,
+    authority,
     ...fixed
   } = base;
   if (
@@ -6140,7 +6230,8 @@ export function valid(obj: unknown): obj is Game {
     !validPolitics(s) ||
     !validFiscal(s) ||
     !validRecovery(s) ||
-    !validRevenue(s)
+    !validRevenue(s) ||
+    !validAuthority(s)
   )
     return false;
   return s.moves.every(

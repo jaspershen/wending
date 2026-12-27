@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -48,8 +50,9 @@ test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", (
   const old = raw("v39-theater"),
     s = decode(old);
   assert.deepEqual(s, {
-    ...JSON.parse(old),
-    version: 48,
+    ...withGovernors(JSON.parse(old)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -59,8 +61,9 @@ test("V42 迁移只增加空白朝局，不追溯任期、不补造弹章", () =
   const json = raw("v42-patents"),
     s = decode(json);
   assert.deepEqual(s, {
-    ...JSON.parse(json),
-    version: 48,
+    ...withGovernors(JSON.parse(json)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

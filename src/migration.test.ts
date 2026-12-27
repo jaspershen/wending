@@ -50,6 +50,7 @@ for (const name of ["siege", "event", "campaign"]) {
       ...other
     }: any) => other;
     const {
+      authority,
       startDay,
       world,
       civil,

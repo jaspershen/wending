@@ -1,3 +1,4 @@
+import { marchFor, remitRate } from "./authority.ts";
 import { RevenueLink } from "./revenue-view.tsx";
 import { yieldOf } from "./revenue.ts";
 import { FiscalLink } from "./fiscal-view.tsx";
@@ -314,7 +315,8 @@ function TaxEditor({
   const rate = value.trim() === "" ? NaN : Number(value);
   const error = taxError(s, id, rate, order);
   const uplift = bonus(c, s.reforms, daysToTax(s));
-  const tax = forecast(s, c, rate, order);
+  const tax = forecast(s, c, rate, order),
+    m = marchFor(s, id);
   const changed = rate !== c.rate || order !== c.taxOrder;
   return (
     <>
@@ -380,8 +382,16 @@ function TaxEditor({
       ) : (
         <section className="ledger">
           <div>
-            本次上缴 {tax.percent}%<b>{fmt(tax.due)} 贯</b>
+            本次征税 {tax.percent}%<b>解京 {fmt(tax.due)} 贯</b>
           </div>
+          {m && (
+            <div>
+              {m.lord}所辖
+              <b>
+                解京 {remitRate(s, m)}% · 留镇 {100 - remitRate(s, m)}%
+              </b>
+            </div>
+          )}
           <div>
             常例折合<b>{fmt(forecast(s, c, rate, "照常").due)} 贯</b>
           </div>

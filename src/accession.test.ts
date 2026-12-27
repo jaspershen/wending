@@ -39,10 +39,11 @@ test("各难度直接建宋，承接后周州府和编制，未预扣钱粮或�
       [s.personal, s.regular, localArmy(s), totalArmy(s)],
       [30000, 50000, 200000, 280000],
     );
-    assert.deepEqual(
-      [s.money, s.grain, s.officers],
-      [old.money, old.grain, old.officers],
-    );
+    assert.deepEqual([s.money, s.grain], [old.money, old.grain]);
+    for (const [i, o] of old.officers.entries()) {
+      if (!s.authority.marches.some((m) => m.lord === o.id))
+        assert.deepEqual(s.officers[i], o);
+    }
     assert.equal(ledger(s).start, SONG_START);
     assert.deepEqual(s.fiscal.history, []);
     assert.deepEqual(decode(JSON.stringify(s)), s);

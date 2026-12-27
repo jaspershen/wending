@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -62,8 +64,9 @@ function order(s: Game, type: FieldOrder["action"]["type"]) {
 test("旧档保留使节与随军仓，默认不追发督报，拒读损坏的告警设置", () => {
   const raw = file("v37-envoy");
   assert.deepEqual(decode(raw), {
-    ...JSON.parse(raw),
-    version: 48,
+    ...withGovernors(JSON.parse(raw)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

@@ -18,7 +18,7 @@ const courts = [
   "周行逢",
 ];
 export const historical = [
-  "赵匡胤 范质 韩通 李重进 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽",
+  "赵匡胤 范质 韩通 李重进 石守信 王审琦 赵光义 赵普 高怀德 张令铎 罗彦瓌 曹彬 潘美 李处耘 党进 杨光义 慕容延钊 韩令坤 王全斌 郭进 张永德 向拱 王彦升 赵彦徽 李筠 王彦超",
   "杨业 郭无为",
   "萧思温 耶律休哥",
   "林仁肇 卢绛",
@@ -45,7 +45,7 @@ const names =
 
 // Append-only roster. Reserve a stable faction ID for each possible breakaway
 // so simultaneous rebellions and old war records never change names.
-export const roster = [...names, ...additions];
+export const roster = [...names, ...additions, "李筠", "王彦超"];
 export const rebelBase = courts.length;
 export const rebelLeaders = roster.slice(1);
 export const rebelRealm = (i: number) => rebelBase + i - 1;

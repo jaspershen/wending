@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -74,8 +76,9 @@ function order(s: Game, load = 1000, local = false) {
 test("旧档维持原账，旧战役照常直供，新战役启用随军仓", () => {
   const raw = file("v35-chronicle");
   assert.deepEqual(decode(raw), {
-    ...JSON.parse(raw),
-    version: 48,
+    ...withGovernors(JSON.parse(raw)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

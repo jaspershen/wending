@@ -1,3 +1,4 @@
+import { withheld } from "./authority.ts";
 import { Maneuvers } from "./maneuver-view.tsx";
 import { Compatibility } from "./careers-view.tsx";
 import { ArmsLink, Recon, BattleGround, LegionKit } from "./arms-view.tsx";
@@ -690,6 +691,11 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           const target = seat && src < 0 ? CENTRAL : i;
           return (
             <section key={c.id}>
+              {withheld(s, i) && (
+                <small>
+                  {c.name}城防军 · {withheld(s, i)}
+                </small>
+              )}
               <div className="camp-line">
                 <button
                   disabled={!destinations.includes(target)}
@@ -708,7 +714,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
                 {cityTroops(s, i).map((n, k) => (
                   <button
                     key={k}
-                    disabled={!n}
+                    disabled={!n || !!withheld(s, camps[k])}
                     aria-label={"调出" + c.name + corps[k].name}
                     aria-pressed={src === camps[k]}
                     onClick={(e) => {
@@ -1316,6 +1322,12 @@ function Muster({
   if (!ids.length) return <small>暂无可调兵力</small>;
   return (
     <section className="muster">
+      {s.authority.marches.length > 0 && (
+        <small>
+          藩镇城防军仅列听调与奉调兵源。迟调或拒命时，请到「朝堂 →
+          削藩与集权」征调或安抚。
+        </small>
+      )}
       {strategic && (
         <>
           <div className="field-action">

@@ -316,7 +316,7 @@ export function sceneFor(s: Game, e: Episode) {
       );
     case "杯酒论兵":
       return story(
-        "酒过三巡，石守信放下酒盏，问起宿将去留。是厚待旧人以安军心，还是申明军令、收拢兵权？各营现任将领仍听你调遣。",
+        "酒过三巡，石守信放下酒盏，问起宿将去留。是厚待旧人以安军心，还是申明军令、收拢兵权？各营主将暂留原职。",
         [
           option("厚赐宿将", { cash: 800, trust: 6, loyal: 12 }),
           option("严明中枢军令", { drill: 7, glory: 4, loyal: -8 }),
@@ -388,6 +388,19 @@ function effects(s: Game, e: Episode, choice: Choice, apply: boolean) {
   const f = choice.effect,
     c = current(s, e)!;
   const changes: string[] = [];
+  if (
+    e.kind === "杯酒论兵" &&
+    s.authority.marches.length &&
+    choice.title !== "维持旧制"
+  ) {
+    const soft = choice.title === "厚赐宿将";
+    changes.push(soft ? "各镇戒备 −12" : "各镇控制 +5（至多 99），戒备 +10");
+    if (apply)
+      for (const m of s.authority.marches) {
+        m.tension = Math.min(100, Math.max(0, m.tension + (soft ? -12 : 10)));
+        if (!soft) m.control = Math.min(99, m.control + 5);
+      }
+  }
   function change(
     label: string,
     before: number,

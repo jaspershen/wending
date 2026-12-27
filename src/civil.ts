@@ -1,3 +1,4 @@
+import { administration } from "./authority.ts";
 import { cash as postCash, room } from "./accounts.ts";
 import { commend, auditPatents } from "./patents.ts";
 import { statecraft } from "./dynasty.ts";
@@ -463,6 +464,7 @@ export function governance(s: Game) {
       Math.floor(cost * 0.6),
     );
     const power =
+      administration(s, s.cities.indexOf(c)) *
       ((cost - waste) / cost) *
       (1 + bonus / 100) *
       (0.4 + (o.politics + o.loyal + score(pm, "politics")) / 400);

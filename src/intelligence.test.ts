@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -58,8 +60,9 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
     "utf8",
   );
   assert.deepEqual(decode(raw), {
-    ...JSON.parse(raw),
-    version: 48,
+    ...withGovernors(JSON.parse(raw)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

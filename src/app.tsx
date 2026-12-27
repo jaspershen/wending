@@ -1,3 +1,5 @@
+import { AuthorityLink, AuthorityDesk } from "./authority-view.tsx";
+import { reconcileMarches } from "./provinces.ts";
 import { pursue, pursuit } from "./maneuvers.ts";
 import { SiegeDesk } from "./siege-view.tsx";
 import { RevenueDesk, RevenueLink } from "./revenue-view.tsx";
@@ -551,6 +553,7 @@ function App({
     }
     reconcile(g);
     reconcileStory(g);
+    reconcileMarches(g);
     set(g);
     if (ok) say(ok);
     if (
@@ -1207,6 +1210,13 @@ function App({
             <ScrollText size={16} />
             奏折待批 · {pendingPapers.length}
           </button>
+        ) : !defense &&
+          s.authority.enabled &&
+          !s.authority.policy &&
+          (!guideHint || s.day !== s.startDay) ? (
+          <button className="objective" onClick={() => open("削藩与集权")}>
+            朝堂 · 议定开国战略
+          </button>
         ) : !defense && guideHint && s.day === s.startDay ? (
           <button className="objective" onClick={() => open("新手引导")}>
             <BookOpen size={16} />
@@ -1688,7 +1698,10 @@ function App({
                       三军 <b>{fmt(totalArmy(s))}</b>
                     </span>
                   </div>
-                  <p>北汉据守河东，南唐隔江而望。先安民积粮，还是点将出师？</p>
+                  <p>
+                    李筠据潞州，李重进镇寿州。到「朝堂 →
+                    削藩与集权」召集战略会议，定下开国大计。
+                  </p>
                   <button className="wide teal" onClick={() => open("")}>
                     开始理政
                   </button>
@@ -1761,6 +1774,10 @@ function App({
                   </p>
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
+                  </p>
+                  <h3>削藩与中央集权</h3>
+                  <p>
+                    朝堂可查各镇控制、忠诚、戒备和留税，召集战略会议。迟调的城防军须提前五日征调，拒命者可先安抚。削藩过急可能引起诸镇连兵。旧宋档在朝堂确认名单后启用。
                   </p>
                   <h3>朝廷派系与权力斗争</h3>
                   <p>
@@ -2041,6 +2058,7 @@ function App({
               )}
               {scene === "奏报" && (
                 <>
+                  <AuthorityLink s={s} open={open} />
                   <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <TheaterLink s={s} open={() => open("战区与会战")} />
                   <WatchLink s={s} open={() => open("御前督战")} />
@@ -2370,6 +2388,14 @@ function App({
                   )}
                 </>
               )}
+              {scene === "削藩与集权" && (
+                <AuthorityDesk
+                  s={s}
+                  open={open}
+                  update={update}
+                  muster={() => military(1)}
+                />
+              )}
               {scene === "朝堂" && (
                 <>
                   <div className="bio">
@@ -2387,6 +2413,7 @@ function App({
                       </p>
                     </div>
                   </div>
+                  <AuthorityLink s={s} open={open} />
                   <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <TheaterLink s={s} open={() => open("战区与会战")} />
                   <WatchLink s={s} open={() => open("御前督战")} />
@@ -2525,7 +2552,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.47.1　{cache}</p>
+                  <p>陈桥风云　V0.48　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

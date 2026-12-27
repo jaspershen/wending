@@ -7123,3 +7123,117 @@ details.spy-letter summary small {
 .accession .wide + .wide {
   margin-top: 8px;
 }
+
+/* V0.48 · 藩镇 */
+.seal-desk .seal-bar {
+  height: 6px;
+  background: #102f2e;
+  margin: 9px 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.seal-bar i {
+  height: 100%;
+  background: linear-gradient(90deg, #bd8746, #ffdd92);
+}
+.seal-list,
+.seal-actions,
+.seal-agenda,
+.seal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.seal-list button,
+.seal-actions button,
+.seal-agenda button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  background: #fff8e6;
+  border: 1px solid #b49b70;
+  border-radius: 4px;
+  padding: 7px 9px;
+  min-height: 40px;
+  font-size: 15px;
+}
+.seal-list small {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.seal-list span,
+.seal-agenda span {
+  font-size: 13px;
+}
+.seal-list button.selected {
+  border-color: #206356;
+  box-shadow: inset 0 0 0 1px #206356;
+  background: #e7efda;
+  color: #154d44;
+}
+.seal-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.seal-order .wide {
+  margin: 0;
+}
+.seal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.seal-order strong {
+  color: #74361e;
+  font-size: 17px;
+}
+.seal-grid {
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  padding: 7px 0;
+  border-block: 1px solid #d3bf93;
+  color: #715b38;
+  font-size: 13px;
+}
+.seal-grid b {
+  display: block;
+  font-size: 18px;
+  color: #165148;
+}
+.seal-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.seal-actions button {
+  justify-content: center;
+  padding: 5px 1px;
+  font-size: 14px;
+}
+.seal-agenda {
+  grid-template-columns: minmax(0, 1fr);
+}
+.seal-preview {
+  padding: 9px;
+  background: #f5e8c6;
+  border-left: 3px solid #b38a45;
+}
+.seal-order .caution {
+  color: #963d29;
+}
+.seal-order summary {
+  font-size: 14px;
+  color: #225650;
+  cursor: pointer;
+}
+@media (max-width: 365px) {
+  .seal-actions button {
+    font-size: 13px;
+  }
+  .seal-list button {
+    padding: 5px 6px;
+  }
+}

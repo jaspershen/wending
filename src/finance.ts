@@ -1,3 +1,4 @@
+import { marchFor, remit } from "./authority.ts";
 import { cash as postCash, ceilingError } from "./accounts.ts";
 import { bonus, hasWater } from "./works.ts";
 import type { Game } from "./game.ts";
@@ -34,13 +35,14 @@ export function assessment(
 // Forecast only completions by the next settlement. Long-run comparisons use
 // normal rates, finished and committed works, and today's population and wealth.
 export function forecast(s: Game, c: City, rate = c.rate, order = c.taxOrder) {
-  return assessment(
+  const tax = assessment(
     c,
     rate,
     order,
     bonus(c, s.reforms, daysToTax(s)),
     hasWater(c, daysToTax(s)),
   );
+  return { ...tax, due: remit(s, s.cities.indexOf(c), tax.due) };
 }
 export function ordinary(c: City, policy: number[], extra = -1) {
   const after =
@@ -59,7 +61,8 @@ export function collectTax(s: Game) {
   if (!s.day || s.day % 30 || s.taxDay === s.day) return;
   let amount = 0;
   s.taxGain = 0;
-  for (const c of s.cities) {
+  for (const m of s.authority.marches) m.retained = 0;
+  for (const [i, c] of s.cities.entries()) {
     c.lastTax = -1;
     if (c.owner !== s.side) continue;
     const tax = assessment(
@@ -69,12 +72,30 @@ export function collectTax(s: Game) {
       bonus(c, s.reforms),
       hasWater(c),
     );
-    s.taxGain += tax.due - assessment(c).due;
-    c.lastTax = tax.due;
-    amount += tax.due;
+    const paid = remit(s, i, tax.due),
+      m = marchFor(s, i);
+    if (m) {
+      m.retained += tax.due - paid;
+      m.treasury += tax.due - paid;
+    }
+    s.taxGain += paid - remit(s, i, assessment(c).due);
+    c.lastTax = paid;
+    amount += paid;
     c.love = Math.max(0, Math.min(100, c.love + tax.love));
     c.wealth = Math.max(1, Math.min(100, c.wealth + tax.wealth));
     c.taxOrder = "照常";
+  }
+  for (const m of s.authority.marches) {
+    const z = s.zones.find((z) => z.id === m.zone);
+    if (!z) continue;
+    const town = z.cities
+      .map((i) => s.cities[i])
+      .filter((c) => c.owner === s.side && c.wealth < 100)
+      .sort((a, b) => a.wealth - b.wealth)[0];
+    if (town && m.treasury >= 30) {
+      m.treasury -= 30;
+      town.wealth++;
+    }
   }
   postCash(s, "州税", amount);
   s.taxDay = s.day;

@@ -98,6 +98,7 @@ export function mobilize(s: Game, arrival: number, limit: number) {
         !result.some((a) => a.target === b.target || a.origin === b.origin),
     );
     const rank = (owner: number) =>
+      (s.authority.crisis && !i && owner === 1 ? 12 : 0) +
       (joint && i === 1 && !partners.has(owner) ? 4 : 0) +
       (s.wars[owner] ? 2 : 0) +
       (joint &&

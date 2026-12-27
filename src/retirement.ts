@@ -1,3 +1,4 @@
+import { withheld } from "./authority.ts";
 import {
   type Game,
   type Legion,
@@ -29,7 +30,7 @@ const idle = (s: Game, a: Legion) =>
   s.cities[a.city].owner === s.side;
 function pool(s: Game, tier: number) {
   return s.cities.flatMap((c, i) => {
-    if (c.owner !== s.side) return [];
+    if (c.owner !== s.side || (tier === 2 && withheld(s, i))) return [];
     const n = cityTroops(s, i)[tier];
     return n ? [{ id: i, n }] : [];
   });

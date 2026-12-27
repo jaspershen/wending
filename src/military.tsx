@@ -1,3 +1,4 @@
+import { marchFor, musterState } from "./authority.ts";
 import { useState } from "react";
 import {
   ChevronRight,
@@ -314,6 +315,7 @@ export function ZonePanel({
         cancel={() => edit(0)}
       />
     );
+  const march = marchFor(s, base);
   if (mode === 0)
     return (
       <section className="district-desk">
@@ -329,6 +331,12 @@ export function ZonePanel({
             <span>驻防 {fmt(sum(cityTroops(s, base)))} 人</span>
           </div>
         </div>
+        {march && (
+          <p className="caution">
+            节度使 {march.lord} · 控制 {march.control}% ·{" "}
+            {musterState(s, march)}。削藩与征调请至朝堂。
+          </p>
+        )}
         <CityTroops s={s} id={base} />
         <div className="zone-staff">
           {[z.chief, z.deputy].map((i, k) => (

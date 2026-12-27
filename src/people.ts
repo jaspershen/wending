@@ -86,6 +86,11 @@ export const people: Record<string, [string, string]> = {
     "侍卫亲军将领",
     "出身行伍，先后参与河中、高平等战事。周世宗北征时，他曾带兵修筑水陆通道，是后周倚重的宿将。",
   ],
+  李筠: [
+    "昭义宿将",
+    "本局受命镇守潞州，手握昭义军。新朝若急于收兵，须防他据险抗命。",
+  ],
+  王彦超: ["宿将", "本局领兵镇守大名。宜以恩信相结，先定北境，再议调任。"],
   李重进: [
     "淮南重将",
     "郭威的外甥，统领侍卫亲军多年。高平之战与淮南战事中屡掌重兵，后来镇守扬州。",
@@ -262,7 +267,15 @@ export function posting(s: Game, id: number) {
   const office = civilOffice(s, o.id);
   if (office) return office;
   const z = assigned(s, id);
-  if (z) return z.name + (z.chief === id ? "主将" : "副将");
+  if (z)
+    return (
+      z.name +
+      (z.chief === id
+        ? s.authority.marches.some((m) => m.zone === z.id)
+          ? "节度使"
+          : "主将"
+        : "副将")
+    );
   if (
     s.battle &&
     !s.battle.outcome &&

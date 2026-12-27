@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -64,8 +66,9 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
   const json = raw("v40-arms"),
     s = decode(json);
   assert.deepEqual(s, {
-    ...JSON.parse(json),
-    version: 48,
+    ...withGovernors(JSON.parse(json)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

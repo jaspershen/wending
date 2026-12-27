@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -69,8 +71,9 @@ test("V41 旧官爵、师徒、行军与忠诚原样迁移，不追扣官俸", (
   Object.assign(o.honors, { office: 2, title: 1, credited: 4 });
   const s = decode(JSON.stringify(old));
   assert.deepEqual(s, {
-    ...old,
-    version: 48,
+    ...withGovernors(old),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],

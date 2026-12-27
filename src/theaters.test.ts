@@ -1,3 +1,5 @@
+import { withGovernors } from "./legacy-roster.ts";
+import { newAuthority } from "./authority.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -80,8 +82,9 @@ function step(s: Game, n: number) {
 test("战区迁移不重编旧档。拒绝重号、虚报兵力和重复携粮", () => {
   const raw = file("v38-watch");
   assert.deepEqual(decode(raw), {
-    ...JSON.parse(raw),
-    version: 48,
+    ...withGovernors(JSON.parse(raw)),
+    version: 49,
+    authority: newAuthority(),
     startDay: 0,
     revenue: newRevenue(),
     rescues: [],
