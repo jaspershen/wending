@@ -49,7 +49,7 @@ test("V39 在途合围军沿用原日程和军粮。旧战斗不重算兵种", (
     s = decode(old);
   assert.deepEqual(s, {
     ...JSON.parse(old),
-    version: 46,
+    version: 47,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

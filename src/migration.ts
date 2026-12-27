@@ -1,3 +1,5 @@
+import { newMarch } from "./maneuvers.ts";
+import type { Invasion } from "./invasions.ts";
 import { newRevenue } from "./revenue.ts";
 import { newRecovery } from "./recovery.ts";
 import { newFiscal } from "./accounts.ts";
@@ -294,6 +296,24 @@ const migrations: Record<
   7: fromV7,
   8: fromV8,
   9: fromV9,
+  46: (old) => {
+    if (!Array.isArray(old.invasions) || !record(old.world)) invalid();
+    if (
+      !old.invasions.every(
+        (r) => record(r) && Array.isArray(r.columns) && r.columns.every(record),
+      )
+    )
+      invalid();
+    const seed = Number(old.world.seed);
+    return {
+      ...old,
+      version: 47,
+      invasions: old.invasions.map((r: Invasion) => ({
+        ...r,
+        march: newMarch(r, seed, Number(old.day)),
+      })),
+    };
+  },
   45: (old) => {
     if (!record(old.fiscal) || !Array.isArray(old.fiscal.history)) invalid();
     function addAccounts(b: unknown) {
@@ -674,6 +694,14 @@ export function migrate(input: unknown): Game {
                 ...battle.train.convoy,
                 path: battle.train.convoy.path.map((i) => cities.index(i)),
               },
+            },
+          }
+        : {}),
+      ...(record(battle.sortie) && Array.isArray(battle.sortie.origins)
+        ? {
+            sortie: {
+              ...battle.sortie,
+              origins: battle.sortie.origins.map((i) => cities.index(i)),
             },
           }
         : {}),

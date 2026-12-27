@@ -50,7 +50,7 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 46,
+    version: 47,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

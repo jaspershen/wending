@@ -1,3 +1,4 @@
+import { pursue, pursuit } from "./maneuvers.ts";
 import { SiegeDesk } from "./siege-view.tsx";
 import { RevenueDesk, RevenueLink } from "./revenue-view.tsx";
 import { awaitingOrders } from "./blockade.ts";
@@ -1698,9 +1699,14 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
                   </p>
+                  <h3>军团机动与野战</h3>
+                  <p>
+                    来袭预警期间进入「军务 →
+                    军团机动」。斥候能核实敌情，密探刺探军情也能识破虚报。可派待命军团或从多个军营调兵。各营会齐后沿敌军来路截击，野战没有城墙掩护。伏击、佯动与断粮可能被识破。得胜后可追击，失利时仍可回城固守。进攻时可在战争后勤设定围期，部署围点打援。
+                  </p>
                   <h3>围城与驰援</h3>
                   <p>
-                    边关急报可闭城固守，每三日再报。军务中可提前改令。守城会额外耗粮，缺粮时城防加速下降。坚固耗尽则陷落，守满十五日可迫敌退兵。援军按路程列出，点军营可换主将、改人数。先锋到达前城池仍受攻，首战失利可再调兵。
+                    边关急报可闭城固守，每三日再报。军务中可提前改令。守城会额外耗粮，缺粮时城防加速下降。坚固耗尽则陷落，敌军会因粮尽、士气低落、伤亡过半、强援将至或回救大营撤围。援军按路程列出，点军营可换主将、改人数。先锋到达前城池仍受攻，首战失利可再调兵。
                   </p>
                   <h3>开源筹粮</h3>
                   <p>
@@ -2444,7 +2450,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.46　{cache}</p>
+                  <p>陈桥风云　V0.47　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2759,10 +2765,16 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {b && (
                 <>
-                  <div className="warTop">
+                  <div className={"warTop" + (b.sortie ? " field-top" : "")}>
                     <h2>
                       {s.cities[b.target].name} ·{" "}
-                      {b.defense ? "驰援" : b.phase ? "攻城" : "野战"}
+                      {b.sortie
+                        ? "野战 · " + b.sortie.tactic
+                        : b.defense
+                          ? "驰援"
+                          : b.phase
+                            ? "攻城"
+                            : "野战"}
                     </h2>
                     <span>
                       {b.leader === 0 && s.side === 7
@@ -2790,21 +2802,25 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         </strong>
                       )}
                       <p>
-                        {b.outcome === "大捷"
-                          ? b.defense
-                            ? "援军击溃来敌，城池得保。"
-                            : "城池归附，缴获 1,500 贯与 2,600 石。"
-                          : b.defense
-                            ? b.assault?.siege
-                              ? sum(b.enemy) < 1000
-                                ? "援军退却，敌军余部不足千人，撤围。"
-                                : "援军退却，城池仍在我军手中。坚固剩 " +
-                                  b.assault.siege.fort +
-                                  "，可继续固守或另派援军。"
-                              : "援军退却，城池失守。"
-                            : b.morale <= 0
-                              ? "士气崩溃，全军退却。"
-                              : "战线收缩，余部撤回。"}
+                        {b.sortie
+                          ? b.outcome === "大捷"
+                            ? "敌军溃退，城外截击得胜。"
+                            : "野战撤回，城池未失。敌军仍有可能进抵城下。"
+                          : b.outcome === "大捷"
+                            ? b.defense
+                              ? "援军击溃来敌，城池得保。"
+                              : "城池归附，缴获 1,500 贯与 2,600 石。"
+                            : b.defense
+                              ? b.assault?.siege
+                                ? sum(b.enemy) < 1000
+                                  ? "援军退却，敌军余部不足千人，撤围。"
+                                  : "援军退却，城池仍在我军手中。坚固剩 " +
+                                    b.assault.siege.fort +
+                                    "，可继续固守或另派援军。"
+                                : "援军退却，城池失守。"
+                              : b.morale <= 0
+                                ? "士气崩溃，全军退却。"
+                                : "战线收缩，余部撤回。"}
                       </p>
                       <div className="row">
                         {isFront(b) && b.combined ? "主攻" : "参战"}{" "}
@@ -2826,6 +2842,21 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                         军心 {s.trust}　声望 {s.glory}
                         {!s.side && "　猜忌 " + s.fear}
                       </p>
+                      {b.sortie &&
+                        b.outcome === "大捷" &&
+                        !s.ending &&
+                        (b.sortie.pursued ? (
+                          <p>已追俘 {fmt(b.sortie.pursued)} 人。</p>
+                        ) : pursuit(b).take > 0 ? (
+                          <button
+                            className="wide teal"
+                            disabled={s.grain < pursuit(b).cost}
+                            onClick={() => update(pursue, "追击得手")}
+                          >
+                            追击残军 · 耗 {fmt(pursuit(b).cost)} 石 · 可俘{" "}
+                            {fmt(pursuit(b).take)} 人
+                          </button>
+                        ) : null)}
                       <button
                         className="wide red"
                         onClick={() => {
@@ -2837,13 +2868,15 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           ? "查看终章"
                           : s.defenses.length
                             ? "下一战 · " + s.cities[s.defenses[0].target].name
-                            : b.assault?.siege &&
-                                b.outcome !== "大捷" &&
-                                sum(b.enemy) >= 1000
-                              ? "再议守城"
-                              : "回到舆图 · 结算至多 " +
-                                (3 + Math.ceil(b.duration / 5)) +
-                                " 日"}
+                            : b.sortie
+                              ? "回到舆图 · 查看军情"
+                              : b.assault?.siege &&
+                                  b.outcome !== "大捷" &&
+                                  sum(b.enemy) >= 1000
+                                ? "再议守城"
+                                : "回到舆图 · 结算至多 " +
+                                  (3 + Math.ceil(b.duration / 5)) +
+                                  " 日"}
                       </button>
                       {b.notes.map((n, i) => (
                         <p key={i} className="log">
@@ -3050,9 +3083,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                             }
                             if (
                               confirm(
-                                b.assault?.siege
-                                  ? "撤回本路援军，城防坚固将损失 12 点，守军仍可坚守。确定撤军？"
-                                  : "撤兵将放弃本次作战，守城时会失去该城。确定？",
+                                b.sortie
+                                  ? "撤回截击部队，敌军可能继续向城池进军。确定撤军？"
+                                  : b.assault?.siege
+                                    ? "撤回本路援军，城防坚固将损失 12 点，守军仍可坚守。确定撤军？"
+                                    : "撤兵将放弃本次作战，守城时会失去该城。确定？",
                               )
                             )
                               update((g) => finish(g, "撤军"));

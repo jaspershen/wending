@@ -95,7 +95,7 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 46,
+    version: 47,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

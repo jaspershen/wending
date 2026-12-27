@@ -1,3 +1,4 @@
+import { brief, validSortie } from "./maneuvers.ts";
 import {
   rations,
   type Game,
@@ -98,7 +99,6 @@ export function siegeDay(s: Game, r: Invasion) {
     war.theirs += lost;
   }
   if (!h.fort) return "陷落";
-  if (s.day - h.since >= 15) return "解围";
 }
 export type ReliefOption = {
   title: string;
@@ -156,7 +156,8 @@ export function suggestions(s: Game, r: Invasion) {
       n,
       Math.max(
         1000,
-        Math.ceil((strengthOf(r) * 1.25) / Math.sqrt(weight) / 100) * 100,
+        Math.ceil((brief(s, r).estimate * 1.25) / Math.sqrt(weight) / 100) *
+          100,
       ),
     );
     options.push({
@@ -184,7 +185,6 @@ export function validSiege(s: Game, r: Invasion) {
     h.fort <= 100 &&
     h.since >= r.arrival &&
     h.since <= s.day &&
-    s.day - h.since <= 15 &&
     h.review >= h.since &&
     h.review <= s.day + 3 &&
     h.consumed >= 0 &&
@@ -194,7 +194,8 @@ export function validSiege(s: Game, r: Invasion) {
 export function validRescue(s: Game, f: Front) {
   const r = s.invasions.find((a) => a.target === f.target);
   return (
-    !!r?.siege &&
+    !!r &&
+    (f.sortie ? validSortie(s, f, r, true) : !!r.siege) &&
     !f.assault &&
     f.duration === 0 &&
     !f.outcome &&
@@ -203,11 +204,12 @@ export function validRescue(s: Game, f: Front) {
     sum(f.ours) === f.start &&
     f.rival === r.leader &&
     f.difficulty === r.difficulty &&
-    f.target !== f.origin &&
-    f.departed >= r.siege.since &&
-    f.arrival === f.departed + travel(f.origin, f.target) &&
-    f.arrival >= s.day &&
-    f.arrival > f.departed &&
+    (!!f.sortie ||
+      (f.target !== f.origin &&
+        f.departed >= r.siege!.since &&
+        f.arrival === f.departed + travel(f.origin, f.target) &&
+        f.arrival >= s.day &&
+        f.arrival > f.departed)) &&
     f.pending.every(
       (w) => w.arrival === f.departed + travel(w.origin, f.target),
     )

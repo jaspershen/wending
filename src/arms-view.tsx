@@ -203,7 +203,7 @@ export function BattleGround({
         day={day}
         row={row}
         enemy={b.arms.enemy}
-        defense={b.defense}
+        defense={b.defense && !b.sortie}
       />
       <StaffEffect s={s} b={b} />
       <Roll row={row} />

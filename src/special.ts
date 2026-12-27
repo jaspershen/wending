@@ -1,3 +1,4 @@
+import { brief } from "./maneuvers.ts";
 import { nominate, opinions, reaction } from "./debate.ts";
 import { type FieldOrder, fieldPreview, issueField } from "./field-council.ts";
 import {
@@ -124,7 +125,7 @@ export function dispatch(s: Game, o: March) {
   return { rows, food, plan, error };
 }
 export function warningCouncil(s: Game, r: Invasion) {
-  const enemy = strengthOf(r),
+  const enemy = brief(s, r).estimate,
     left = r.arrival - s.day;
   const muster = (local: boolean): Order => ({
     kind: "集结",
@@ -163,7 +164,7 @@ export function warningCouncil(s: Game, r: Invasion) {
   ];
   return {
     title: s.cities[r.target].name + "备战 · " + factions[r.owner] + "将至",
-    situation: "来敌 " + fmt(enemy) + " 人 · 还有 " + left + " 日抵达",
+    situation: "来敌 " + brief(s, r).range + " 人 · 还有 " + left + " 日抵达",
     options,
   };
 }
@@ -583,7 +584,7 @@ export function review(s: Game, o: Order) {
     const fronts = s.invasions.filter((r) => r.target !== o.target);
     if (fronts.length) {
       const left = reserve(s) - o.count,
-        other = sum(fronts.map(strengthOf));
+        other = sum(fronts.map((r) => brief(s, r).estimate));
       return {
         seat: "三司使",
         text:

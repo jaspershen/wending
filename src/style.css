@@ -6931,3 +6931,138 @@ details.spy-letter summary small {
 .relief-desk .caution {
   color: #a23b25;
 }
+.warTop.field-top {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.field-top h2 {
+  font-size: 18px;
+}
+.field-top span {
+  white-space: nowrap;
+}
+.maneuvers {
+  margin: 10px 0;
+}
+.maneuvers .field-heading,
+.field-road,
+.field-actions,
+.field-orders label,
+.field-camp > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.field-heading strong {
+  font-size: 18px;
+  color: #8e3524;
+}
+.field-heading b {
+  font-size: 14px;
+  color: #215b53;
+}
+.field-road {
+  margin: 10px 0;
+  padding: 8px 9px;
+  background: #eee5c9;
+  border-radius: 4px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.field-road i {
+  position: relative;
+  flex: 1;
+  border-bottom: 2px dashed #9b8051;
+  margin: 0 10px;
+}
+.field-road em,
+.field-road b {
+  position: absolute;
+  top: 1px;
+  transform: translate(-50%, -50%);
+}
+.field-road em {
+  height: 11px;
+  width: 11px;
+  background: #a83924;
+  box-shadow: 0 0 0 3px #a8392433;
+  border-radius: 50%;
+}
+.field-road b {
+  font: 20px serif;
+  color: #174f47;
+  background: #eee5c9;
+}
+.field-actions,
+.field-tactics {
+  margin: 9px 0;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.field-actions button,
+.field-tactics button {
+  background: #f5e9cf;
+  border: 1px solid #ac8750;
+  border-radius: 4px;
+  flex: 1 0 auto;
+  padding: 7px 9px;
+  min-height: 39px;
+  font-size: 14px;
+}
+.field-tactics button[aria-pressed="true"] {
+  color: #fff3d5;
+  background: #84432b;
+}
+.field-orders label,
+.field-camp {
+  margin-top: 10px;
+}
+.field-orders select,
+.field-orders input {
+  box-sizing: border-box;
+  font-size: 16px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 7px 5px;
+  background: #fffdf5;
+  border: 1px solid #b19761;
+  border-radius: 4px;
+}
+.field-orders label select {
+  width: 76%;
+}
+.field-camp {
+  border-top: 1px solid #c9b384;
+  padding-top: 10px;
+}
+.field-camp select {
+  width: 100%;
+}
+.field-camp > div {
+  margin-top: 5px;
+  justify-content: flex-start;
+  font-size: 14px;
+}
+.field-camp input {
+  width: 35%;
+  flex: 1;
+}
+.field-camp button {
+  padding: 6px;
+  font-size: 14px;
+}
+.field-preview {
+  margin: 10px 0 0;
+  border-left: 3px solid #26665b;
+  padding: 7px 9px;
+  background: #e2ebda;
+  color: #194f46;
+  font-size: 14px;
+}
+.maneuvers .caution {
+  color: #942f22;
+  margin-top: 8px;
+}

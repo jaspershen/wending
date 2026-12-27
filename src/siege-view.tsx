@@ -19,7 +19,7 @@ export function SiegeDesk({ s, r, update }: Props) {
   const p = pressure(s, r),
     h = r.siege,
     days = h ? s.day - h.since : 0,
-    remaining = 15 - days;
+    remaining = r.march?.food ?? 99;
   const list = suggestions(s, r);
   const [all, expand] = useState(false);
   const candidates = commandCandidates(s, undefined, true).sort(
@@ -73,7 +73,12 @@ export function SiegeDesk({ s, r, update }: Props) {
         <strong>守城待援</strong>
         <small>
           未派援军时每三日再报。军务可提前改令，援军在途仍可抢修。缺粮每日多损 5
-          点，坚固耗尽陷城。再守满 {remaining} 日可迫敌退兵。
+          点，坚固耗尽陷城。敌军撤围取决于粮草、士气、战损和援军。
+          {r.march && (
+            <>
+              敌粮约 {remaining} 日 · 士气 {r.march.will}。
+            </>
+          )}
         </small>
         <button
           className="wide teal"

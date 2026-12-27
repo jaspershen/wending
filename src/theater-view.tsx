@@ -1,7 +1,8 @@
+import { brief } from "./maneuvers.ts";
 import { Compatibility } from "./careers-view.tsx";
 import { Kit, BattleGround, Weather } from "./arms-view.tsx";
 import { kits } from "./arms.ts";
-import { strengthOf } from "./invasions.ts";
+
 import { observe } from "./watch.ts";
 import { useMemo, useState, useLayoutEffect, useRef } from "react";
 import { Flag, ChevronRight } from "lucide-react";
@@ -524,8 +525,8 @@ function Card({
             .filter((r) => r.owner === p.enemy)
             .map((r) => (
               <div className="watch-risk" key={r.target}>
-                {s.cities[r.target].name}告急 · 敌军 {fmt(strengthOf(r))} 人 ·
-                余 {r.arrival - s.day} 日<br />
+                {s.cities[r.target].name}告急 · 敌军 {brief(s, r).range} 人 · 余{" "}
+                {r.arrival - s.day} 日<br />
                 接敌时请裁定援军。
               </div>
             ))}

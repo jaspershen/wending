@@ -271,6 +271,25 @@ function TrainPanel({ s, b, update }: { b: Front } & Props) {
                 </button>
               ))}
             </div>
+            {t.siege > 0 && (
+              <>
+                <button
+                  className="wide"
+                  aria-pressed={!!t.lure}
+                  onClick={() =>
+                    order(
+                      { type: "围点打援" },
+                      t.lure ? "已撤伏兵" : "已部署伏兵",
+                    )
+                  }
+                >
+                  {t.lure ? "取消围点打援" : "围点打援"}
+                </button>
+                <small>
+                  围满三日后截击来援敌军，最多歼俘四成。分兵设伏，攻城前六刻战力减一成。
+                </small>
+              </>
+            )}
             <small>
               城门 {b.wall} · 敌士气 {b.will} · 按现有兵力，届时预计敌援{" "}
               {fmt(relief)} 人。接战时核算。

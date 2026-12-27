@@ -1,3 +1,4 @@
+import { Maneuvers } from "./maneuver-view.tsx";
 import { Compatibility } from "./careers-view.tsx";
 import { ArmsLink, Recon, BattleGround, LegionKit } from "./arms-view.tsx";
 import { tableFor, distribute, routeDays } from "./arms.ts";
@@ -2996,6 +2997,7 @@ export function Command({
           </button>
         ))}
       </div>
+      {(tab === 0 || tab === 2) && <Maneuvers s={s} update={update} />}
       <TheaterLink s={s} open={theaters} />
       <ArmsLink open={armory} />
       <WatchLink s={s} open={watch} />

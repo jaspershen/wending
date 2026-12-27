@@ -25,6 +25,7 @@ type Convoy = {
   local: boolean;
 };
 export type Train = {
+  lure?: boolean;
   stock: number;
   auto: boolean;
   convoy: Convoy | null;
@@ -130,6 +131,7 @@ function send(s: Game, b: Front, load: number, local: boolean) {
   return "";
 }
 export type SupplyOrder =
+  | { type: "围点打援" }
   | { type: "运粮"; load: number; local: boolean }
   | { type: "军械" | "围城"; value: number }
   | { type: "自动" };
@@ -145,6 +147,11 @@ export function supplyOrder(s: Game, target: number, order: SupplyOrder) {
     case "运粮":
       if (typeof order.local !== "boolean") return "请选择转运方式";
       return send(s, b, order.load, order.local);
+    case "围点打援":
+      if (b.duration || (!t.lure && t.siege < 3))
+        return "须先下令围城，再部署伏兵";
+      t.lure = !t.lure;
+      return "";
     case "围城":
       if (
         b.duration ||
@@ -153,6 +160,7 @@ export function supplyOrder(s: Game, target: number, order: SupplyOrder) {
       )
         return "请在接战前选择更长围期或立即进攻";
       t.siege = order.value;
+      if (!t.siege) delete t.lure;
       log(
         s,
         title(s, b) +
@@ -269,6 +277,7 @@ export function blockade(s: Game, b: Front) {
     t.stock < demand(b)
   ) {
     t.siege = 0;
+    delete t.lure;
     report(s, title(s, b) + "兵力不足守军一半或围粮不足，解围转攻。");
     return false;
   }
@@ -306,6 +315,8 @@ export function validTrain(s: Game, b: Front) {
     typeof t.blocked !== "boolean" ||
     !nat(t.hungry, 110) ||
     !nat(t.gear, 2) ||
+    (t.lure !== undefined &&
+      (typeof t.lure !== "boolean" || (t.lure && t.siege < 3))) ||
     !siegeOrders.includes(t.siege) ||
     !nat(t.held, 9) ||
     (t.siege && t.held > t.siege) ||

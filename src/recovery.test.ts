@@ -80,7 +80,7 @@ test("V44 升级保留国债、粮仓与预算，既有州府不追罚", () => {
   Object.assign(old.fiscal.current.amounts, { 官营: 0, 售粮: 0 });
   assert.deepEqual(s, {
     ...old,
-    version: 46,
+    version: 47,
     revenue: newRevenue(),
     rescues: [],
     recovery: newRecovery(),

@@ -1,3 +1,12 @@
+import {
+  type Sortie,
+  type Tactic,
+  newMarch,
+  brief,
+  fieldPlan,
+  engage,
+  marchDay,
+} from "./maneuvers.ts";
 import { newRevenue, collectRevenue, validRevenue } from "./revenue.ts";
 import {
   shelter,
@@ -137,7 +146,6 @@ import {
   type Invasion,
   strengthOf,
   corpsName,
-  officersOf,
   incoming,
   mobilize,
   withdrawEnemy,
@@ -318,6 +326,7 @@ export function date(d: number) {
 export const orders = ["迎击", "突击", "固守", "迂回", "齐射", "破门"];
 export const modes = ["亲自指挥", "观战干预", "全权委任"];
 export type Battle = {
+  sortie?: Sortie;
   arms?: Outfit;
   assault?: Invasion;
   difficulty?: number;
@@ -416,7 +425,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 46;
+export const SAVE_VERSION = 47;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
@@ -2346,6 +2355,87 @@ function cancelRescue(s: Game, r: Invasion) {
   } else returnUnits(s, [...f.units, ...f.pending.map((w) => w.unit)]);
   report(s, s.cities[r.target].name + "援军撤回，兵将归建。");
 }
+export function intercept(
+  s: Game,
+  target: number,
+  t: Tactic,
+  leader: number,
+  rows: Contingent[],
+  key?: number,
+) {
+  const r = s.invasions.find((x) => x.target === target);
+  if (!r) return "敌军已撤";
+  const plan = fieldPlan(s, r, t, rows, key);
+  if (plan.error) return plan.error;
+  const a = s.legions.find((x) => x.banner.id === key);
+  if (a ? leader !== a.leader : !available(s, leader)) return "主将不可用";
+  const units = a ? a.units : rows.map((u) => draw(s, u.source, u.count));
+  if (a) {
+    s.legions.splice(s.legions.indexOf(a), 1);
+    delete a.banner.mission;
+  }
+  const f: Front = {
+    ...makeBattle(
+      s,
+      target,
+      leader,
+      a?.deputy ?? -1,
+      plan.count,
+      0,
+      true,
+      strengthOf(r),
+    ),
+    rival: r.leader,
+    difficulty: r.difficulty,
+    arms: outfit(s, r.owner, a?.banner.kit),
+    stance: 0,
+    departed: s.day,
+    arrival: plan.met,
+    origin: plan.origins[0],
+    routes: [],
+    pending: [],
+    units,
+    direct: true,
+    ahead: 0,
+    timing: "先到先战",
+    support: a?.support ?? [],
+    ...(a ? { banner: a.banner, morale: a.morale } : { reliefDeputies: [] }),
+    sortie: {
+      tactic: t,
+      origins: plan.origins,
+      met: plan.met,
+      bonus: 0,
+      pursued: 0,
+    },
+  };
+  setForage(s, f);
+  s.grain -= plan.cost;
+  theater(s, r.owner).spent += plan.cost;
+  s.rescues.push(f);
+  report(
+    s,
+    s.officers[leader].name +
+      "率 " +
+      fmt(plan.count) +
+      " 人" +
+      t +
+      "，耗粮 " +
+      fmt(plan.cost) +
+      " 石，预计" +
+      date(plan.met) +
+      "在" +
+      s.cities[target].name +
+      "城外交锋。",
+  );
+  return "";
+}
+export function recallSortie(s: Game, target: number) {
+  const r = s.invasions.find((x) => x.target === target);
+  if (!r || !rescueFor(s, r)?.sortie || s.event || s.battle || s.ending)
+    return "军情已变";
+  cancelRescue(s, r);
+  return "";
+}
 export function resumeSiege(s: Game, id: number) {
   const r = s.invasions.find((a) => a.target === id);
   if (!r?.siege || s.battle || s.ending || s.event || rescueFor(s, r))
@@ -2407,8 +2497,10 @@ export function holdCity(s: Game, repair = false) {
 }
 function runSieges(s: Game) {
   for (const r of [...s.invasions]) {
-    if (!r.siege) continue;
-    const result = siegeDay(s, r),
+    if (!s.invasions.includes(r)) continue;
+    const reason = marchDay(s, r);
+    if (!reason && !r.siege) continue;
+    const result = reason ? "解围" : siegeDay(s, r),
       f = rescueFor(s, r);
     if (!result) {
       if (f) {
@@ -2431,10 +2523,18 @@ function runSieges(s: Game) {
       );
     } else {
       withdrawEnemy(s, r);
-      w.wins++;
-      s.wins++;
-      s.glory = clamp(s.glory + 3);
-      report(s, c.name + "固守十五日，敌军粮尽撤围，声望 +3。");
+      if (r.siege) {
+        w.wins++;
+        s.wins++;
+        s.glory = clamp(s.glory + 3);
+      }
+      report(
+        s,
+        c.name +
+          "方面，敌军" +
+          reason +
+          (r.siege ? "撤围，声望 +3。" : "，撤回本营。"),
+      );
     }
     check(s);
   }
@@ -2447,7 +2547,13 @@ function openRaid(s: Game) {
     s.rescues.splice(s.rescues.indexOf(f), 1);
     f.departed = f.arrival = s.day;
     f.assault = attack;
+    if (f.sortie) {
+      engage(s, f, attack);
+      s.defenses.push(f);
+      continue;
+    }
     f.wall = f.maxWall = s.cities[f.target].wall * 16;
+    if (attack.march) f.will = attack.march.will;
     joinWaves(s, f);
     s.defenses.push(f);
     report(
@@ -2508,14 +2614,16 @@ function dispatchEnemy(s: Game) {
   const partners = [...new Set(orders.map((r) => r.owner))];
   for (const i of partners) if (!s.wars[i]) declareWar(s, i);
   for (const r of orders) {
+    r.march = newMarch(r, s.world.seed, s.day);
+    const intel = brief(s, r);
     report(
       s,
       factions[r.owner] +
         corpsName(s, r) +
         " · " +
-        officersOf(r) +
-        "率 " +
-        fmt(strengthOf(r)) +
+        intel.leader +
+        "率约 " +
+        intel.range +
         " 人进攻" +
         s.cities[r.target].name +
         "。",
@@ -3534,6 +3642,7 @@ export function relieve(
       : { reliefDeputies: [...staff.deputies] }),
   };
   if (s.wars[s.raidOwner]) theater(s, s.raidOwner);
+  if (r?.march) f.will = r.march.will;
   if (a) f.arms = outfit(s, f.arms!.enemy, a.banner.kit);
   setForage(s, f);
   if (r && eta > s.day) {
@@ -3840,7 +3949,8 @@ export function finish(
   } else losses(s, b.start - sum(b.ours));
   if (win) {
     // recordBattle has already taken half the surviving attackers prisoner.
-    if (b.assault) withdrawEnemy(s, b.assault, Math.ceil(sum(b.enemy) / 2));
+    if (b.assault && !b.sortie)
+      withdrawEnemy(s, b.assault, Math.ceil(sum(b.enemy) / 2));
     s.wins++;
     s.glory += gloryGain;
     note(
@@ -3875,7 +3985,9 @@ export function finish(
     if (!s.side) s.fear += 9;
     s.trust -= 6;
     o.loyal = clamp(o.loyal - 5);
-    if (b.defense && b.assault?.siege) {
+    if (b.sortie && b.assault) {
+      note(b, "野战撤兵，城池仍在我方手中。");
+    } else if (b.defense && b.assault?.siege) {
       const h = b.assault.siege;
       h.fort = Math.max(1, h.fort - 12);
       note(b, "援军退却，守军仍在城内。可继续固守或改派援军。");
@@ -4013,7 +4125,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     note(b, "会战 · 协同军团 " + fmt(joint.size) + " 人参战。");
   }
   if (!b.duration && !b.defense && b.difficulty) {
-    const { total, sources } = enemyRelief(
+    let { total, sources } = enemyRelief(
       s,
       b.target,
       b.difficulty,
@@ -4021,6 +4133,25 @@ export function tick(s: Game, b: Battle = s.battle!) {
     );
     if (total) {
       for (const r of sources) s.cities[r.city].guards -= r.count;
+      if (isFront(b) && b.train?.lure && b.train.held >= 3) {
+        const lost = Math.min(
+          Math.floor(total * 0.4),
+          Math.floor(sum(b.ours) / 6),
+        );
+        const w = theater(s, c.owner),
+          captured = Math.floor(lost / 4);
+        w.theirs += lost - captured;
+        w.prisoners += captured;
+        total -= lost;
+        const text =
+          "围点打援，截杀 " +
+          fmt(lost - captured) +
+          " 人，俘 " +
+          fmt(captured) +
+          " 人。";
+        report(s, text);
+        note(b, text);
+      }
       c.guards += total;
       b.foes += total;
       b.enemy = split(Math.floor(b.foes * 0.55));
@@ -4046,7 +4177,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
   const troops = deployed(s, b);
   const field =
     b.arms && troops
-      ? effects(b.target, s.day, troops, b.arms.enemy, b.defense)
+      ? effects(b.target, s.day, troops, b.arms.enemy, b.defense && !b.sortie)
       : undefined;
   const ration = meal(b, sum(b.ours) + (joint?.size ?? 0));
   const train = isFront(b) ? b.train : undefined;
@@ -4094,7 +4225,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
         " · " +
         w.weather +
         "，我军" +
-        (b.defense ? "守备" : "野战") +
+        (b.defense ? (b.sortie ? "截击" : "守备") : "野战") +
         field.attack +
         "%，敌攻" +
         field.pressure +
@@ -4174,6 +4305,11 @@ export function tick(s: Game, b: Battle = s.battle!) {
       ? ((closed ? 100 : field.attack) + (k === 2 ? 0 : bonus)) / 100
       : 1;
     let hit =
+      (b.sortie && b.duration <= 6
+        ? 1 + b.sortie.bonus / 100
+        : train?.lure && b.duration <= 6
+          ? 0.9
+          : 1) *
       a[i] *
       scale *
       0.052 *
@@ -4209,7 +4345,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
         (0.68 + b.will / 210) *
         risk *
         (closed ? (train?.gear === 2 ? 1.2 : 1.6) : 1) *
-        (b.defense ? 1 - c.wall / 220 : 1)) /
+        (b.defense && !b.sortie ? 1 - c.wall / 220 : 1)) /
       wave;
     const shared = joint
       ? Math.floor(
@@ -4270,6 +4406,28 @@ export function closeBattle(s: Game) {
   const b = s.battle!;
   if (!b.outcome) return;
   s.battle = null;
+  if (b.sortie && b.assault) {
+    const r = b.assault,
+      m = r.march!,
+      left = sum(b.enemy);
+    if (b.outcome === "大捷")
+      withdrawEnemy(s, r, Math.ceil(left / 2) - b.sortie.pursued);
+    else if (left < 1000 || left * 2 < m.initial || !m.food || b.will <= 20) {
+      withdrawEnemy(s, r, left);
+      report(s, "敌军无力再进，余部回营。");
+    } else {
+      survivors(r, left);
+      m.will = clamp(b.will);
+      s.invasions.push(r);
+      report(
+        s,
+        s.cities[r.target].name +
+          "野战未能阻敌，敌军余 " +
+          fmt(left) +
+          " 人继续进军。",
+      );
+    }
+  }
   if (b.assault?.siege && b.outcome !== "大捷") {
     const r = b.assault,
       left = sum(b.enemy);
@@ -4278,6 +4436,7 @@ export function closeBattle(s: Game) {
       report(s, "围城敌军不足千人，撤回本营。");
     } else {
       survivors(r, left);
+      if (r.march) r.march.will = clamp(b.will);
       r.siege!.review = s.day;
       s.invasions.push(r);
     }
@@ -4288,7 +4447,7 @@ export function closeBattle(s: Game) {
     return;
   }
   if (openRaid(s)) return;
-  advance(s, 3 + Math.ceil(b.duration / 5));
+  if (!b.sortie) advance(s, 3 + Math.ceil(b.duration / 5));
 }
 export function available(s: Game, i: number) {
   return (
@@ -5674,6 +5833,11 @@ export function valid(obj: unknown): obj is Game {
     return done || !("ours" in a) || a.defense || s.wars[k.enemy];
   }
   function validBattle(b: Battle) {
+    if (
+      b?.sortie !== undefined &&
+      (!isFront(b) || !b.defense || (!b.assault && !s.rescues.includes(b)))
+    )
+      return false;
     if (
       b?.arms !== undefined &&
       (!b.arms ||

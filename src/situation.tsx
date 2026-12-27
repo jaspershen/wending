@@ -15,8 +15,18 @@ import { foreignStaff } from "./command.ts";
 import { district } from "./regions.ts";
 
 type Point = { x: number; y: number };
+function destination(d: Deployment) {
+  const town = districts[d.target];
+  if (!d.meet) return town;
+  const source = districts[d.meet.origin],
+    k = d.meet.fraction;
+  return {
+    x: town.x + (source.x - town.x) * k,
+    y: town.y + (source.y - town.y) * k,
+  };
+}
 export function at(day: number, d: Deployment): Point {
-  const end = districts[d.target];
+  const end = destination(d);
   if (!d.route) return end;
   const start = districts[d.route.origin],
     t = progress(day, d.route);
@@ -48,7 +58,14 @@ export function placeForces(
     if (d.kind !== "驻军") important.add(d.target);
     if (r) important.add(r.origin);
     const key = r
-      ? [d.owner, r.origin, d.target, r.departed, r.arrival].join("/")
+      ? [
+          d.owner,
+          r.origin,
+          d.target,
+          r.departed,
+          r.arrival,
+          d.meet?.origin,
+        ].join("/")
       : "town" + d.target;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(d);
@@ -78,8 +95,9 @@ export function placeForces(
     .filter(([d]) => !!d.route)
     .map(([d]) => ({
       from: pixel(districts[d.route!.origin]),
-      to: pixel(districts[d.target]),
+      to: pixel(destination(d)),
       now: pixel(at(s.day, d)),
+      meeting: !!d.meet,
       enemy: d.kind === "来袭",
       target: d.target,
     }));
@@ -246,6 +264,18 @@ export function ForceLayer({
         {layout.tracks.map((t, i) => (
           <Track key={i} track={t} />
         ))}
+        {layout.tracks
+          .filter((t) => t.meeting)
+          .map(({ to }, i) => (
+            <g
+              key={i}
+              className="field-contact"
+              transform={`translate(${to.x} ${to.y})`}
+            >
+              <circle r="10" stroke="#ffe4ac" strokeWidth="2" fill="#802f1c" />
+              <Swords x={-7} y={-7} size={14} color="#fff3d8" />
+            </g>
+          ))}
         <ConvoyMap
           s={s}
           points={layout.points}
@@ -305,7 +335,9 @@ export function ForceLayer({
               return (
                 <span key={j} className={side(s, part[0])}>
                   {label ? <em>{label}</em> : <Icon size={13} />}{" "}
-                  {fmt(sum(part.map((r) => r.count)))}
+                  {part.some((d) => d.estimate)
+                    ? "待探"
+                    : fmt(sum(part.map((r) => r.count)))}
                 </span>
               );
             })}
@@ -364,7 +396,7 @@ export function SituationList({
                   {d.route ? " · 余 " + (d.route.arrival - s.day) + " 日" : ""}
                 </small>
               </span>
-              <b className={side(s, d)}>{fmt(d.count)}</b>
+              <b className={side(s, d)}>{d.estimate ?? fmt(d.count)}</b>
               <ChevronRight size={16} />
             </button>
           ))}
@@ -435,11 +467,14 @@ export function SituationDetail({
             <span>
               预计来袭{" "}
               <b>
-                {fmt(
-                  sum(
-                    moving.filter((d) => d.kind === "来袭").map((d) => d.count),
-                  ),
-                )}
+                {moving.find((d) => d.estimate)?.estimate ??
+                  fmt(
+                    sum(
+                      moving
+                        .filter((d) => d.kind === "来袭")
+                        .map((d) => d.count),
+                    ),
+                  )}
               </b>
             </span>
           )}
@@ -465,7 +500,7 @@ export function SituationDetail({
                 <div className={"army-row " + side(s, d)} key={i}>
                   <div>
                     <strong>{d.name}</strong>
-                    <b>{fmt(d.count)} 人</b>
+                    <b>{d.estimate ?? fmt(d.count)} 人</b>
                   </div>
                   <small>
                     {d.status}

@@ -221,7 +221,8 @@ export function recordBattle(
     w.defeats++;
     const winner = s.officers.find((o) => o.id === b.rival);
     if (winner) winner.merit++;
-    if (b.defense && !b.assault?.siege) territory(w, b.target, false);
+    if (b.defense && !b.sortie && !b.assault?.siege)
+      territory(w, b.target, false);
   } else if (b.duration) w.retreats++;
 }
 export function leverage(s: Game, w: Conflict) {

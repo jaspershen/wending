@@ -1,4 +1,5 @@
-import { corpsName, officersOf, strengthOf } from "./invasions.ts";
+import { brief } from "./maneuvers.ts";
+import { corpsName, strengthOf } from "./invasions.ts";
 import {
   addUnit,
   fieldCounts,
@@ -20,6 +21,8 @@ import { rivalFor } from "./command.ts";
 
 export type March = { origin: number; departed: number; arrival: number };
 export type Deployment = {
+  estimate?: string;
+  meet?: { origin: number; fraction: number };
   owner: number;
   target: number;
   name: string;
@@ -112,8 +115,35 @@ export function deployments(s: Game) {
       target: f.target,
       name: f.banner?.name ?? (f.defense ? "援军" : "出征军"),
       commander: names(leaders(f)),
-      status: f.pending.length ? "先锋" : f.routes.length ? "会师" : "出征",
+      status: f.sortie
+        ? f.sortie.tactic
+        : f.pending.length
+          ? "先锋"
+          : f.routes.length
+            ? "会师"
+            : "出征",
     };
+    if (f.sortie && s.day < f.arrival) {
+      const r = s.invasions.find((x) => x.target === f.target)!;
+      const p = f.sortie;
+      const meet = { origin: r.origin, fraction: (r.arrival - f.arrival) / 10 };
+      const groups = new Map<number, number[]>();
+      f.units.forEach((u, j) => {
+        const id = f.banner ? f.origin : p.origins[j],
+          counts = groups.get(id) ?? [0, 0, 0];
+        addUnit(counts, u);
+        groups.set(id, counts);
+      });
+      for (const [origin, counts] of groups) {
+        add(order, counts, {
+          origin,
+          departed: f.departed,
+          arrival: f.arrival,
+        });
+        result[result.length - 1].meet = meet;
+      }
+      continue;
+    }
     if (s.day >= f.arrival)
       add({ ...order, status: stage(s, f) }, battleCounts(s, f));
     else
@@ -191,14 +221,16 @@ export function deployments(s: Game) {
       resting ? "休整" : "待会师",
     );
   }
-  for (const a of s.invasions)
+  for (const a of s.invasions) {
+    const intel = brief(s, a);
     result.push({
       owner: a.owner,
       target: a.target,
       kind: "来袭",
       name: factions[a.owner] + corpsName(s, a),
       count: strengthOf(a),
-      commander: officersOf(a),
+      commander: intel.leader,
+      estimate: intel.exact ? undefined : intel.range,
       status: a.siege ? "围城" : a.arrival > s.day ? "进军中" : "抵达",
       ...(a.arrival > s.day
         ? {
@@ -210,6 +242,7 @@ export function deployments(s: Game) {
           }
         : {}),
     });
+  }
   // Imminent attacks from pre-mobilization saves retain their forecast.
   const remaining = s.nextRaid - s.day;
   if (!s.invasions.length && remaining > 0 && remaining <= 10 && !s.ending) {

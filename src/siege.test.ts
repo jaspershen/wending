@@ -159,7 +159,7 @@ test("多城驰援在途，途中议和，一并撤回并保留三军人数", ()
   assert.ok(available(g, 1) && available(g, 2));
   reload(g);
 });
-test("城防耗尽陷落，迟到的援军撤回，守满十五日则敌军撤围", () => {
+test("城防耗尽陷落，迟到的援军撤回，敌粮耗尽则撤围", () => {
   const s = attack(),
     r = incoming(s)!,
     g = reload(s);
@@ -173,12 +173,14 @@ test("城防耗尽陷落，迟到的援军撤回，守满十五日则敌军撤�
   assert.equal(s.rescues.length, 0);
   assert.equal(s.regular, 50000);
   reload(s);
-  for (let i = 0; i < 5; i++) {
+  g.invasions[0].march!.food = 8;
+  g.invasions[0].march!.cleared = true;
+  for (let i = 0; i < 2; i++) {
     assert.equal(holdCity(g, i > 0), "");
     go(g, 3);
     reload(g);
   }
-  assert.equal(g.day, 58);
+  assert.equal(g.day, 49);
   assert.equal(g.cities[r.target].owner, g.side);
   assert.equal(g.invasions.length, 0);
   assert.equal(g.wins, 1);

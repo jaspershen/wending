@@ -1,6 +1,7 @@
+import { brief } from "./maneuvers.ts";
 import { pressure, rescueFor, awaitingOrders } from "./blockade.ts";
 import { date, factions, fmt, type Game } from "./game.ts";
-import { corpsName, incoming, officersOf, strengthOf } from "./invasions.ts";
+import { corpsName, incoming } from "./invasions.ts";
 
 export function EnemyOrders({
   s,
@@ -53,6 +54,7 @@ export function EnemyOrders({
         </small>
       )}
       {rows.map((r) => {
+        const intel = brief(s, r);
         const selected = !!pick && current === r;
         const target = s.cities[r.target].name,
           f = rescueFor(s, r);
@@ -65,11 +67,11 @@ export function EnemyOrders({
               <b>
                 {factions[r.owner]} · {corpsName(s, r)}
               </b>
-              <strong>{fmt(strengthOf(r))} 人</strong>
+              <strong>{intel.range} 人</strong>
             </div>
             <div>
               <span>
-                {officersOf(r)} → {target}
+                {intel.leader} → {target}
               </span>
               {pick ? (
                 selected ? (
@@ -118,21 +120,25 @@ export function EnemyOrders({
                   : "抢修" + target + " · 300 贯、300 石"}
               </button>
             )}
-            <details>
-              <summary>
-                兵源 · {r.columns.length} 州{r.deputy ? "　主副将" : ""}
-              </summary>
-              <small>
-                主将 {r.leader || "偏将"}
-                {r.deputy && "　副将 " + r.deputy}
-              </small>
-              {r.columns.map((c) => (
-                <div key={c.city}>
-                  <span>{s.cities[c.city].name}</span>
-                  <b>{fmt(c.count)} 人</b>
-                </div>
-              ))}
-            </details>
+            {!intel.exact ? (
+              <small>可信度 {intel.confidence}% · 军务可派斥候核实</small>
+            ) : (
+              <details>
+                <summary>
+                  兵源 · {r.columns.length} 州{r.deputy ? "　主副将" : ""}
+                </summary>
+                <small>
+                  主将 {r.leader || "偏将"}
+                  {r.deputy && "　副将 " + r.deputy}
+                </small>
+                {r.columns.map((c) => (
+                  <div key={c.city}>
+                    <span>{s.cities[c.city].name}</span>
+                    <b>{fmt(c.count)} 人</b>
+                  </div>
+                ))}
+              </details>
+            )}
           </div>
         );
       })}

@@ -1,3 +1,4 @@
+import { type MarchState, validMarch, validSortie } from "./maneuvers.ts";
 import { type Siege, validSiege } from "./blockade.ts";
 import { relation } from "./world.ts";
 import type { Game, Battle } from "./game.ts";
@@ -8,6 +9,7 @@ import { depot } from "./regions.ts";
 
 export type Invasion = {
   siege?: Siege;
+  march?: MarchState;
   owner: number;
   origin: number;
   target: number;
@@ -40,7 +42,12 @@ export function enemyField(s: Game, owner: number) {
     s.defenses
       .filter((f) => f.assault?.owner === owner)
       .reduce((n, f) => n + f.foes, 0) +
-    (b && !b.outcome && b.assault?.owner === owner
+    (b?.sortie && b.outcome === "大捷" && b.assault?.owner === owner
+      ? Math.ceil(b.enemy.reduce((n, k) => n + k, 0) / 2) - b.sortie.pursued
+      : 0) +
+    (b &&
+    (!b.outcome || (b.sortie && b.outcome !== "大捷")) &&
+    b.assault?.owner === owner
       ? b.enemy.reduce((n, k) => n + k, 0)
       : 0)
   );
@@ -240,6 +247,7 @@ export function validInvasions(s: Game) {
           c.count < 1e10,
       ) ||
       strengthOf(r) < 1000 ||
+      !validMarch(r) ||
       typeof r.leader !== "string" ||
       typeof r.deputy !== "string" ||
       (!r.leader && r.deputy)
@@ -252,7 +260,7 @@ export function validInvasions(s: Game) {
         b.rival !== r.leader ||
         b.foes !== strengthOf(r) ||
         b.difficulty !== r.difficulty ||
-        r.arrival > s.day)
+        (b.sortie ? !validSortie(s, b, r, false) : r.arrival > s.day))
     )
       return false;
     if (!b?.outcome) {
