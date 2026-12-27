@@ -1,3 +1,4 @@
+import { Armory, Weather, BattleGround } from "./arms-view.tsx";
 import { Theaters, TheaterLink } from "./theater-view.tsx";
 import { WatchLink, WatchDesk } from "./watch-view.tsx";
 import { SpecialCouncil } from "./special-view.tsx";
@@ -1339,6 +1340,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                 </div>
               ))}
             </div>
+            <Weather id={city} day={s.day} />
             <CityTroops s={s} id={own ? depot(s, city) : city} />
             <Meter label="民心" n={c.love} />
             <div className="actions">
@@ -1627,6 +1629,11 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                   <p>
                     「召集早朝」可选择议题与至少两位大臣，也可将奏折交付廷议。点选群臣所陈的一案，再采纳或退朝。中途离开可继续朝议。朝议与批复记录可在批录中查阅。
                   </p>
+                  <h3>兵种与天时</h3>
+                  <p>
+                    军务中按军阶设置七兵种，合计须为
+                    100%。军团可单独配兵。各州每五天更新天气，雨雪阻行，弓弩受潮，骑兵在山地受限。战场兵势显示当前修正，军阶战力另计。已出征部队沿用出征时的编制。
+                  </p>
                   <h3>战区与会战</h3>
                   <p>
                     在军务中选择接壤国家，主力主将兼任大元帅。合兵会战可等各路到齐，或让先锋先战；分路进击可同时攻取多州。援军抵达才分享营粮、分担折损、截击敌援。预备军可临时调入。守备边境不宣战，接敌时亲选援军。暂停只停止新调遣，撤销保留各军。
@@ -1836,6 +1843,9 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                     {n === step ? " ✓" : ""}
                   </button>
                 ))}
+              {scene === "兵种与天时" && (
+                <Armory s={s} city={city} update={update} />
+              )}
               {scene === "战区与会战" && (
                 <Theaters
                   s={s}
@@ -1951,6 +1961,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               )}
               {scene === "军务" && (
                 <Command
+                  armory={() => open("兵种与天时")}
                   theaters={() => open("战区与会战")}
                   watch={() => open("御前督战")}
                   s={s}
@@ -2262,7 +2273,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.39　{cache}</p>
+                  <p>陈桥风云　V0.40　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -2681,6 +2692,7 @@ function App({ initial, notice }: { initial: Game; notice: string }) {
                           {fmt(b.allied)} 人
                         </small>
                       )}
+                      <BattleGround s={s} b={b} compact />
                       <div className="forces">
                         <b>
                           我军{" "}

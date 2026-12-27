@@ -1,4 +1,19 @@
 import {
+  type Outfit,
+  newArms,
+  validTable,
+  validKit,
+  outfit,
+  effects,
+  deployed,
+  routeDays,
+  meal,
+  setForage,
+  sky,
+  pace,
+  distribute,
+} from "./arms.ts";
+import {
   member,
   pause as pauseTheater,
   type Wing,
@@ -257,6 +272,7 @@ export function date(d: number) {
 export const orders = ["迎击", "突击", "固守", "迂回", "齐射", "破门"];
 export const modes = ["亲自指挥", "观战干预", "全权委任"];
 export type Battle = {
+  arms?: Outfit;
   assault?: Invasion;
   difficulty?: number;
   rival: string;
@@ -354,11 +370,12 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 39;
+export const SAVE_VERSION = 40;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    arms: newArms(),
     world: newWorld(),
     civil: vacantCourt(),
     counsel: newCounsel(),
@@ -471,6 +488,7 @@ export function fresh() {
 export type Game = ReturnType<typeof fresh>;
 export type Staff = { name: string; deputies: number[]; generals: number[] };
 type Banner = {
+  kit?: number;
   mission?: Mission;
   id: number;
   name: string;
@@ -1204,7 +1222,8 @@ export function legionRoutes(s: Game, a: Legion | Front, id: number) {
   if ("target" in a) return redirectPlan(s, a, id);
   return fieldPositions(s, a).map((origin) => ({
     origin,
-    arrival: s.day + travel(origin, id),
+    arrival:
+      s.day + (!a.routes.length ? routeDays(s, a, id) : travel(origin, id)),
   }));
 }
 export function retask(s: Game, key: number, id: number, mode = 3) {
@@ -2997,7 +3016,15 @@ export function musterPlan(
     const part = musterCounts(s, source, count);
     part.forEach((n, i) => (counts[i] += n));
     const origin = station(s, source);
-    routes.push({ origin, arrival: s.day + travel(origin, target) });
+    const days = travel(origin, target);
+    routes.push({
+      origin,
+      arrival:
+        s.day +
+        (s.cities[target].owner !== s.side
+          ? pace(days, target, s.day, distribute(part, s.arms))
+          : days),
+    });
   }
   const total = sum(counts);
   if (!error && total < minimum) error = "各营合计至少 " + fmt(minimum) + " 人";
@@ -3054,6 +3081,7 @@ function makeBattle(
   const wall = Math.ceil(c.wall * 16);
   return {
     ...(s.difficulty ? { difficulty: s.difficulty } : {}),
+    arms: outfit(s, defense ? (attacker(s, id) ?? 0) : c.owner),
     rival: rivalFor(s, defense ? (attacker(s, id) ?? -1) : c.owner, id),
     target: id,
     deputy,
@@ -3242,6 +3270,8 @@ export function relieve(
       : { reliefDeputies: [...staff.deputies] }),
   };
   if (s.wars[s.raidOwner]) theater(s, s.raidOwner);
+  if (a) f.arms = outfit(s, f.arms!.enemy, a.banner.kit);
+  setForage(s, f);
   if (r) commitResponse(s, r, f);
   else {
     s.event = "";
@@ -3336,7 +3366,7 @@ export function start(
         total: sum(fieldCounts(legion)),
         error: "",
         routes: reroute ?? [
-          { origin: legion.city, arrival: s.day + travel(legion.city, id) },
+          { origin: legion.city, arrival: s.day + routeDays(s, legion, id) },
         ],
       }
     : musterPlan(
@@ -3431,6 +3461,8 @@ export function start(
       front.spent = 200;
     }
     if (legion && front.banner) delete front.banner.mission;
+    if (legion) front.arms = outfit(s, c.owner, legion.banner.kit);
+    setForage(s, front);
     beginWatch(s, front, s.desk.defaults);
     s.fronts.push(front);
     log(
@@ -3459,6 +3491,7 @@ export function start(
     if (source !== id) battle.defenseBase = source;
     battle.garrison = true;
   }
+  setForage(s, battle);
   if (s.wars[s.raidOwner]) theater(s, s.raidOwner);
   s.battle = battle;
   log(
@@ -3669,6 +3702,7 @@ function joinWaves(s: Game, b: Front) {
     b,
     due.map((w) => w.unit),
   );
+  setForage(s, b);
   const msg =
     due.map((w) => campLabel(s, w.unit)).join("、") +
     "共 " +
@@ -3721,7 +3755,12 @@ export function tick(s: Game, b: Battle = s.battle!) {
   }
   b.tick++;
   b.duration++;
-  const ration = Math.ceil((sum(b.ours) + (joint?.size ?? 0)) / 185);
+  const troops = deployed(s, b);
+  const field =
+    b.arms && troops
+      ? effects(b.target, s.day, troops, b.arms.enemy, b.defense)
+      : undefined;
+  const ration = meal(b, sum(b.ours) + (joint?.size ?? 0));
   const train = isFront(b) ? b.train : undefined;
   const fed = isFront(b) && train ? feed(s, b, ration) : s.grain >= ration;
   if (!fed) {
@@ -3757,6 +3796,25 @@ export function tick(s: Game, b: Battle = s.battle!) {
   const frontage = closed
     ? Math.min(1, enemy.frontage / Math.max(1, combined))
     : 1;
+  if (field && b.tick === 1) {
+    const w = sky(b.target, s.day);
+    note(
+      b,
+      w.land +
+        " · " +
+        w.season +
+        " · " +
+        w.weather +
+        "，我军" +
+        (b.defense ? "守备" : "野战") +
+        field.attack +
+        "%，敌攻" +
+        field.pressure +
+        "%" +
+        (b.defense ? "" : "，破城" + field.breach + "%") +
+        "。",
+    );
+  }
   const a = [...b.ours],
     e = [...b.enemy];
   // In tougher fights, divisions which have broken through wheel onto
@@ -3823,7 +3881,11 @@ export function tick(s: Game, b: Battle = s.battle!) {
     ][k];
     const risk = [1, 1.48, 0.48, 1.14, 0.87, 1.1][k];
     const wave = 1 + Math.sin(b.tick * 12.3 + i * 5.6) * 0.16;
-    let hit = a[i] * scale * 0.052 * strength * attack * wave;
+    const bonus = (field?.tactics[k] ?? 0) * 0.65;
+    const efficiency = field
+      ? ((closed ? 100 : field.attack) + (k === 2 ? 0 : bonus)) / 100
+      : 1;
+    let hit = a[i] * scale * 0.052 * strength * attack * wave * efficiency;
     if (closed) {
       hit *= frontage;
       b.wall = Math.max(
@@ -3833,6 +3895,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
             hit *
               (train?.gear === 1 ? 1.8 : 1) *
               enemy.breach *
+              ((field?.breach ?? 100) / 100) *
               (k === 5 ? 1.12 : 0.13),
           ),
       );
@@ -3843,6 +3906,8 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const hurt =
       (pressure *
         enemy.pressure *
+        ((field?.pressure ?? 100) / 100) *
+        (k === 2 ? 1 - bonus / 100 : 1) *
         0.058 *
         (0.68 + b.will / 210) *
         risk *
@@ -4875,6 +4940,7 @@ function moveColumns(s: Game) {
       }
       if (s.day < b.arrival) continue;
       const n = join(b, m.units);
+      setForage(s, b);
       b.support.push(...m.officers);
       b.morale = clamp(
         b.morale +
@@ -5064,6 +5130,7 @@ export function valid(obj: unknown): obj is Game {
   } = base;
   if (
     !matches(fixed, s) ||
+    !validTable(s.arms) ||
     !Array.isArray(s.invasions) ||
     !Array.isArray(s.defenses) ||
     !validReforms(s) ||
@@ -5218,7 +5285,7 @@ export function valid(obj: unknown): obj is Game {
   if (s.regional && citySet.size !== s.cities.length) return false;
   const sample = fresh();
   start(sample, 0, 0, 5000, 1, true);
-  const { notes, ...bt } = sample.battle!;
+  const { notes, arms: sampleArms, ...bt } = sample.battle!;
   const rivals = new Set<string>();
   const used = new Set<number>(),
     targets = new Set<number>();
@@ -5260,6 +5327,7 @@ export function valid(obj: unknown): obj is Game {
     const k = a.banner;
     if (
       !k ||
+      !validKit(k.kit) ||
       !validMission(s, a, done) ||
       !s.regional ||
       !matches({ name: "", id: 0, enemy: 0, battles: 0, victories: 0 }, k) ||
@@ -5284,6 +5352,17 @@ export function valid(obj: unknown): obj is Game {
     return done || !("ours" in a) || a.defense || s.wars[k.enemy];
   }
   function validBattle(b: Battle) {
+    if (
+      b?.arms !== undefined &&
+      (!b.arms ||
+        !validTable(b.arms.table) ||
+        !Number.isInteger(b.arms.enemy) ||
+        !factions[b.arms.enemy] ||
+        !Number.isInteger(b.arms.forage) ||
+        b.arms.forage < 100 ||
+        b.arms.forage > 148)
+    )
+      return false;
     if (
       !matches(bt, b) ||
       (b.difficulty !== undefined && !validDifficulty(b.difficulty)) ||

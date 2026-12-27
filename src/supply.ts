@@ -1,3 +1,4 @@
+import { meal } from "./arms.ts";
 import {
   capital,
   fmt,
@@ -39,7 +40,7 @@ export const issue = (n: number) =>
   200 + Math.max(1000, 14 * Math.ceil(n / 185));
 export const strengthAtFront = (b: Front) => sum(b.ours) + pendingCount(b);
 export const demand = (b: Front) =>
-  2 * Math.ceil((strengthAtFront(b) + (b.allied ?? 0)) / 185);
+  2 * meal(b, strengthAtFront(b) + (b.allied ?? 0));
 export function provision(n: number): Train {
   return {
     stock: issue(n) - 200,
@@ -230,7 +231,7 @@ export function supplyDay(s: Game, b: Front) {
           fmt(t.stock) +
           " 石。",
       );
-      if (t.stock >= Math.ceil(sum(b.ours) / 185)) t.hungry = 0;
+      if (t.stock >= meal(b, sum(b.ours) + (b.allied ?? 0))) t.hungry = 0;
     }
   }
   if (t.convoy || !t.auto) return;

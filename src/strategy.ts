@@ -1,3 +1,4 @@
+import { routeDays, suitability } from "./arms.ts";
 import { member } from "./theaters.ts";
 import { issue, roadTo, demand, besieging } from "./supply.ts";
 import {
@@ -321,13 +322,13 @@ export function assess(s: Game, a: Legion) {
     (0.7 + o.skill / 240);
   const options = objectives(s, enemy).map((id) => {
     const c = s.cities[id],
-      distance = travel(a.city, id);
+      distance = routeDays(s, a, id);
     const guards = c.guards + enemyRelief(s, id).total;
     const danger =
       (guards * (1 + c.wall / 160) + c.wall * 25) *
       (seat === id ? 1.25 : 1) *
       [0.75, 1.2, 1.7][s.difficulty];
-    const ratio = power / Math.max(1, danger);
+    const ratio = (power * suitability(s, a, id)) / Math.max(1, danger);
     const score =
       (seat === id && m.goal !== "连取三州" ? 25 : 0) -
       (seat >= 0 && m.goal !== "连取三州" ? travel(id, seat) * 2 : 0) -

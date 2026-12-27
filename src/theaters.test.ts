@@ -1,3 +1,4 @@
+import { newArms } from "./arms.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -74,7 +75,8 @@ test("战区迁移不重编旧档。拒绝重号、虚报兵力和重复携粮",
   const raw = file("v38-watch");
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 39,
+    version: 40,
+    arms: newArms(),
     theaters: newTheaters(),
   });
   for (const corrupt of [

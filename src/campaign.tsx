@@ -1,3 +1,5 @@
+import { ArmsLink, Recon, BattleGround, LegionKit } from "./arms-view.tsx";
+import { tableFor, distribute, routeDays } from "./arms.ts";
 import { TheaterLink } from "./theater-view.tsx";
 import { WatchLink } from "./watch-view.tsx";
 import { SpecialCouncil } from "./special-view.tsx";
@@ -890,6 +892,15 @@ function ReliefDraft({ s, a, update }: Props & { a?: Legion }) {
           可调空闲将领和本军区主副将。最近的部队先迎战，其余每远一日，晚两刻参战。战后余部按原营归建。
         </small>
       )}
+      {a && (
+        <Recon
+          s={s}
+          id={s.ambush}
+          row={distribute(fieldCounts(a), tableFor(s, a.banner.kit))}
+          defense
+          enemy={s.raidOwner}
+        />
+      )}
       <StaffControls s={s} value={v} label="救援" />
       <div className="tabs plan">
         {modes.map((m, i) => (
@@ -1256,6 +1267,15 @@ function Muster({
     batches.set(arrival, (batches.get(arrival) ?? 0) + rows[i].count),
   );
   const opening = batches.get(earliest) ?? 0;
+  const firstCounts =
+    early && !error
+      ? musterPlan(
+          s,
+          target,
+          rows.filter((_, i) => routes[i]?.arrival === earliest),
+          1,
+        ).counts
+      : counts;
   const later = [...batches]
     .filter(([d]) => d > earliest)
     .sort(([a], [b]) => a - b);
@@ -1341,7 +1361,15 @@ function Muster({
                   <small>{district(station(s, i), s).name}</small>
                 </b>
                 <span>{fmt(strength(s, i))} 人</span>
-                <span>{travel(station(s, i), target)} 日</span>
+                <span>
+                  {(musterPlan(
+                    s,
+                    target,
+                    [{ source: i, count: strength(s, i) }],
+                    1,
+                  ).routes[0]?.arrival ?? s.day) - s.day}{" "}
+                  日
+                </span>
               </button>
             ))}
             {!list.length && <small>未找到有可调兵力的军营。</small>}
@@ -1353,7 +1381,9 @@ function Muster({
         const max = strength(s, source),
           n = Number(value),
           ok = Number.isSafeInteger(n) && n >= 1 && n <= max;
-        const days = travel(station(s, source), target);
+        const days =
+          (musterPlan(s, target, [{ source, count: ok ? n : max }], 1).routes[0]
+            ?.arrival ?? s.day) - s.day;
         const title = campName(s, source);
         return (
           <section className="camp-draft" key={source}>
@@ -1503,6 +1533,16 @@ function Muster({
             {early ? "全军 " + fmt(total) + " 人 · " : ""}
             {formation(counts)}
           </span>
+          {(!variant || relief) && rally === undefined && !aid && !error && (
+            <Recon
+              s={s}
+              id={target}
+              row={distribute(firstCounts, s.arms)}
+              day={relief ? s.day : early ? earliest : latest}
+              defense={relief}
+              enemy={relief ? s.raidOwner : s.cities[target].owner}
+            />
+          )}
           {!variant && rally === undefined && !early && rows.length > 1 && (
             <span>
               {earliest === latest
@@ -1558,7 +1598,7 @@ function Muster({
         </div>
       )}
       {expense >= 1200 && total > 0 && !error && (
-        <SupplyPreview s={s} target={target} total={total} />
+        <SupplyPreview s={s} target={target} total={total} counts={counts} />
       )}
       {expense > 300 && s.grain < expense && (
         <small>出征粮不足，请先购粮</small>
@@ -1906,7 +1946,7 @@ export function Deployment({
       {a.banner.name} · 进攻{c.name}
       <small>
         从{s.cities[a.city].name}出发 · {fmt(sum(fieldCounts(a)))} 人 ·{" "}
-        {travel(a.city, city)} 日 · 拨粮 {fmt(issue(sum(fieldCounts(a))))} 石
+        {routeDays(s, a, city)} 日 · 拨粮 {fmt(issue(sum(fieldCounts(a))))} 石
       </small>
     </button>
   ));
@@ -1935,6 +1975,7 @@ export function Deployment({
       {!staging && (
         <small>预计守将 · {enemyLabel(s, rivalFor(s, c.owner, city))}</small>
       )}
+      {!staging && <Recon s={s} id={city} />}
       {!staging && <ScoutReport s={s} city={city} />}
       {!staging && city === courtSeat(s, c.owner) && (
         <div className="front-card court-news">
@@ -2365,6 +2406,15 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
           ))}
         </select>
       </div>
+      <Recon
+        s={s}
+        id={target}
+        day={s.day + eta(target)}
+        row={distribute(
+          "city" in a ? fieldCounts(a) : battleCounts(s, a),
+          tableFor(s, k.kit),
+        )}
+      />
       <ScoutReport s={s} city={target} />
       <div className="field-action">
         指挥
@@ -2603,7 +2653,12 @@ export function FieldCard({
           士气 <b>{a.morale}</b>
         </span>
       </div>
-      {count > 0 && <small>{formation(fieldCounts(a))}</small>}
+      {count > 0 && (
+        <>
+          <small>{formation(fieldCounts(a))}</small>
+          <LegionKit s={s} a={a} update={update} />
+        </>
+      )}
       <MissionOrders s={s} update={update} a={a} />
       <details>
         <summary>原属军区与兵力</summary>
@@ -2689,6 +2744,7 @@ function FrontCard({
             : ""}
         </small>
       </div>
+      <BattleGround s={s} b={b} compact />
       <small className="muster-rating">{formation(battleCounts(s, b))}</small>
       <small>对阵 · {enemyLabel(s, b.rival)}</small>
       <ArrivalList s={s} b={b} />
@@ -2784,6 +2840,7 @@ function FrontCard({
   );
 }
 export function Command({
+  armory,
   theaters,
   watch,
   s,
@@ -2799,6 +2856,7 @@ export function Command({
   city: number;
   initial: number;
   featured: number;
+  armory: () => void;
   theaters: () => void;
   watch: () => void;
   zone: (i: number) => void;
@@ -2903,6 +2961,7 @@ export function Command({
         ))}
       </div>
       <TheaterLink s={s} open={theaters} />
+      <ArmsLink open={armory} />
       <WatchLink s={s} open={watch} />
       {!!s.invasions.length && <SpecialCouncil s={s} update={update} />}
       <Retirement s={s} update={update} />

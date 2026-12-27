@@ -1,3 +1,4 @@
+import { newArms } from "./arms.ts";
 import { newTheaters } from "./theaters.ts";
 import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
@@ -41,7 +42,8 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...JSON.parse(raw),
-    version: 39,
+    version: 40,
+    arms: newArms(),
     theaters: newTheaters(),
     desk: newDesk(),
     embassy: newEmbassy(),

@@ -1,3 +1,4 @@
+import { distribute, forage } from "./arms.ts";
 import { enemyRelief } from "./opposition.ts";
 import { useState } from "react";
 import { Wheat, ChevronRight, Castle, Milestone } from "lucide-react";
@@ -57,18 +58,24 @@ export function SupplyPreview({
   s,
   target,
   total,
+  counts,
 }: {
   s: Game;
   target: number;
   total: number;
+  counts: number[];
 }) {
+  const feed = forage(distribute(counts, s.arms));
   const line = roadTo(s, target);
   return (
     <div className="train-preview">
       <b>出征拨粮 {fmt(issue(total))} 石</b>
       <small>
-        筹备 200 石 · 随军 {fmt(issue(total) - 200)} 石，按满员约可战{" "}
-        {Math.floor((issue(total) - 200) / (2 * Math.ceil(total / 185)))}{" "}
+        筹备 200 石 · 随军 {fmt(issue(total) - 200)} 石，
+        {feed > 100 ? "马料加耗 " + (feed - 100) + "%，" : ""}按满员约可战{" "}
+        {Math.floor(
+          (issue(total) - 200) / (2 * Math.ceil((total * feed) / 18500)),
+        )}{" "}
         日。余粮归仓。
       </small>
       <small>

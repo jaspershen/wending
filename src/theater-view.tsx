@@ -1,3 +1,5 @@
+import { Kit, BattleGround, Weather } from "./arms-view.tsx";
+import { kits } from "./arms.ts";
 import { strengthOf } from "./invasions.ts";
 import { observe } from "./watch.ts";
 import { useMemo, useState, useLayoutEffect, useRef } from "react";
@@ -336,6 +338,13 @@ function Found({ s, update, back }: Props & { back: () => void }) {
               </label>
             </>
           )}
+          <Kit
+            label={"第" + (i + 1) + "路兵种"}
+            value={
+              r.kit ?? available.find((a) => a.banner.id === r.key)?.banner.kit
+            }
+            change={(kit) => patch(i, { kit: kit ?? -1 })}
+          />
           {corps[i] && (
             <small>
               {fieldCounts(corps[i])
@@ -343,6 +352,11 @@ function Found({ s, update, back }: Props & { back: () => void }) {
                 .join(" · ")}
               <br />
               {date(Math.max(s.day, corps[i].ready))}就绪
+              <br />
+              <Weather
+                id={corps[i].city}
+                day={Math.max(s.day, corps[i].ready)}
+              />
             </small>
           )}
         </section>
@@ -529,6 +543,9 @@ function Card({
                     {role} · {a.banner!.name}
                   </b>
                   <strong>{fmt(force(a))} 人</strong>
+                  <small>
+                    {kits[a.banner!.kit ?? -1]?.name ?? "依三军编制"}
+                  </small>
                 </div>
                 <span>
                   {s.officers[a.leader]?.name ?? "待任"} · {where}
@@ -610,6 +627,7 @@ function Card({
                   <b>我军 {fmt(q.troops)}</b>
                   <strong>守军 {fmt(n)}</strong>
                 </div>
+                <BattleGround s={s} b={b} compact />
                 <div className="theater-bar">
                   <i
                     style={{

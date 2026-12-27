@@ -1,3 +1,4 @@
+import { BattleGround } from "./arms-view.tsx";
 import { useState } from "react";
 import { ChevronRight, Flag, MapPin } from "lucide-react";
 import {
@@ -156,6 +157,7 @@ function Line({
         {b.direct ? "亲自指挥" : stances[b.stance]}
         {b.watch ? " · 督报中" : ""}
       </div>
+      <BattleGround s={s} b={b} compact />
       {q.flags !== 0 && (
         <div className="watch-risk">{q.alarms.filter(Boolean).join("　")}</div>
       )}

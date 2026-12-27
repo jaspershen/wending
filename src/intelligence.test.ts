@@ -1,3 +1,4 @@
+import { newArms } from "./arms.ts";
 import { newTheaters } from "./theaters.ts";
 import { newDesk } from "./watch.ts";
 import { newEmbassy } from "./embassy.ts";
@@ -52,7 +53,8 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
   );
   assert.deepEqual(decode(raw), {
     ...JSON.parse(raw),
-    version: 39,
+    version: 40,
+    arms: newArms(),
     theaters: newTheaters(),
     desk: newDesk(),
     embassy: newEmbassy(),
@@ -155,7 +157,8 @@ test("断粮影响首刻实际增援及反击，读档不重扣，议和后恢�
   assert.ok(!activeIntel(peace, cut.kind, 1));
   assert.equal(enemyRelief(peace, 4).total, normal);
   assert.equal(start(s, 4, 1, [{ source: CENTRAL, count: 8000 }], 2), "");
-  advance(s, 3);
+  // The sortie may depart in heavy rain. Inspect first contact, not a fixed date.
+  advance(s, s.fronts[0].arrival - s.day);
   const b = s.battle!,
     before = b.foes;
   assert.ok(b);
@@ -166,7 +169,7 @@ test("断粮影响首刻实际增援及反击，读档不重扣，议和后恢�
     0.8 * opposition(uncut, b, 80).pressure,
   );
   tick(s);
-  assert.equal(b.foes, before + Math.floor(normal / 2));
+  assert.equal(b.foes, before + Math.floor(enemyRelief(uncut, 4).total / 2));
   const g = reload(s);
   tick(g);
   assert.equal(g.battle!.foes, b.foes);

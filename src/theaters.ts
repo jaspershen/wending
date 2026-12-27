@@ -1,4 +1,13 @@
 import {
+  type Table,
+  routeDays,
+  tableFor,
+  validKit,
+  validTable,
+  suitability,
+  setForage,
+} from "./arms.ts";
+import {
   type Game,
   type Legion,
   type Front,
@@ -34,7 +43,12 @@ export const tactics = ["合兵会战", "分路进击"] as const;
 export const roles = ["主力", "东路", "西路", "预备"] as const;
 export type Role = (typeof roles)[number];
 type Slot = { key: number; role: Role };
-export type Assignment = Slot & { leader: number; count: number; site: number };
+export type Assignment = Slot & {
+  kit?: number;
+  leader: number;
+  count: number;
+  site: number;
+};
 export type Limits = {
   days: number;
   loss: number;
@@ -80,6 +94,8 @@ export type Theater = Limits & {
   news: { day: number; text: string }[];
 };
 export type Wing = {
+  table?: Table;
+  days?: number;
   main: number;
   target: string;
   departed: number;
@@ -208,6 +224,11 @@ function form(s: Game, o: Order) {
       );
       if (err) return err;
     }
+    if (r.kit !== -1 && !validKit(r.kit)) return "请核对各路兵种";
+    if (r.kit === -1)
+      delete s.legions.find((a) => a.banner.id === key)!.banner.kit;
+    else if (r.kit !== undefined)
+      s.legions.find((a) => a.banner.id === key)!.banner.kit = r.kit;
     slots.push({ key, role: r.role });
   }
   const { roster, ...params } = o;
@@ -365,8 +386,10 @@ export function dispatchWing(s: Game, p: Theater, a: Legion, b: Front) {
   p.grain += cost;
   b.spent += 200;
   a.departed = s.day;
-  a.ready = s.day + travel(a.city, b.target);
+  a.ready = s.day + routeDays(s, a, b.target);
   a.wing = {
+    table: structuredClone(tableFor(s, a.banner.kit)),
+    days: a.ready - s.day,
     main: b.banner.id,
     target: s.cities[b.target].id,
     departed: s.day,
@@ -399,6 +422,7 @@ export function rendezvous(s: Game) {
     w.stock = 0;
 
     b.allied = (b.allied ?? 0) + count(a);
+    setForage(s, b);
     const msg =
       w.target +
       "会战 · " +
@@ -562,7 +586,8 @@ function target(s: Game, p: Theater, a: Legion, role: Role) {
     return (
       (id === seat ? 90 : 0) -
       travel(id, goal) * (p.goal === "夺取国都" ? 6 : 2) -
-      travel(a.city, id) * 2 -
+      routeDays(s, a, id) * 2 +
+      (suitability(s, a, id) - 1) * 15 -
       (cost * skill) / 80000 +
       (role === "东路" ? 1 : role === "西路" ? -1 : 0) *
         (seats[id][2] - seats[a.city][2]) *
@@ -799,7 +824,7 @@ export function runTheaters(s: Game) {
         continue;
       }
       if (!p.wait)
-        vanguard.sort((x, y) => travel(x.a.city, id) - travel(y.a.city, id));
+        vanguard.sort((x, y) => routeDays(s, x.a, id) - routeDays(s, y.a, id));
       const b = attack(s, p, vanguard[0].a, id);
       if (!b) continue;
       for (const r of vanguard.slice(1)) {
@@ -930,7 +955,16 @@ export function validTheaters(s: Game) {
           b.train &&
           s.cities[b.target].id === w.target &&
           b.banner.enemy === a.banner.enemy &&
-          a.ready === w.departed + travel(a.city, b.target),
+          (w.table === undefined
+            ? w.days === undefined &&
+              a.ready === w.departed + travel(a.city, b.target)
+            : validTable(w.table) &&
+              Number.isSafeInteger(w.days) &&
+              w.days! > 0 &&
+              w.days! <= 2 * travel(a.city, b.target) + 2 &&
+              a.ready === w.departed + w.days! &&
+              (w.joined ||
+                w.days === routeDays(s, a, b.target, w.departed, w.table))),
       )
     )
       return false;
