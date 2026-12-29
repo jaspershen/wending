@@ -1,3 +1,4 @@
+import { permit } from "./war-budget.ts";
 import { type Game, type Legion, fmt, log } from "./game.ts";
 import { type Conflict, remaining } from "./war.ts";
 import { rankOf } from "./doctrine.ts";
@@ -116,6 +117,8 @@ export function screen(
   } else if (action.kind === "军团") {
     const a = s.legions.find((x) => x.banner.id === action.id);
     if (!a || !canAbsorb(s, a)) return "请选择已驻定且未奉命出征的军团";
+    const denial = permit(s, a.banner.enemy, { men: n });
+    if (denial) return denial;
     const home = depot(s, a.city);
     recruits(s, a, n, b.xp);
     const unit = a.units.find((u) => u.source === home && !u.guests?.length);

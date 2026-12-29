@@ -1,3 +1,5 @@
+import { type Policy, validPolicy, refillDay } from "./replacement.ts";
+import { permit, charge, reviewBudgets, fromCapital } from "./war-budget.ts";
 import { registerCaptives, takeBatch } from "./prisoners.ts";
 import { exerciseDay } from "./exercise.ts";
 import {
@@ -540,7 +542,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 64;
+export const SAVE_VERSION = 65;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -678,6 +680,7 @@ export function fresh() {
 export type Game = ReturnType<typeof fresh>;
 export type Staff = { name: string; deputies: number[]; generals: number[] };
 type Banner = {
+  refill?: Policy;
   roll?: Roll;
   kit?: number;
   mission?: Mission;
@@ -1174,6 +1177,11 @@ export function assemble(
   const plan = musterPlan(s, city, rows);
   const err = plan.error || staffError(s, leader, staff);
   if (err) return err;
+  const denial = permit(s, enemy, {
+    men: plan.total,
+    guard: fromCapital(s, rows),
+  });
+  if (denial) return denial;
   if (!guard && !s.wars[enemy]) {
     const no = declareWar(s, enemy);
     if (no) return no;
@@ -1384,7 +1392,12 @@ export function replenishLegion(
 ) {
   return supplement(s, key, [{ source, count }]);
 }
-export function supplement(s: Game, key: number, rows: Contingent[]) {
+export function supplement(
+  s: Game,
+  key: number,
+  rows: Contingent[],
+  automatic = false,
+) {
   const a = [...s.legions, ...s.fronts].find((f) => f.banner?.id === key);
   if (
     !a?.banner ||
@@ -1398,8 +1411,16 @@ export function supplement(s: Game, key: number, rows: Contingent[]) {
   const { routes, total, error } = musterPlan(s, dest, rows, 1);
   if (error) return error;
   if (rows.some((r) => r.source === JOINT)) return "请分别选择亲军和禁军";
+  const order = {
+    men: total,
+    guard: fromCapital(s, rows),
+    grain: "target" in a ? 300 : 0,
+  };
+  const denial = permit(s, a.banner.enemy, order);
+  if (denial) return denial;
   if ("target" in a) {
     if (s.grain < 300) return "前线补兵需粮 300 石";
+    charge(s, a.banner.enemy, order);
     s.grain -= 300;
     send(
       s,
@@ -1420,15 +1441,16 @@ export function supplement(s: Game, key: number, rows: Contingent[]) {
   a.units.push(...rows.map((r) => draw(s, r.source, r.count)));
   a.departed = s.day;
   a.ready = Math.max(...routes.map((r) => r.arrival));
-  report(
-    s,
-    a.banner.name +
-      "补入 " +
-      fmt(total) +
-      " 人，预计" +
-      date(a.ready) +
-      "会齐。",
-  );
+  if (!automatic)
+    report(
+      s,
+      a.banner.name +
+        "补入 " +
+        fmt(total) +
+        " 人，预计" +
+        date(a.ready) +
+        "会齐。",
+    );
   return "";
 }
 // Split an existing contingent without changing the total of either its troop
@@ -1552,6 +1574,11 @@ export function retask(s: Game, key: number, id: number, mode = 3) {
   const routes = redirectPlan(s, b, id);
   if (routes.some((r) => r.origin === id))
     return "部队已在该城附近，请先撤往己方驻地";
+  const denial = permit(s, enemy, {
+    grain: issue(strengthAtFront(b)),
+    men: s.cities[b.target].owner === enemy ? 0 : strengthAtFront(b),
+  });
+  if (denial) return denial;
   const a = detachFormation(s, b);
   return start(
     s,
@@ -3082,6 +3109,8 @@ export function advance(
     embassyTurn(s);
     processIntel(s);
     if (!s.ending) {
+      reviewBudgets(s);
+      refillDay(s);
       runTheaters(s);
       runMissions(s);
     }
@@ -4127,7 +4156,15 @@ export function start(
     if (!legion && reason(s, id)) return "无法发兵";
     const required = s.regional ? issue(count) : 1200;
     if (s.grain < required) return "出征需粮 " + fmt(required) + " 石";
+    const order = {
+      grain: required,
+      men: legion?.banner.enemy === c.owner ? 0 : count,
+      guard: legion ? 0 : fromCapital(s, rows),
+    };
+    const denial = permit(s, c.owner, order);
+    if (denial) return denial;
     if (!s.wars[c.owner]) declareWar(s, c.owner);
+    charge(s, c.owner, order);
     s.grain -= required;
   }
   const battle = makeBattle(s, id, leader, deputy, count, mode, defense, foes);
@@ -5525,6 +5562,15 @@ export function reinforce(
   const { error, routes } = musterPlan(s, target, rows, 1);
   if (error) return error;
   if (s.grain < 300) return "增援需粮 300 石";
+  const enemy = s.cities[target].owner,
+    order = {
+      men: sum(rows.map((r) => r.count)),
+      guard: fromCapital(s, rows),
+      grain: 300,
+    };
+  const denial = permit(s, enemy, order);
+  if (denial) return denial;
+  charge(s, enemy, order);
   s.grain -= 300;
   send(
     s,
@@ -5837,6 +5883,12 @@ export function redirect(
   }
   if (b.banner && member(s, b.banner.id)) return "请先撤销战区，再合并军团";
   if (b.banner && !approveMerge) return "并入友军将解散本军团，请确认";
+  if (aid && s.cities[target].owner !== s.cities[dest].owner) {
+    const denial = permit(s, s.cities[dest].owner, {
+      men: sum(b.ours) + pendingCount(b),
+    });
+    if (denial) return denial;
+  }
   disengage(s, b);
   if (b.banner) releaseGear(s, b.banner);
   detach(s, b);
@@ -6349,6 +6401,7 @@ export function valid(obj: unknown): obj is Game {
     const k = a.banner;
     if (
       !k ||
+      !validPolicy(k.refill) ||
       !validKit(k.kit) ||
       !validMission(s, a, done) ||
       !s.regional ||

@@ -72,7 +72,7 @@ test("V0.54 反宋盟约、军情和财政逐项保留，旧档不追补军器�
   const { survey, rivals, arsenal, version, ...rest } = reload(
     decode(JSON.stringify(old)),
   );
-  assert.equal(version, 64);
+  assert.equal(version, 65);
   assert.deepEqual(arsenal, newArsenal());
   assert.deepEqual({ ...rest, version: 55 }, withFrontier(old));
 });

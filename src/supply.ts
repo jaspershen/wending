@@ -1,3 +1,4 @@
+import { permit, charge } from "./war-budget.ts";
 import { cash as postCash } from "./accounts.ts";
 import { meal } from "./arms.ts";
 import {
@@ -109,9 +110,14 @@ export function freight(s: Game, b: Front, load: number, local = false) {
               : "";
   return { ...route, waste, cost, error };
 }
-function send(s: Game, b: Front, load: number, local: boolean) {
+function send(s: Game, b: Front, load: number, local: boolean, auto = false) {
   const { path, days, cost, waste, error } = freight(s, b, load, local);
   if (error) return error;
+  const enemy = s.cities[b.target].owner,
+    order = { grain: load + waste, silver: cost };
+  const denial = permit(s, enemy, order, auto);
+  if (denial) return denial;
+  charge(s, enemy, order);
   s.grain -= load + waste;
   postCash(s, "军需", cost);
   b.spent += waste;
@@ -174,6 +180,10 @@ export function supplyOrder(s: Game, target: number, order: SupplyOrder) {
       if (t.gear || !Number.isInteger(order.value) || !cost || !b.wall)
         return "当前无法增配军械";
       if (s.money < cost) return "库银不足";
+      const enemy = s.cities[b.target].owner;
+      const denial = permit(s, enemy, { silver: cost });
+      if (denial) return denial;
+      charge(s, enemy, { silver: cost });
       t.gear = order.value;
       postCash(s, "军需", cost);
       theater(s, s.cities[b.target].owner).expense += cost;
@@ -266,7 +276,7 @@ export function supplyDay(s: Game, b: Front) {
     ),
     daily * Math.max(6, days + 2),
   );
-  if (load >= daily) send(s, b, load, false);
+  if (load >= daily) send(s, b, load, false, true);
 }
 export const besieging = (b: Front) =>
   !!b.train && b.train.siege > b.train.held && !b.duration;

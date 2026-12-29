@@ -1,3 +1,4 @@
+import { CampaignDesk } from "./planning-view.tsx";
 import { ForwardPanel } from "./forward-view.tsx";
 import { RivalLines, DuelOrders, HostInfo } from "./encounter-view.tsx";
 import { forecast } from "./encounter.ts";
@@ -3053,6 +3054,7 @@ export function Command({
   const [focus, focusOn] = useState(featured);
   const [tab, show] = useState(initial),
     [filter, setFilter] = useState(-1),
+    [planning, planWar] = useState(false),
     [task, draftTask] = useState(false),
     [peace, form] = useState(false);
   useEffect(() => {
@@ -3071,6 +3073,16 @@ export function Command({
         </button>
         <Deployment s={s} update={update} city={capital(s)} rally peace />
       </>
+    );
+  if (planning)
+    return (
+      <CampaignDesk
+        s={s}
+        update={update}
+        back={() => planWar(false)}
+        selected={filter}
+        enlist={enlist}
+      />
     );
   if (task)
     return (
@@ -3129,6 +3141,14 @@ export function Command({
             : "尚未与其他势力交战"}
         </div>
       </div>
+      {s.regional && (
+        <button className="wide teal" onClick={() => planWar(true)}>
+          战役筹划 ·{" "}
+          {s.conflicts.some((w) => !w.result && w.budget?.hold)
+            ? "有待复核军令"
+            : "战争预算"}
+        </button>
+      )}
       <div className="tabs military-tabs">
         {[
           "军团 " +

@@ -1,3 +1,4 @@
+import { type Budget, validBudget } from "./war-budget.ts";
 import { hetao } from "./frontier.ts";
 import { type Batch, registerCaptives, validBatches } from "./prisoners.ts";
 import { modifiers } from "./foreign-state.ts";
@@ -27,6 +28,7 @@ export const whitePeace = (): Terms => ({
   days: 60,
 });
 export type Conflict = {
+  budget?: Budget;
   court: CourtFall[];
   ruling: "" | "安置京师" | "准予归隐";
   enemy: number;
@@ -430,6 +432,7 @@ export function validRecords(s: Game) {
   for (const w of s.conflicts) {
     if (
       !w ||
+      !validBudget(s, w) ||
       !nat(w.enemy) ||
       w.enemy >= s.wars.length ||
       typeof w.notice !== "boolean" ||

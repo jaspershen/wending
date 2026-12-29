@@ -1,3 +1,4 @@
+import { permit, charge } from "./war-budget.ts";
 import { forceRatings } from "./ratings.ts";
 import { settleCorps } from "./service-roll.ts";
 import {
@@ -207,6 +208,10 @@ function form(s: Game, o: Order) {
       const a = availableCorps(s).find((a) => a.banner.id === key);
       if (!a || slots.some((x) => x.key === key) || !sites.includes(a.city))
         return "请选不同且驻于本战区边境的闲置军团";
+      const denial = permit(s, o.enemy, {
+        men: a.banner.enemy === o.enemy ? 0 : count(a),
+      });
+      if (denial) return denial;
       a.banner.enemy = o.enemy;
     } else {
       if (!sites.includes(r.site) || r.leader <= 0 || !available(s, r.leader))
@@ -383,6 +388,9 @@ export function dispatchWing(s: Game, p: Theater, a: Legion, b: Front) {
     cost = issue(n);
   if (p.grain + cost > p.budget || s.grain < cost)
     return "出征粮不足，请增加粮额或购粮";
+  const denial = permit(s, p.enemy, { grain: cost }, true);
+  if (denial) return denial;
+  charge(s, p.enemy, { grain: cost });
   s.grain -= cost;
   p.grain += cost;
   b.spent += 200;
@@ -613,6 +621,7 @@ function attack(s: Game, p: Theater, a: Legion, id: number) {
     return;
   }
   const name = a.banner.name;
+  if (permit(s, p.enemy, { grain: cost }, true)) return;
   const err = sortie(s, a.banner.id, id);
   if (err) {
     pause(s, p, err);
@@ -624,6 +633,7 @@ function attack(s: Game, p: Theater, a: Legion, id: number) {
     p.funds + 480 <= p.money &&
     s.money >= 480 &&
     b.wall &&
+    !permit(s, p.enemy, { silver: 480 }, true) &&
     !supplyOrder(s, id, { type: "军械", value: 1 })
   )
     p.funds += 480;
@@ -697,6 +707,7 @@ export function runTheaters(s: Game) {
       continue;
     }
     if (p.state !== "执行中") continue;
+    if (permit(s, p.enemy, {}, true)) continue;
     if (p.days && s.day - p.since >= p.days) {
       pause(s, p, "期限已到，请续令");
       continue;
@@ -831,6 +842,7 @@ export function runTheaters(s: Game) {
         continue;
       }
       const need = sum(vanguard.map((r) => issue(count(r.a))));
+      if (permit(s, p.enemy, { grain: need }, true)) continue;
       if (need > s.grain || need + p.grain > p.budget) {
         pause(s, p, "合兵需粮 " + fmt(need) + " 石，请购粮或追加粮额");
         continue;

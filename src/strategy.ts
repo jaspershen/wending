@@ -1,3 +1,4 @@
+import { permit } from "./war-budget.ts";
 import { forecast, fieldEstimate } from "./encounter.ts";
 import { strengthOf } from "./invasions.ts";
 import { forceRatings } from "./ratings.ts";
@@ -215,6 +216,10 @@ export function setMission(s: Game, key: number, m: Mandate, enemy: number) {
   )
     return "请选已交战的敌国，并任命主将";
   if (m.goal === "夺都" && courtSeat(s, enemy) < 0) return "敌君已被俘";
+  const denial = permit(s, enemy, {
+    men: a.banner.enemy === enemy ? 0 : force(a),
+  });
+  if (denial) return denial;
   a.banner.enemy = enemy;
   begin(s, a, m);
   return "";
@@ -383,6 +388,7 @@ function planAttack(s: Game, a: Legion, m: Mission) {
     stopMission(s, a, "京仓粮道受阻，请改派目标或亲自调度");
     return;
   }
+  if (permit(s, k.enemy, { grain: issue(force(a)) }, true)) return;
   const err = sortie(s, k.id, t.id);
   if (err) {
     stopMission(s, a, err);
@@ -421,8 +427,9 @@ export function runMissions(s: Game) {
       continue;
     }
     if (m.status === "暂停") continue;
-    if ("city" in a) planAttack(s, a, m);
-    else if (
+    if ("city" in a) {
+      if (!permit(s, k.enemy, {}, true)) planAttack(s, a, m);
+    } else if (
       !a.direct &&
       (a.duration || a.train?.hungry) &&
       (a.morale < 28 || sum(a.ours) < a.start * 0.38 || stranded(s, a))

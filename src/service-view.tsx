@@ -1,3 +1,4 @@
+import { RefillOrders } from "./planning-view.tsx";
 import { exercise, exercisePlan, drilling } from "./exercise.ts";
 import { dual } from "./era.ts";
 import { useState } from "react";
@@ -86,6 +87,7 @@ export function ServiceRoll({ s, a, update }: Props) {
                 "%"}
           </small>
         </header>
+        <RefillOrders s={s} a={a} update={update} />
         <section className="practice-box">
           <strong>军团操练</strong>
           {r.exercise ? (
