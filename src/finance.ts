@@ -1,3 +1,4 @@
+import { courtLife } from "./statecraft.ts";
 import { marchFor, remit } from "./authority.ts";
 import { cash as postCash, ceilingError } from "./accounts.ts";
 import { bonus, hasWater } from "./works.ts";
@@ -41,7 +42,7 @@ export function forecast(s: Game, c: City, rate = c.rate, order = c.taxOrder) {
     c,
     rate,
     order,
-    bonus(c, s.reforms, daysToTax(s)),
+    bonus(c, s.reforms, daysToTax(s)) + courtLife(s).admin,
     hasWater(c, daysToTax(s)),
   );
   return { ...tax, due: remit(s, s.cities.indexOf(c), tax.due) };
@@ -71,7 +72,7 @@ export function collectTax(s: Game) {
       c,
       c.rate,
       c.taxOrder,
-      bonus(c, s.reforms),
+      bonus(c, s.reforms) + courtLife(s).admin,
       hasWater(c),
     );
     const paid = remit(s, i, tax.due),

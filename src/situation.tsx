@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { districts } from "./atlas.tsx";
 import { progress, type Deployment } from "./deployments.ts";
-import { fmt, corps, sum, type Game } from "./game.ts";
+import { terrain } from "./arms.ts";
+import { travel, fmt, corps, sum, type Game } from "./game.ts";
 import { foreignStaff } from "./command.ts";
 import { district } from "./regions.ts";
 
@@ -29,7 +30,31 @@ function destination(d: Deployment) {
     y: town.y + (source.y - town.y) * k,
   };
 }
+function itinerary(day: number, d: Deployment) {
+  const route = d.route,
+    ids = route?.path;
+  if (!route || !ids || ids.length < 2) return;
+  const times = ids
+    .slice(1)
+    .map((i, k) => travel(ids[k], i) + Number(terrain(i) !== 0));
+  let elapsed = progress(day, route) * sum(times);
+  let k = 0;
+  while (k < times.length - 1 && elapsed >= times[k]) {
+    elapsed -= times[k];
+    k++;
+  }
+  const a = districts[ids[k]],
+    b = districts[ids[k + 1]],
+    t = elapsed / times[k];
+  return {
+    steps: ids.map((i) => districts[i]),
+    k,
+    now: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+  };
+}
 export function at(day: number, d: Deployment): Point {
+  const trip = itinerary(day, d);
+  if (trip) return trip.now;
   const end = destination(d);
   if (!d.route) return end;
   const start = districts[d.route.origin],
@@ -40,11 +65,13 @@ export function at(day: number, d: Deployment): Point {
   };
 }
 const side = (s: Game, d: Deployment) =>
-  d.owner === s.side
-    ? "home"
-    : s.wars[d.owner] || d.kind === "来袭"
-      ? "foe"
-      : "foreign";
+  d.allied
+    ? "ally"
+    : d.owner === s.side
+      ? "home"
+      : s.wars[d.owner] || d.kind === "来袭"
+        ? "foe"
+        : "foreign";
 type Box = [number, number, number, number];
 type Marker = { point: Point; label: Point; rows: Deployment[] };
 export function placeForces(
@@ -101,6 +128,7 @@ export function placeForces(
       from: pixel(districts[d.route!.origin]),
       to: pixel(destination(d)),
       now: pixel(at(s.day, d)),
+      trip: itinerary(s.day, d),
       meeting: !!d.meet,
       enemy: d.kind === "来袭",
       target: d.target,
@@ -171,18 +199,27 @@ export function placeForces(
     if (!d.route) marked.add(d.target);
     markers.push({ point: p, label: chosen, rows: group });
   }
+  for (const line of tracks)
+    if (line.trip) line.trip.steps = line.trip.steps.map(pixel);
   return { boxes, markers, marked, tracks, points: districts.map(pixel) };
 }
 
 type Layout = ReturnType<typeof placeForces>;
 function Track({ track }: { track: Layout["tracks"][number] }) {
-  const { from: a, to: b, now, enemy } = track;
+  const { to: b, now, enemy, trip } = track;
+  const a = trip ? trip.steps.at(-2)! : track.from;
+  const points = (steps: Point[]) =>
+    steps.map((p) => p.x + "," + p.y).join(" ");
+  const path = points(trip?.steps ?? [a, b]);
+  const done = points(
+    trip ? [...trip.steps.slice(0, trip.k + 1), now] : [a, now],
+  );
   const dx = b.x - a.x,
     dy = b.y - a.y,
     length = Math.hypot(dx, dy);
   if (!length) return null;
   const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const color = enemy ? "#ac301a" : "#075c50";
+  const color = trip ? "#3c4999" : enemy ? "#ac301a" : "#075c50";
   const x = Math.max(0, length - 10);
   return (
     <g
@@ -191,29 +228,23 @@ function Track({ track }: { track: Layout["tracks"][number] }) {
       strokeLinecap="round"
       fill="none"
     >
-      <line
-        x1={a.x}
-        y1={a.y}
-        x2={b.x}
-        y2={b.y}
+      <polyline
+        points={path}
+        strokeLinejoin="round"
         stroke="#fff3ce"
         strokeWidth="6"
       />
-      <line
-        x1={a.x}
-        y1={a.y}
-        x2={b.x}
-        y2={b.y}
+      <polyline
+        points={path}
+        strokeLinejoin="round"
         stroke={color}
         strokeWidth="3"
         strokeDasharray="6 6"
       />
       {!enemy && (
-        <line
-          x1={a.x}
-          y1={a.y}
-          x2={now.x}
-          y2={now.y}
+        <polyline
+          points={done}
+          strokeLinejoin="round"
           stroke={color}
           strokeWidth="3.5"
         />
@@ -386,6 +417,7 @@ export function SituationList({
       <div className="army-key">
         <b className="home">我军</b>
         <b className="foe">敌军</b>
+        {rows.some((d) => d.allied) && <b className="ally">盟军</b>}
         <b className="foreign">他国</b>
       </div>
       <small>
@@ -463,7 +495,9 @@ export function SituationDetail({
   const summary = (home: boolean) =>
     fmt(
       sum(
-        local.filter((d) => (d.owner === s.side) === home).map((d) => d.count),
+        local
+          .filter((d) => !d.allied && (d.owner === s.side) === home)
+          .map((d) => d.count),
       ),
     );
   return (
@@ -476,6 +510,14 @@ export function SituationDetail({
           <span>
             我军在场 <b>{summary(true)}</b>
           </span>
+          {local.some((d) => d.allied) && (
+            <span>
+              盟军{" "}
+              <b>
+                {fmt(sum(local.filter((d) => d.allied).map((d) => d.count)))}
+              </b>
+            </span>
+          )}
           {!mine && (
             <span>
               {realmName(s, city.owner)} <b>{summary(false)}</b>

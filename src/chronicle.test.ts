@@ -63,7 +63,7 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 68,
+    version: 69,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),

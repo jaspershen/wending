@@ -1,3 +1,4 @@
+import { otherBattle } from "./coalition.ts";
 import { homePower, recordCommand } from "./doctrine.ts";
 import {
   type Protectorate,
@@ -494,6 +495,7 @@ function battle(
   }
   w.lostA += a === w.a ? losses : ownLoss;
   w.lostB += a === w.a ? ownLoss : losses;
+  otherBattle(s, a, b, won, losses, ownLoss);
   blocked.add(j);
   blocked.add(i);
   if (protector && pact === protector && foreign) {

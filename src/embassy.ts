@@ -1,3 +1,4 @@
+import { envoyBonus } from "./coalition.ts";
 import { type Invitation, validCalls } from "./invitations.ts";
 import { patron, release, submitToSong } from "./patronage.ts";
 import { charter, newTies, validTies, type Ties } from "./vassal-state.ts";
@@ -182,6 +183,7 @@ export function proposal(s: Game, r: Request) {
           base +
             edge +
             modifiers(s, i).envoy +
+            envoyBonus(s) +
             Math.round((s.glory - prestige(s, i)) * 0.5) +
             backing,
           5,

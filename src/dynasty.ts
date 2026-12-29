@@ -192,6 +192,9 @@ export function forecastHeir(s: Game, p: Prince) {
     unnamed = !s.house.heir;
   const support =
     successionFavor(s, p.name) +
+    (s.policies?.rule.gen === s.house.gen
+      ? Math.floor(s.policies.rule.bond / 20)
+      : 0) +
     Math.floor((virtue - 65) / 5) -
     (minor ? 3 : 0) -
     (unnamed ? 5 : 0);

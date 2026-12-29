@@ -1,3 +1,8 @@
+import { PolicyDesk } from "./policy-view.tsx";
+import { startEmpire } from "./statecraft.ts";
+import { nationalTasks } from "./overview.ts";
+import { terrain, landNames } from "./arms.ts";
+import { Scroll } from "lucide-react";
 import { invitation, reviewCalls } from "./invitations.ts";
 import { currentPetition, refreshPetition } from "./appointments.ts";
 import { Mandates, AtlasOrders } from "./council-view.tsx";
@@ -455,7 +460,11 @@ function App({
     [toast, tell] = useState(notice);
   const [zoom, scale] = useState(() => {
       try {
-        return localStorage.getItem("wd959-map") === "districts" ? 1.75 : 1;
+        return ["districts", "land"].includes(
+          localStorage.getItem("wd959-map") ?? "",
+        )
+          ? 1.75
+          : 1;
       } catch {
         return 1;
       }
@@ -480,9 +489,12 @@ function App({
   }
   const [map, setMap] = useState(() => {
     try {
-      return localStorage.getItem("wd959-map") === "districts"
-        ? "districts"
-        : "territory";
+      const saved = localStorage.getItem("wd959-map");
+      return saved === "land"
+        ? "land"
+        : saved === "districts"
+          ? "districts"
+          : "territory";
     } catch {
       return "territory";
     }
@@ -511,7 +523,7 @@ function App({
     setCountry(id);
     open("势力详情", id !== country);
   }
-  function switchMap(mode: "districts" | "territory") {
+  function switchMap(mode: "districts" | "territory" | "land") {
     if (mode === "districts" && !defense) {
       scale(1.75);
       if (!own) select(capital(s));
@@ -520,6 +532,7 @@ function App({
       scale(1);
       show(true);
     }
+    if (mode === "land" && (zoom === 1 || defense)) scale(1.75);
     setMap(mode);
     try {
       localStorage.setItem("wd959-map", mode);
@@ -743,8 +756,14 @@ function App({
     open("军团调度");
   }
   const [warFocus, focusWar] = useState(-1);
+  const [policyPage, setPolicyPage] = useState(0);
   function visit(route: string, id = -1) {
     switch (route) {
+      case "联军和谈":
+      case "巡按地方":
+      case "盛世考课":
+        setPolicyPage(route === "联军和谈" ? 0 : route === "巡按地方" ? 3 : 5);
+        return open("国策");
       case "战争预算":
         focusWar(id);
         return open("战役筹划");
@@ -845,6 +864,8 @@ function App({
     open(tab >= 4 ? "商贸与民生" : tab === 3 ? "发展经济" : "府库");
   }
   function jump(v: string) {
+    if (v === "国策")
+      setPolicyPage(s.policies?.empire ? 5 : map === "land" ? 1 : 0);
     if (v === "军务")
       return military(
         s.invasions.length ||
@@ -1076,6 +1097,7 @@ function App({
     () =>
       alertsFor(s).length +
       Number(!!currentPetition(s)) +
+      nationalTasks(s).length +
       Number(!!invitation(s)) +
       urgentCount +
       s.conflicts.filter((w) => !w.result && w.budget?.hold).length +
@@ -1096,6 +1118,7 @@ function App({
     [UsersRound, "将领"],
     [Crown, "朝堂"],
     [Handshake, "外交"],
+    [Scroll, "国策"],
   ] as const;
   const title =
     scene === "军务" && militaryTab === 6
@@ -1239,6 +1262,7 @@ function App({
             <div className="layer" ref={board}>
               <TerritoryMap
                 s={s}
+                land={map === "land"}
                 relief={assets.relief}
                 detail={zoom > 1}
                 pick={focus}
@@ -1342,7 +1366,12 @@ function App({
                         className="city-marker"
                         style={{ background: inks[t.owner] }}
                       ></i>
-                      <b style={{ color: inks[t.owner] }}>{t.name}</b>
+                      <b style={{ color: inks[t.owner] }}>
+                        {t.name}
+                        {map === "land" && zoom >= 5
+                          ? "·" + landNames[terrain(i)]
+                          : ""}
+                      </b>
                     </button>
                   ),
                 )}
@@ -1479,7 +1508,7 @@ function App({
           <div role="group" aria-label="选择地图">
             <button
               onClick={() => switchMap("territory")}
-              aria-pressed={!defense}
+              aria-pressed={map === "territory"}
             >
               <MapIcon />
               疆域
@@ -1490,6 +1519,12 @@ function App({
             >
               <Shield />
               军区
+            </button>
+            <button
+              aria-pressed={map === "land"}
+              onClick={() => switchMap("land")}
+            >
+              地势
             </button>
           </div>
           <button className="all-realms" onClick={() => open("天下势力")}>
@@ -1503,12 +1538,26 @@ function App({
             <button onClick={() => enlist()}>募兵</button>
           </div>
         )}
-        {layout ? (
+        {map === "land" ? (
+          <div className="map-note relief-key">
+            {landNames.map((n, i) => (
+              <span key={i}>{n}</span>
+            ))}
+          </div>
+        ) : layout ? (
           <div className="map-note battle-key">
             {zoom}×<i className="home" />
             我军
             <i className="foe" />
             敌军
+            {s.congress?.meetings.some(
+              (j) => j.status === "行军" || j.status === "驻营",
+            ) && (
+              <>
+                <i className="ally" />
+                盟军
+              </>
+            )}
             <i className="foreign" />
             他国
           </div>
@@ -1663,7 +1712,8 @@ function App({
             <button key={n} onClick={() => jump(n)}>
               <Icon />
               {n}
-              {((n === "军务" && s.unread > 0) ||
+              {((n === "国策" && nationalTasks(s).length > 0) ||
+                (n === "军务" && s.unread > 0) ||
                 (n === "朝堂" &&
                   (atRisk ||
                     s.house.unread > 0 ||
@@ -1764,6 +1814,14 @@ function App({
                     (s.event === "边关急报" ? "/" + s.ambush : "")
               }
             >
+              {scene === "国策" && (
+                <PolicyDesk
+                  s={s}
+                  update={update}
+                  city={city}
+                  initial={policyPage}
+                />
+              )}
               {scene === "皇帝御览台" && (
                 <Overview
                   s={s}
@@ -2142,6 +2200,10 @@ function App({
                   <h3>新政与军令</h3>
                   <p>
                     点地图「搜索」查州、将领、势力与军团。选州点「军令」移驻多军、出击或设驿。点日期查看分级待办，选择倍速、日期或停表目标。朝堂可设中枢授权，宗室安排后宫教养，国史看帝王考评与战场复盘。将录的交游页可以保举同僚。国家财政与战役筹划显示钱粮预估。
+                  </p>
+                  <h3>国策与地势</h3>
+                  <p>
+                    底栏「国策」处理联军、州建、起居、巡按、军改及统一后的盛世考课。切到「地势」可查看江河、山地、关隘与道路，点选我州后进入国策即可营建和移民。
                   </p>
                   <h3>皇帝御览台</h3>
                   <p>
@@ -3087,7 +3149,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.81　{cache}</p>
+                  <p>陈桥风云　V0.90　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -3368,6 +3430,17 @@ function App({
                       {l}
                     </p>
                   ))}
+                  {(s.ending === "四海安宁" ||
+                    (s.ending === "天下一统" && !pendingTowns(s).length)) && (
+                    <button
+                      className="wide teal"
+                      onClick={() =>
+                        update(startEmpire, "已开启盛世考课", true)
+                      }
+                    >
+                      继续治国 · 盛世考课
+                    </button>
+                  )}
                   {canContinue(s) && (
                     <button
                       className="wide red"

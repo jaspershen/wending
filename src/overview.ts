@@ -1,3 +1,33 @@
+export function nationalTasks(s: Game) {
+  const list = [];
+  const empire = s.policies?.empire,
+    n = s.policies?.cases.length ?? 0;
+  if (empire && empire.event >= 0)
+    list.push({
+      route: "盛世考课",
+      title: "季事待决",
+      info:
+        s.cities[empire.city].name + " · 余 " + (empire.due - s.day) + " 日",
+      priority: 11,
+    });
+  const wars =
+    s.congress?.meetings.filter((j) => j.status === "待分配").length ?? 0;
+  if (wars)
+    list.push({
+      route: "联军和谈",
+      title: "联军和谈 · " + wars + " 案",
+      info: "议定土地、赔款与俘兵",
+      priority: 12,
+    });
+  if (n)
+    list.push({
+      route: "巡按地方",
+      title: "州账亏空 · " + n + " 案",
+      info: "核查地方官员",
+      priority: 20,
+    });
+  return list;
+}
 import { invitation, callTitle, replyDays } from "./invitations.ts";
 import { currentPetition, postName } from "./appointments.ts";
 import {
@@ -209,7 +239,7 @@ export function warnings(s: Game) {
   return list.sort((a, b) => a.priority - b.priority);
 }
 export function business(s: Game) {
-  const rows: Notice[] = [];
+  const rows: Notice[] = nationalTasks(s).map((r) => ({ ...r, key: r.route }));
   const add = (route: string, title: string, info: string, priority = 45) =>
     rows.push({ route, title, info, priority, key: route });
   for (const w of s.conflicts)

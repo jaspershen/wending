@@ -1,3 +1,18 @@
+import {
+  type Statecraft,
+  validPolicies,
+  policyDay,
+  militaryBonus,
+  reformDone,
+  marchDays,
+} from "./statecraft.ts";
+import {
+  type Congress,
+  validCongress,
+  councilDay,
+  campaignSupport,
+  jointDay,
+} from "./coalition.ts";
 import { reviewCalls, sendCalls } from "./invitations.ts";
 import { priorOfficers } from "./frontier.ts";
 import {
@@ -557,14 +572,18 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 68;
+export const SAVE_VERSION = 69;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
-    ...({} as { staffPetition?: StaffPetition }),
+    ...({} as {
+      staffPetition?: StaffPetition;
+      policies?: Statecraft;
+      congress?: Congress;
+    }),
     ...({} as { courtBook?: CourtBook }),
     authority: newAuthority(),
     annals: newAnnals(),
@@ -1564,7 +1583,10 @@ export function legionRoutes(s: Game, a: Legion | Front, id: number) {
   return fieldPositions(s, a).map((origin) => ({
     origin,
     arrival:
-      s.day + (!a.routes.length ? routeDays(s, a, id) : travel(origin, id)),
+      s.day +
+      (!a.routes.length
+        ? marchDays(s, origin, id, routeDays(s, a, id))
+        : travel(origin, id)),
   }));
 }
 export function retask(s: Game, key: number, id: number, mode = 3) {
@@ -2271,6 +2293,10 @@ export function reason(s: Game, id: number) {
 }
 export function check(s: Game) {
   pruneTowns(s);
+  if (s.policies)
+    s.policies.sites = s.policies.sites.filter(
+      (x) => s.cities[x.city]?.owner === s.side,
+    );
   purge(s);
   auditPatents(s);
   reconcile(s);
@@ -2359,11 +2385,13 @@ export function check(s: Game) {
   }
   reconcileCamps(s);
   reviewLeague(s);
+  councilDay(s);
   reviewCalls(s);
   reconcileStory(s);
   reconcileHistory(s);
   if (!held(s).length) s.ending = "山河破碎";
   else if (s.side === 0 && s.fear >= 100) s.ending = "奉诏解甲";
+  else if (s.policies?.empire) s.ending = "";
   else if (s.extended && held(s).length === s.cities.length)
     s.ending = !s.recovery.peace
       ? "天下一统"
@@ -3009,6 +3037,7 @@ export function advance(
     settleTrade(s);
     const rates = levies(s);
     collectTax(s);
+    policyDay(s);
     collectRevenue(s);
     settlePay(s);
     settleStipends(s);
@@ -3147,6 +3176,7 @@ export function advance(
     sendCalls(s);
     processIntel(s);
     if (!s.ending) {
+      jointDay(s);
       governingDay(s);
       staffDay(s);
       reviewBudgets(s);
@@ -3491,7 +3521,12 @@ export function council(s: Game, kind: string, i = 0) {
   check(s);
   return "";
 }
-function loseCity(s: Game, id: number, enemy: number, recipient?: number) {
+export function loseCity(
+  s: Game,
+  id: number,
+  enemy: number,
+  recipient?: number,
+) {
   const c = s.cities[id],
     owner = recipient ?? attacker(s, id);
   if (owner === undefined || owner === s.side) return;
@@ -3791,7 +3826,12 @@ export function musterPlan(
       arrival:
         s.day +
         (s.cities[target].owner !== s.side
-          ? pace(days, target, s.day, distribute(part, s.arms))
+          ? marchDays(
+              s,
+              origin,
+              target,
+              pace(days, target, s.day, distribute(part, s.arms)),
+            )
           : days),
     });
   }
@@ -4158,7 +4198,11 @@ export function start(
         total: sum(fieldCounts(legion)),
         error: "",
         routes: reroute ?? [
-          { origin: legion.city, arrival: s.day + routeDays(s, legion, id) },
+          {
+            origin: legion.city,
+            arrival:
+              s.day + marchDays(s, legion.city, id, routeDays(s, legion, id)),
+          },
         ],
       }
     : musterPlan(
@@ -4780,6 +4824,22 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const strength =
       quality *
       (1 +
+        (militaryBonus(
+          s,
+          b.target,
+          b.defense,
+          b.leader,
+          isFront(b) ? b.origin : -1,
+        ) +
+          campaignSupport(
+            s,
+            b.target,
+            b.defense
+              ? (b.assault?.owner ?? s.raidOwner)
+              : s.cities[b.target].owner,
+          )) /
+          100) *
+      (1 +
         strategyBonus(
           s,
           b.defense
@@ -4827,6 +4887,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
               (train?.gear === 1 ? 1.8 : 1) *
               enemy.breach *
               (1 + equipment.breach / 100) *
+              (reformDone(s, 2) ? 1.25 : 1) *
               ((field?.breach ?? 100) / 100) *
               (k === 5 ? 1.12 : 0.13),
           ),
@@ -6345,6 +6406,8 @@ export function valid(obj: unknown): obj is Game {
     !validLeague(s) ||
     !validArsenal(s) ||
     !validStaffPetition(s) ||
+    !validPolicies(s) ||
+    !validCongress(s) ||
     !validSurvey(s) ||
     !sound(s) ||
     !validRivals(s) ||

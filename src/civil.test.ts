@@ -1,4 +1,4 @@
-import { beginYear } from "./accounts.ts";
+import { beginYear, ledger } from "./accounts.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -95,7 +95,10 @@ test("一令开府，月初仅结算一次，单州方针优先并保留钦定�
   assert.equal(s.civil.reports.length, 0);
   advance(s, 1);
   advance(blank, 30);
-  assert.equal(s.money, blank.money - 1200);
+  const payments = ledger(s).amounts;
+  assert.equal(payments.州政, 1200);
+  assert.equal(payments.赈济杂支, 11);
+  assert.equal(s.money, blank.money - 1200 - payments.赈济杂支);
   assert.ok(town.wall > blank.cities[1].wall);
   assert.equal(town.rate, 36);
   assert.equal(s.taxTotal, blank.taxTotal);

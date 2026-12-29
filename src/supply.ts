@@ -1,3 +1,5 @@
+import { allowsPassage } from "./coalition.ts";
+import { built } from "./statecraft.ts";
 import { freightLoss } from "./council.ts";
 import { permit, charge } from "./war-budget.ts";
 import { cash as postCash } from "./accounts.ts";
@@ -58,7 +60,8 @@ export function provision(n: number): Train {
   };
 }
 const closed = (s: Game, i: number) =>
-  s.cities[i].owner !== s.side || s.invasions.some((r) => r.target === i);
+  (s.cities[i].owner !== s.side && !allowsPassage(s, s.cities[i].owner)) ||
+  s.invasions.some((r) => r.target === i);
 const title = (s: Game, b: Front) =>
   (b.banner?.name ?? s.officers[b.leader].name) +
   " · " +
@@ -96,7 +99,13 @@ export function roadTo(s: Game, target: number, local = false) {
 export function freight(s: Game, b: Front, load: number, local = false) {
   const route = roadTo(s, b.target, local);
   const waste = Math.ceil(
-    (load * freightLoss(s, route.path, route.days)) / 100,
+    (load *
+      Math.max(
+        0,
+        freightLoss(s, route.path, route.days) -
+          route.path.filter((i) => built(s, i, 0) || built(s, i, 2)).length * 3,
+      )) /
+      100,
   );
   const cost = local ? Math.ceil(load / 5) : 0;
   const error =

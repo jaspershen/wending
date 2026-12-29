@@ -1,3 +1,4 @@
+import { onAlliedBattle } from "./coalition.ts";
 import { type Budget, validBudget } from "./war-budget.ts";
 import { hetao } from "./frontier.ts";
 import { type Batch, registerCaptives, validBatches } from "./prisoners.ts";
@@ -267,6 +268,7 @@ export function recordBattle(
   if (!s.wars[enemy]) return;
   const w = theater(s, enemy),
     win = result === "大捷";
+  onAlliedBattle(s, enemy, b.target, win);
   w.spent += b.spent;
   w.ours += Math.max(0, b.start - total(b.ours));
   const { loss, prisoners } = enemyLosses(b, win);

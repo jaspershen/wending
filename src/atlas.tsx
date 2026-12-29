@@ -1,3 +1,4 @@
+import { terrain } from "./arms.ts";
 import { rankOf } from "./patents.ts";
 import { general } from "./ratings.ts";
 import { GeneralStats, shortStats } from "./ratings-view.tsx";
@@ -55,6 +56,7 @@ const anchors = [
   ["邵州", 49, 60],
 ] as const;
 export function TerritoryMap({
+  land,
   s,
   relief,
   all,
@@ -68,6 +70,7 @@ export function TerritoryMap({
   width,
   height,
 }: {
+  land: boolean;
   defense: boolean;
   zone: (i: number) => void;
   width: number;
@@ -120,11 +123,13 @@ export function TerritoryMap({
         {geo.districts.map((d, i) => {
           const owner = s.cities[i].owner;
           const ours = defense && owner === s.side;
-          const fill = defense
-            ? ours
-              ? color(district(i, s).id)
-              : ["#d5cdb4", "#cfcbbe", "#bccac5"][owner % 3]
-            : fills[owner];
+          const fill = land
+            ? ["#b7ca80", "#b09068", "#75bed4", "#dc7752"][terrain(i)]
+            : defense
+              ? ours
+                ? color(district(i, s).id)
+                : ["#d5cdb4", "#cfcbbe", "#bccac5"][owner % 3]
+              : fills[owner];
           return (
             <path
               key={i}
@@ -275,6 +280,23 @@ export function TerritoryMap({
                 stroke="#4f3c32"
               />
             ))}
+            {land && detail && (
+              <path
+                stroke="#664620"
+                strokeOpacity=".42"
+                strokeWidth="0.85"
+                vectorEffect="non-scaling-stroke"
+                d={roads
+                  .map(
+                    ([a, b]) =>
+                      "M" +
+                      geo.cities[a].join(" ") +
+                      "L" +
+                      geo.cities[b].join(" "),
+                  )
+                  .join("")}
+              />
+            )}
             {detail &&
               selected >= 0 &&
               !marked &&

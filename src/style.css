@@ -9455,3 +9455,219 @@ details.edict,
   margin: 0;
   min-height: 42px;
 }
+
+/* 国策 */
+.ally {
+  --army: #3c4999;
+}
+nav button {
+  min-width: 0;
+  padding-inline: 2px;
+}
+.policy-desk {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  color: #392b1a;
+}
+.policy-desk :is(select, button, input) {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+.policy-desk button {
+  font-weight: 650;
+  min-height: 42px;
+  padding: 6px;
+}
+.policy-desk label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.policy-desk :is(select, input) {
+  flex: 1;
+  accent-color: #195a50;
+  min-height: 42px;
+}
+.policy-desk select {
+  background: #fdf9ee;
+  border: 1px solid #ab875a;
+  border-radius: 4px;
+  color: #433222;
+  padding: 6px;
+}
+.policy-desk section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  border: 1px solid #b8a074;
+  border-radius: 6px;
+  padding: 12px;
+  background: #fff9e9d9;
+}
+.policy-desk h3 {
+  margin: 0;
+  color: #813c22;
+  line-height: 1.4;
+  font-size: 19px;
+  letter-spacing: 0.03em;
+}
+.policy-desk p {
+  margin: 0;
+  line-height: 1.6;
+  font-size: 15px;
+}
+.policy-desk small {
+  display: block;
+  line-height: 1.55;
+  font-size: 14px;
+  color: #705d41;
+  overflow-wrap: anywhere;
+}
+.policy-title,
+.policy-seal {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  background: linear-gradient(115deg, #133d39, #245c54);
+  border-radius: 5px;
+  color: #ffe3a7;
+  line-height: 1.4;
+}
+.policy-title {
+  grid-template-columns: auto auto;
+  font-size: 14px;
+}
+.policy-title :nth-child(even) {
+  text-align: right;
+}
+.policy-title span:first-child {
+  grid-column: span 2;
+  font-size: 14px;
+  font-weight: 600;
+}
+.policy-title span:last-child {
+  text-align: right;
+}
+.policy-title span:nth-child(2) {
+  text-align: left;
+}
+.policy-seal small {
+  color: #fff4d9;
+}
+.policy-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 0;
+  border-top: 1px solid #d8c7a3;
+}
+.policy-line small {
+  margin-top: 4px;
+}
+.policy-line button {
+  font-size: 14px;
+}
+.policy-ledger {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 6px;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.policy-ledger div {
+  display: contents;
+}
+.policy-ledger > b:first-child,
+.policy-ledger span:first-child {
+  text-align: left;
+}
+.policy-warn {
+  color: #993420;
+}
+.policy-grid,
+.policy-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.policy-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding-block: 5px;
+  background: #f9edce;
+}
+.policy-tabs button {
+  padding: 3px;
+  font-size: 15px;
+}
+.policy-tabs button:last-child {
+  grid-column: span 2;
+}
+.policy-desk button[aria-pressed="true"] {
+  background: #1b574e;
+  color: #fff1ca;
+  border-color: #1b4f47;
+}
+.map.political .relief-key {
+  z-index: 2;
+  background: #fff8dfed;
+  border: 1px solid #ab8d58;
+  padding: 6px;
+  font-size: 12px;
+  display: grid !important;
+  grid-template-columns: auto auto;
+  gap: 3px 9px;
+}
+@media (max-width: 1000px), (max-height: 620px) {
+  .map.political.withPanel .relief-key {
+    bottom: calc(var(--info) + 10px);
+  }
+}
+.relief-key span:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+  background: #b7ca80;
+}
+.relief-key span:nth-child(2):before {
+  background: #b09068;
+}
+.relief-key span:nth-child(3):before {
+  background: #75bed4;
+}
+.relief-key span:nth-child(4):before {
+  background: #dc7752;
+}
+@media (max-width: 480px) {
+  .map .map-tools button {
+    padding-inline: 6px;
+  }
+  .map .map-tools button svg {
+    display: none;
+  }
+  nav button {
+    letter-spacing: 0;
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .policy-desk section {
+    padding: 9px;
+  }
+  .policy-line button {
+    max-width: 90px;
+  }
+  .map .map-tools button {
+    padding-inline: 4px;
+  }
+}

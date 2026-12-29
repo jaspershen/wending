@@ -1,3 +1,5 @@
+import { activeColumns } from "./coalition.ts";
+import { monarch } from "./foreign.ts";
 import { enemyCamps, encounters, titleOf } from "./encounter.ts";
 import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
@@ -20,8 +22,14 @@ import {
 import { depot, district } from "./regions.ts";
 import { rivalFor } from "./command.ts";
 
-export type March = { origin: number; departed: number; arrival: number };
+export type March = {
+  path?: number[];
+  origin: number;
+  departed: number;
+  arrival: number;
+};
 export type Deployment = {
+  allied?: boolean;
   corpsId?: number;
   estimate?: string;
   meet?: { origin: number; fraction: number };
@@ -312,5 +320,27 @@ export function deployments(s: Game) {
         },
       });
   }
+  for (const j of activeColumns(s))
+    for (const u of j.units)
+      if (u.n > u.loss)
+        result.push({
+          allied: true,
+          owner: j.ally,
+          target: j.target,
+          kind: "军团",
+          name: realmName(s, j.ally) + "盟军",
+          commander: j.us ? s.officers[0].name : monarch(s, j.ally),
+          count: u.n - u.loss,
+          status: j.status === "行军" ? "赴约" : "协防",
+          route:
+            j.status === "行军"
+              ? {
+                  origin: u.source,
+                  path: u.path,
+                  departed: j.start,
+                  arrival: j.arrive,
+                }
+              : undefined,
+        });
   return result;
 }
