@@ -9,6 +9,8 @@ import {
   valid,
   type Game,
   closeBattle,
+  sortie,
+  isFront,
   finish,
   start,
   CENTRAL,
@@ -123,6 +125,15 @@ function take(s: Game, city: number, leader: number, n: number) {
   );
   go(s, 24);
   assert.equal(s.battle?.target, city);
+  if (s.battle?.clash && isFront(s.battle)) {
+    const key = s.battle.banner!.id;
+    finish(s, "大捷");
+    closeBattle(s);
+    assert.notEqual(s.cities[city].owner, s.side);
+    assert.equal(sortie(s, key, city, 0), "");
+    go(s, 24);
+    assert.equal(s.battle?.target, city);
+  }
   finish(s, "大捷");
   closeBattle(s);
   assert.equal(s.cities[city].owner, s.side);

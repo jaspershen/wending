@@ -1,3 +1,4 @@
+import { type Host, engagedHost } from "./encounter.ts";
 import { realmsOfFrontier, oldFactions } from "./frontier.ts";
 import {
   type Game,
@@ -32,7 +33,17 @@ export const schools = [
   })),
 ];
 export const studies = ["操骑", "重甲", "攻具"];
-export function newRivals() {
+type Staff = {
+  id: number;
+  tech: number[];
+  progress: number;
+  xp: number;
+  wins: number;
+  losses: number;
+  ready: number;
+  host?: Host;
+};
+export function newRivals(): Staff[] {
   return schools.map(({ id }) => ({
     id,
     tech: [0, 0, 0],
@@ -43,7 +54,7 @@ export function newRivals() {
     ready: 0,
   }));
 }
-type Staff = ReturnType<typeof newRivals>[number];
+
 export const enabled = (s: Game, difficulty = s.difficulty) =>
   s.side === 7 && difficulty > 0;
 export const staffFor = (s: Game, id: number) =>
@@ -170,7 +181,12 @@ export function homePower(
 ) {
   const v = staffFor(s, id);
   if (!v || !enabled(s, difficulty)) return 1;
-  const elite = v.ready <= s.day && !deployed(s, id) ? rankOf(v.xp) : 0;
+  const elite =
+    v.ready <= s.day &&
+    !deployed(s, id) &&
+    (!defense || (!v.host && !engagedHost(s, id)))
+      ? rankOf(v.xp)
+      : 0;
   const specialty = schools.find((x) => x.id === id)!.land === terrain(target);
   return (
     1 + elite * 0.04 + v.tech[defense ? 1 : 0] * 0.03 + (specialty ? 0.04 : 0)
@@ -235,7 +251,11 @@ export function planOrders(s: Game, orders: Invasion[]) {
         ? "主攻"
         : "策应";
     const elite =
-      !assigned.has(r.owner) && v.ready <= s.day && !deployed(s, r.owner);
+      !assigned.has(r.owner) &&
+      !v.host &&
+      !engagedHost(s, r.owner) &&
+      v.ready <= s.day &&
+      !deployed(s, r.owner);
     r.plan = {
       role,
       tactic: tactics(s, r, role),
@@ -294,7 +314,7 @@ export function enemyPower(s: Game, b: Battle) {
       s,
       s.cities[b.target].owner,
       b.target,
-      true,
+      !b.clash,
       b.difficulty ?? 0,
     );
   const r = b.assault,

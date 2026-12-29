@@ -171,6 +171,13 @@ export function rivalFor(
   const busy = new Set(s.fronts.map((b) => b.rival));
   if (s.battle && !s.battle.outcome) busy.add(s.battle.rival);
   for (const name of reserved) busy.add(name);
+  for (const v of s.rivals)
+    if (v.host) {
+      busy.add(v.host.leader);
+      busy.add(v.host.deputy);
+    }
+  for (const b of [...s.fronts, s.battle])
+    if (b?.clash && !b.outcome) busy.add(b.clash.deputy);
   for (const r of [
     ...s.invasions,
     ...s.defenses.map((f) => f.assault),

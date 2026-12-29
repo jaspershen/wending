@@ -140,6 +140,8 @@ export function supplyOrder(s: Game, target: number, order: SupplyOrder) {
     t = b?.train;
   if (!b || !t || s.event || s.battle || s.ending)
     return "军情已变，请先处理当前事务";
+  if (b.clash && ["围城", "军械", "围点打援"].includes(order.type))
+    return "军团决战不攻城";
   switch (order.type) {
     case "自动":
       t.auto = !t.auto;

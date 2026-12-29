@@ -1,3 +1,5 @@
+import { forecast, fieldEstimate } from "./encounter.ts";
+import { strengthOf } from "./invasions.ts";
 import { forceRatings } from "./ratings.ts";
 import { realmName } from "./foreign.ts";
 import { routeDays, suitability } from "./arms.ts";
@@ -321,11 +323,15 @@ export function assess(s: Game, a: Legion) {
   const options = objectives(s, enemy).map((id) => {
     const c = s.cities[id],
       distance = routeDays(s, a, id);
-    const guards = c.guards + enemyRelief(s, id).total;
-    const danger =
-      (guards * (1 + c.wall / 160) + c.wall * 25) *
-      (seat === id ? 1.25 : 1) *
-      [0.75, 1.2, 1.7][s.difficulty];
+    const host = forecast(s, enemy, id);
+    const guards = host
+      ? strengthOf(host)
+      : c.guards + enemyRelief(s, id).total;
+    const danger = host
+      ? Math.sqrt(guards * fieldEstimate(s, host))
+      : (guards * (1 + c.wall / 160) + c.wall * 25) *
+        (seat === id ? 1.25 : 1) *
+        [0.75, 1.2, 1.7][s.difficulty];
     const ratio = (power * suitability(s, a, id)) / Math.max(1, danger);
     const score =
       (seat === id && m.goal !== "连取三州" ? 25 : 0) -
@@ -388,7 +394,7 @@ function planAttack(s: Game, a: Legion, m: Mission) {
   m.note =
     "选攻" +
     s.cities[t.id].name +
-    "，预计守军及援兵 " +
+    (b.clash ? "，先战敌军团 " : "，预计守军及援兵 ") +
     fmt(t.guards) +
     " 人，" +
     date(b.arrival) +

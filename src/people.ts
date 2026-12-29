@@ -1,3 +1,4 @@
+import { enemyCamps, encounters, titleOf } from "./encounter.ts";
 import { realmsOfFrontier } from "./frontier.ts";
 import { realmName } from "./foreign.ts";
 import { onThrone } from "./foreign-state.ts";
@@ -266,6 +267,10 @@ export function posting(s: Game, id: number) {
   if (detained(s, id)) return "被俘待处置";
   if (onParole(s, id)) return "本战已获释";
   if (!o.hired) {
+    const h = [...enemyCamps(s), ...encounters(s).map((b) => b.clash!)].find(
+      (h) => [h.leader, h.deputy].includes(o.id),
+    );
+    if (h) return titleOf(h.owner) + (h.leader === o.id ? "主将" : "副将");
     const enemy = service(s, id);
     if (enemy < 0) return "";
     const force = [

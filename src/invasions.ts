@@ -1,3 +1,4 @@
+import { engagedHost } from "./encounter.ts";
 import { type Plan, threatScore, planOrders, validPlan } from "./doctrine.ts";
 import { modifiers } from "./foreign-state.ts";
 import { type MarchState, validMarch, validSortie } from "./maneuvers.ts";
@@ -24,7 +25,7 @@ export type Invasion = {
   columns: { city: number; count: number }[];
 };
 
-export const strengthOf = (a: Invasion) =>
+export const strengthOf = (a: Pick<Invasion, "columns">) =>
   a.columns.reduce((n, c) => n + c.count, 0);
 export const corpsName = (s: Game, a: Invasion) =>
   s.cities[a.origin].name + "行营";
@@ -37,8 +38,12 @@ export function incoming(s: Game) {
   );
 }
 export function enemyField(s: Game, owner: number) {
-  const b = s.battle;
+  const b = s.battle,
+    h = s.rivals.find((v) => v.id === owner)?.host,
+    field = engagedHost(s, owner);
   return (
+    (h ? strengthOf(h) : 0) +
+    (field ? field.enemy.reduce((n, c) => n + c, 0) : 0) +
     s.invasions
       .filter((a) => a.owner === owner)
       .reduce((n, a) => n + strengthOf(a), 0) +
@@ -220,7 +225,11 @@ export function mobilize(
 
 // Survivors go home proportionally. If the original base has fallen, find
 // a remaining friendly post, including the garrison ledger of a siege.
-export function withdrawEnemy(s: Game, a: Invasion, left = strengthOf(a)) {
+export function withdrawEnemy(
+  s: Game,
+  a: Pick<Invasion, "owner" | "columns">,
+  left = strengthOf(a),
+) {
   const friendly = s.cities.flatMap((c, i) => (c.owner === a.owner ? [i] : []));
   if (!friendly.length) return;
   const total = strengthOf(a);
@@ -234,7 +243,7 @@ export function withdrawEnemy(s: Game, a: Invasion, left = strengthOf(a)) {
     const town = s.cities[u.city].owner === a.owner ? u.city : friendly[0];
     s.cities[town].guards += count;
     const fight = s.fronts.find((f) => f.target === town);
-    if (fight) {
+    if (fight && !fight.clash) {
       const reserve = (n: number) => (fight.phase ? 0 : Math.ceil(n * 0.45));
       fight.enemy[1] +=
         count + reserve(fight.foes) - reserve(fight.foes + count);

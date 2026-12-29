@@ -169,9 +169,9 @@ export function forceRatings(s: Game, a: Force, staff = staffOf(a)) {
   );
 }
 export function enemyRatings(s: Game, b: Battle) {
-  return rivalStaff(s, b.rival, b.assault?.deputy);
+  return rivalStaff(s, b.rival, b.clash?.deputy ?? b.assault?.deputy);
 }
-function rivalStaff(s: Game, name: string, second?: string) {
+export function rivalStaff(s: Game, name: string, second?: string) {
   const leader = s.officers.findIndex((o) => o.id === name);
   const deputy = second ? s.officers.findIndex((o) => o.id === second) : -1;
   const g = leader >= 0 ? general(s, leader) : null;

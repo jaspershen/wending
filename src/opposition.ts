@@ -23,7 +23,7 @@ export const difficulties = [
     breach: 0.66,
     frontage: 6500,
     description:
-      "普通进攻最多两路，反宋联盟最多三路。邻城分兵来援，强攻坚城时大军难以展开。",
+      "普通进攻最多两路，反宋联盟最多三路。敌国可集结主力决战，攻城时邻州分兵来援。",
   },
   {
     name: "困难",
@@ -34,7 +34,7 @@ export const difficulties = [
     breach: 0.48,
     frontage: 5000,
     description:
-      "普通进攻最多三路，反宋联盟最多四路。守军反击更强，建议分兵牵制。",
+      "普通进攻最多三路，反宋联盟最多四路。敌军动员更多州兵决战，守军反击更强。",
   },
 ] as const;
 export const normalDifficulty = 1;
@@ -109,7 +109,7 @@ export function opposition(s: Game, b: Battle, skill: number) {
       (!b.defense && disrupted(s, b.target) ? 0.8 : 1) *
       commandPressure(level, skill) *
       enemyPower(s, b) *
-      (level && seat ? 1.25 : 1),
+      (level && seat && !b.clash ? 1.25 : 1),
     breach: rules.breach,
     frontage: rules.frontage,
   };

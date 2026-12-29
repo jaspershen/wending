@@ -8651,3 +8651,102 @@ details.spy-letter summary small {
   line-height: 1.35;
   color: #745b40;
 }
+
+.duel-panel,
+.duel-link,
+.duel-command,
+.rival-host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 10px;
+  margin: 9px 0;
+  border: 1px solid #b19b68;
+  border-radius: 5px;
+  color: #39301d;
+  background: #fff8e6;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.duel-panel small,
+.duel-command > div,
+.duel-own {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.duel-heading,
+.duel-panel label,
+.rival-host > div:first-child,
+.duel-heading strong,
+.duel-heading button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.duel-heading strong,
+.duel-command strong,
+.duel-own,
+.duel-link strong {
+  color: #15544e;
+}
+.duel-heading button {
+  min-height: 35px;
+  font-size: 14px;
+  padding: 4px 9px;
+}
+.duel-panel label select {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  font-size: 14px;
+  height: 38px;
+}
+.duel-panel .rival-host {
+  margin: 0;
+}
+.rival-host {
+  gap: 4px;
+  background: #f8ecd6;
+  border-color: #cba67b;
+  border-left: 3px solid #983e27;
+}
+.rival-host > div:first-child,
+.rival-host summary {
+  color: #83331f;
+}
+.rival-host summary {
+  cursor: pointer;
+  padding-top: 3px;
+  font-size: 13px;
+}
+.host-towns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.duel-command .tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+.duel-command .tabs button {
+  font-size: 13px;
+  padding: 4px 0;
+  min-height: 38px;
+}
+@media (max-width: 365px) {
+  .duel-command,
+  .duel-panel,
+  .rival-host {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .duel-command .tabs button {
+    font-size: 12px;
+  }
+}

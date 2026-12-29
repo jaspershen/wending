@@ -1,3 +1,5 @@
+import { engagedHost } from "./encounter.ts";
+import { HostInfo } from "./encounter-view.tsx";
 import { useState } from "react";
 import { type Game } from "./game.ts";
 import type { Invasion } from "./invasions.ts";
@@ -97,11 +99,15 @@ export function RivalDesk({
   const rank = rankOf(v.xp),
     march = deployed(s, v.id);
   const orders = s.invasions.filter((r) => r.owner === v.id);
-  const status = march
-    ? "出征中"
-    : s.day < v.ready
-      ? "整补余 " + (v.ready - s.day) + " 日"
-      : "驻营";
+  const status = v.host
+    ? "集结中"
+    : engagedHost(s, v.id)
+      ? "决战中"
+      : march
+        ? "出征中"
+        : s.day < v.ready
+          ? "整补余 " + (v.ready - s.day) + " 日"
+          : "驻营";
   return (
     <section className="watch-desk rival-desk">
       <div className="rival-list">
@@ -145,6 +151,7 @@ export function RivalDesk({
           建宋后的标准、困难战局启用列国练兵与战法。新军令沿用原有规则，已出发部队保持原难度。
         </div>
       )}
+      {v.host && <HostInfo s={s} h={v.host} />}
       {orders.map((r) => {
         const info = brief(s, r);
         return (

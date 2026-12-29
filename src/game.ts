@@ -1,4 +1,17 @@
 import {
+  type Host,
+  type DuelOrder,
+  momentum,
+  mobilizeRival,
+  meet,
+  titleOf,
+  settleHost,
+  engagedHost,
+  validHosts,
+  reconcileCamps,
+  counterattack,
+} from "./encounter.ts";
+import {
   readiness,
   forceRatings,
   enemyRatings,
@@ -414,6 +427,8 @@ export function date(d: number) {
 export const orders = ["迎击", "突击", "固守", "迂回", "齐射", "破门"];
 export const modes = ["亲自指挥", "观战干预", "全权委任"];
 export type Battle = {
+  clash?: Host;
+  duelOrder?: DuelOrder;
   sortie?: Sortie;
   arms?: Outfit;
   assault?: Invasion;
@@ -513,7 +528,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 60;
+export const SAVE_VERSION = 61;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -1172,6 +1187,7 @@ export function assemble(
       date(ready) +
       "会齐。",
   );
+  mobilizeRival(s, enemy, city);
   return "";
 }
 export function objectives(s: Game, enemy: number) {
@@ -1624,11 +1640,14 @@ function remainingCommand(s: Game, b: Legion | Front) {
 function keepLegion(s: Game, b: Front, win: boolean, tookSeat: boolean) {
   const banner = b.banner!;
   const units = remnants(b);
-  const city = win
-    ? b.target
-    : s.cities[b.origin].owner === s.side
-      ? b.origin
-      : (stagingSites(s, banner.enemy)[0] ?? capital(s));
+  const city =
+    win && b.clash
+      ? fallbackCity(s, b.target)
+      : win
+        ? b.target
+        : s.cities[b.origin].owner === s.side
+          ? b.origin
+          : (stagingSites(s, banner.enemy)[0] ?? capital(s));
   if (city < 0) return;
   const { leader, deputy, deputies, support } = remainingCommand(s, b);
   commander(s, b, leader);
@@ -1658,7 +1677,9 @@ function keepLegion(s: Game, b: Front, win: boolean, tookSeat: boolean) {
     if (m.status === "执行中" || m.status === "暂停") {
       m.losses = missionLoss(b, m);
       m.priorLoss = 0;
-      if (win) {
+      if (win && b.clash) {
+        m.note = "野战击溃敌军，准备攻城。";
+      } else if (win) {
         m.won++;
         m.gains = [...m.gains, s.cities[b.target].name].slice(-30);
         if (
@@ -1721,14 +1742,15 @@ export const postedRoyal = (s: Game) =>
 // The city ledger is settled at the end of a battle. During a siege count
 // the surviving field army plus the reserve still behind the walls.
 export const defendersLeft = (b: Battle) =>
-  sum(b.enemy) + (b.phase || b.defense ? 0 : Math.ceil(b.foes * 0.45));
+  sum(b.enemy) +
+  (b.phase || b.defense || b.clash ? 0 : Math.ceil(b.foes * 0.45));
 export function guardsAt(s: Game, id: number) {
   const fight =
     s.fronts.find((f) => f.target === id) ??
     (s.battle?.target === id && !s.battle.defense && !s.battle.outcome
       ? s.battle
       : undefined);
-  return fight ? defendersLeft(fight) : s.cities[id].guards;
+  return fight && !fight.clash ? defendersLeft(fight) : s.cities[id].guards;
 }
 export function cityTroops(s: Game, id: number) {
   const c = s.cities[id];
@@ -2247,6 +2269,7 @@ export function check(s: Game) {
       realmName(s, r.owner) + corpsName(s, r) + "进军路线中断，撤回余部。",
     );
   }
+  reconcileCamps(s);
   reviewLeague(s);
   reconcileStory(s);
   reconcileHistory(s);
@@ -3041,6 +3064,18 @@ export function advance(
     inspectFronts(s);
     sendBriefs(s);
     leagueDay(s, (orders) => sendEnemy(s, orders));
+    const raid = counterattack(s);
+    if (raid) {
+      sendEnemy(s, [raid.r]);
+      raid.r.march!.will = raid.will;
+      report(
+        s,
+        titleOf(raid.r.owner) +
+          "主动出击，进逼" +
+          s.cities[raid.r.target].name +
+          "。可调军团截击。",
+      );
+    }
     // Coalition offensives replace the ordinary raid during the alliance.
     if (s.league.members.length && s.nextRaid - 10 <= s.day)
       s.nextRaid = s.day + 50;
@@ -4121,6 +4156,8 @@ export function start(
     if (legion) front.arms = outfit(s, c.owner, legion.banner.kit);
     if (!legion) front.morale = forceRatings(s, front).spirit;
     setForage(s, front);
+    meet(s, front);
+    if (front.clash) front.enemy = split(front.foes);
     beginWatch(s, front, s.desk.defaults);
     s.fronts.push(front);
     log(
@@ -4178,7 +4215,15 @@ export function finish(
     win = result === "大捷";
   const gloryGain = Math.min(8, 100 - s.glory);
   const enemy = b.defense ? attacker(s, b.target) : c.owner;
-  if (b.duration > 0 && enemy !== undefined && (!b.defense || b.assault))
+  if (
+    (b.duration > 0 || (b.clash && win)) &&
+    enemy !== undefined &&
+    (!b.defense || b.assault) &&
+    (b.clash ||
+      b.assault ||
+      (!s.rivals.some((v) => v.id === enemy && v.host) &&
+        !engagedHost(s, enemy)))
+  )
     recordCommand(
       s,
       b.assault?.owner ?? enemy,
@@ -4186,7 +4231,8 @@ export function finish(
       b.assault,
       b.difficulty ?? 0,
     );
-  const tookSeat = win && !b.defense && courtSeat(s, c.owner) === b.target;
+  const tookSeat =
+    win && !b.defense && !b.clash && courtSeat(s, c.owner) === b.target;
   if (tookSeat && isFront(b)) b.tookCapital = true;
   const fall =
     enemy !== undefined ? recordBattle(s, enemy, b, result) : undefined;
@@ -4205,8 +4251,9 @@ export function finish(
     s,
     "征战",
     o.name +
-      (b.defense ? "守" : "攻") +
+      (b.clash ? "会战于" : b.defense ? "守" : "攻") +
       c.name +
+      (b.clash ? "城外，对阵" + titleOf(b.clash.owner) : "") +
       "，" +
       result +
       "。" +
@@ -4238,6 +4285,7 @@ export function finish(
     base.imperial = guards;
     base.guards = local;
   } else losses(s, b.start - sum(b.ours));
+  if (b.clash) settleHost(s, b, win);
   if (win) {
     // recordBattle has already taken half the surviving attackers prisoner.
     if (b.assault && !b.sortie)
@@ -4260,7 +4308,7 @@ export function finish(
     o.loyal = clamp(o.loyal + 3);
     if (o.loyal > danger) o.honors.warned = -1;
     o.skill = clamp(o.skill + 1);
-    if (!b.defense) {
+    if (!b.defense && !b.clash) {
       acquire(s, b.target, "攻取");
       // Legacy battles raised an occupation guard. Districts use a shared reserve.
       c.guards = s.regional ? 0 : Math.min(500, c.pop);
@@ -4276,7 +4324,9 @@ export function finish(
     if (!s.side) s.fear += 9;
     s.trust -= 6;
     o.loyal = clamp(o.loyal - 5);
-    if (b.sortie && b.assault) {
+    if (b.clash) {
+      note(b, "决战未克，各军退守。");
+    } else if (b.sortie && b.assault) {
       note(b, "野战撤兵，城池仍在我方手中。");
     } else if (b.defense && b.assault?.siege) {
       const h = b.assault.siege;
@@ -4303,7 +4353,13 @@ export function finish(
     s,
     (front?.banner ? front.banner.name + " · " : "") +
       c.name +
-      "之战 · " +
+      (b.clash
+        ? "城外决战 · " +
+          titleOf(b.clash.owner) +
+          "余 " +
+          fmt(win ? Math.ceil(sum(b.enemy) / 2) : sum(b.enemy)) +
+          " 人，城池未易手 · "
+        : "之战 · ") +
       o.name +
       " " +
       result +
@@ -4324,7 +4380,7 @@ export function finish(
         : "") +
       (b.rival ? (captive ? "，俘获" : "，对阵") + b.rival : "") +
       (win ? (!gloryGain ? "，声望已满" : "，声望 +" + gloryGain) : "") +
-      (win && !b.defense
+      (win && !b.defense && !b.clash
         ? "，缴获 1,500 贯、2,600 石，可在内政办理战后治理"
         : "") +
       "，损兵 " +
@@ -4415,7 +4471,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     if (p) p.fights++;
     note(b, "会战 · 协同军团 " + fmt(joint.size) + " 人参战。");
   }
-  if (!b.duration && !b.defense && b.difficulty) {
+  if (!b.duration && !b.defense && !b.clash && b.difficulty) {
     let { total, sources } = enemyRelief(
       s,
       b.target,
@@ -4511,6 +4567,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
   // captains fight at 60 when all regular staff are deployed or captured.
   const closed = b.phase && b.wall > 0;
   const enemy = opposition(s, b, rival.attack);
+  const tempo = momentum(b);
   if (b.duration === 1 && b.assault?.plan) {
     const r = b.assault,
       p = r.plan!;
@@ -4621,6 +4678,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
       scale *
       0.052 *
       strength *
+      tempo.deal *
       attack *
       wave *
       efficiency *
@@ -4651,6 +4709,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const hurt =
       (pressure *
         enemy.pressure *
+        tempo.take *
         (1 - protection / 100) *
         (1 - team.protection / 100) *
         (1 - equipment.protection / 100) *
@@ -4701,7 +4760,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     return;
   }
   if (sum(b.enemy) === 0 || b.will <= 0 || sum(b.enemy) < b.foes * 0.055) {
-    if (b.phase || b.defense) {
+    if (b.clash || b.phase || b.defense) {
       finish(s, "大捷", b);
       return;
     }
@@ -4825,6 +4884,13 @@ export function declareWar(s: Game, i: number, offensive = true) {
   return "";
 }
 function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
+  const v = s.rivals.find((x) => x.id === w.enemy);
+  if (v?.host) {
+    if (result === "受降" || result === "攻灭")
+      w.prisoners += strengthOf(v.host);
+    else withdrawEnemy(s, v.host);
+    delete v.host;
+  }
   for (const r of s.invasions.filter((a) => a.owner === w.enemy)) {
     cancelRescue(s, r);
     if (result === "受降" || result === "攻灭") w.prisoners += strengthOf(r);
@@ -5177,13 +5243,15 @@ function describe(s: Game, b: Front) {
 export function stage(s: Game, b: Front) {
   return b.arrival > s.day
     ? (b.routes.length ? "会师" : "行军") + " · " + (b.arrival - s.day) + " 日"
-    : besieging(b)
-      ? "围城 " + b.train!.held + "/" + b.train!.siege + " 日"
-      : !b.phase
-        ? "野战"
-        : b.wall
-          ? "攻城"
-          : "巷战";
+    : b.clash
+      ? "军团决战"
+      : besieging(b)
+        ? "围城 " + b.train!.held + "/" + b.train!.siege + " 日"
+        : !b.phase
+          ? "野战"
+          : b.wall
+            ? "攻城"
+            : "巷战";
 }
 export const leaders = (b: Front | Legion) => [
   ...(b.leader < 0 ? [] : [b.leader]),
@@ -5662,6 +5730,10 @@ function disengage(s: Game, b: Front) {
   returnKit(s, b);
   recordBattle(s, s.cities[b.target].owner, b, "撤军");
   const c = s.cities[b.target];
+  if (b.clash) {
+    settleHost(s, b, false);
+    return;
+  }
   if (b.duration && c.owner !== s.side) {
     c.guards = Math.max(
       600,
@@ -6517,6 +6589,7 @@ export function valid(obj: unknown): obj is Game {
   if (
     !validTheaters(s) ||
     !validInvasions(s) ||
+    !validHosts(s) ||
     !validCareers(s) ||
     !validPatents(s) ||
     !validPolitics(s) ||

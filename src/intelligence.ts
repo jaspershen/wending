@@ -67,9 +67,12 @@ export function engaged(s: Game, name: string) {
       (b) =>
         !b.outcome &&
         (b.rival === name ||
+          b.clash?.deputy === name ||
           b.assault?.leader === name ||
           b.assault?.deputy === name),
-    ) || s.invasions.some((r) => r.leader === name || r.deputy === name)
+    ) ||
+    s.rivals.some((v) => v.host?.leader === name || v.host?.deputy === name) ||
+    s.invasions.some((r) => r.leader === name || r.deputy === name)
   );
 }
 export function candidates(s: Game, enemy: number) {

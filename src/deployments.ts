@@ -1,3 +1,4 @@
+import { enemyCamps, encounters, titleOf } from "./encounter.ts";
 import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { corpsName, strengthOf } from "./invasions.ts";
@@ -62,7 +63,7 @@ export function deployments(s: Game) {
   ];
   for (const [target, c] of s.cities.entries()) {
     const own = c.owner === s.side;
-    const f = fronts.find((b) => b.target === target);
+    const f = fronts.find((b) => !b.clash && b.target === target);
     const counts = cityTroops(s, target);
     const count = sum(counts);
     if (!count && !f) continue;
@@ -244,6 +245,28 @@ export function deployments(s: Game) {
       m.departed,
       resting ? "休整" : "待会师",
     );
+  }
+  for (const h of enemyCamps(s))
+    result.push({
+      kind: "军团",
+      owner: h.owner,
+      name: titleOf(h.owner),
+      target: h.origin,
+      commander: [h.leader, h.deputy].filter(Boolean).join("、") || "偏将",
+      count: strengthOf(h),
+      status: "列阵 · 士气 " + h.will,
+    });
+  for (const b of encounters(s)) {
+    const h = b.clash!;
+    result.push({
+      kind: "军团",
+      owner: h.owner,
+      name: titleOf(h.owner),
+      target: b.target,
+      commander: [h.leader, h.deputy].filter(Boolean).join("、") || "偏将",
+      count: sum(b.enemy),
+      status: "决战 · 士气 " + b.will,
+    });
   }
   for (const a of s.invasions) {
     const intel = brief(s, a);

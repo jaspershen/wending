@@ -308,6 +308,7 @@ const migrations: Record<
   8: fromV8,
   9: fromV9,
   // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
+  60: (old) => ({ ...old, version: 61 }),
   59: (old) => {
     if (
       !Array.isArray(old.wars) ||
@@ -830,6 +831,7 @@ export function migrate(input: unknown): Game {
             },
           }
         : {}),
+      ...("clash" in battle ? { clash: invasion(battle.clash) } : {}),
       ...("assault" in battle ? { assault: invasion(battle.assault) } : {}),
       ...(legacy ? { rival: "" } : {}),
       ...("banner" in battle ? { banner: banner(battle.banner) } : {}),
@@ -983,8 +985,14 @@ export function migrate(input: unknown): Game {
       };
     }),
   };
+  if (!Array.isArray(data.rivals)) invalid();
+  const rivals = data.rivals.map((v) => {
+    if (!record(v)) invalid();
+    return "host" in v ? { ...v, host: invasion(v.host) } : v;
+  });
   const result = {
     ...data,
+    rivals,
     embassy,
     world,
     invasions,

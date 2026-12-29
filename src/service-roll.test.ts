@@ -77,9 +77,10 @@ function raise(s: Game, leader = 2) {
   return s.legions.at(-1)!;
 }
 const settings = { target: 10000, mode: 2, title: "镇北雄师" };
-function active() {
-  const s = make(),
-    a = raise(s);
+function active(cityOnly = false) {
+  const s = make();
+  if (cityOnly) s.rivals[0].ready = s.day + 30;
+  const a = raise(s);
   step(s, 1);
   s.arsenal.stock = [1000, 500, 4, 500];
   assert.equal(regiment(s, a.banner.id, "补齐"), "");
@@ -140,7 +141,7 @@ test("驻地优先常补先行，按比例补缺，不重复扣库，缴回后�
   reload(s);
 });
 test("军团胜利后保留余装、缴获与攻城履历，补入新兵拉低经验，解编余装返库", () => {
-  const s = active(),
+  const s = active(true),
     b = meet(s);
   tick(s);
   b.phase = 1;
@@ -286,7 +287,7 @@ test("异常军令和损坏的军团档案不能进入存档", () => {
   recruits(s, a, 8000);
   assert.equal(r.xp, 5000);
 });
-test("从常备到连续三战，逐日行军、亲自督战、中途读档，晋级和缴获随番号延续", () => {
+test("从常备到决战再连取三州，逐日行军、亲自督战、中途读档，晋级和缴获随番号延续", () => {
   let s = make();
   assert.equal(
     assemble(
@@ -303,7 +304,7 @@ test("从常备到连续三战，逐日行军、亲自督战、中途读档，�
   step(s, 1);
   assert.equal(regiment(s, 1, { ...settings, target: 30000 }), "");
   assert.equal(declareWar(s, 1), "");
-  for (const target of [4, 3, 125]) {
+  for (const target of [4, 4, 3, 125]) {
     assert.equal(sortie(s, 1, target, 0), "");
     meet(s);
     for (let j = 0; j < 120 && !s.battle!.outcome; j++) {
@@ -316,12 +317,12 @@ test("从常备到连续三战，逐日行军、亲自督战、中途读档，�
   }
   const k = s.legions[0].banner,
     r = k.roll!;
-  assert.equal(k.victories, 3);
+  assert.equal(k.victories, 4);
   assert.equal(r.taken, 3);
-  assert.equal(rank(r.xp), 1);
+  assert.equal(rank(r.xp), 2);
   assert.deepEqual(
     r.history.map((e) => e.place),
-    ["忻州", "太原", "辽州"],
+    ["忻州", "太原", "辽州", "辽州城外决战"],
   );
   assert.equal(sum(r.history.map((e) => e.loss)), 280000 - totalArmy(s));
   assert.ok(r.history.every((e) => e.loot.length > 0));

@@ -301,8 +301,8 @@ export function settleCorps(
     r.xp = 0;
     r.veterans = 0;
   }
-  if (win && !wing && !b.defense) r.taken++;
-  const place = s.cities[b.target].name;
+  if (win && !wing && !b.defense && !b.clash) r.taken++;
+  const place = s.cities[b.target].name + (b.clash ? "城外决战" : "");
   const loot = manifest(spoils);
   r.history.unshift({
     day: s.day,

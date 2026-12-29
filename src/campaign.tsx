@@ -1,3 +1,5 @@
+import { RivalLines, DuelOrders, HostInfo } from "./encounter-view.tsx";
+import { forecast } from "./encounter.ts";
 import {
   Ratings,
   GeneralStats,
@@ -1707,7 +1709,11 @@ function Muster({
                 ? "增援 · 300 石"
                 : rally !== undefined
                   ? "组建军团 · 赴" + name + "集结"
-                  : "组军出击 · 拨粮 " + fmt(expense) + " 石"}
+                  : (forecast(s, s.cities[target].owner, target)
+                      ? "出阵决战 · 拨粮 "
+                      : "组军出击 · 拨粮 ") +
+                    fmt(expense) +
+                    " 石"}
       </button>
     </section>
   );
@@ -2020,6 +2026,17 @@ export function Deployment({
     generals: free.filter((i) => i !== leader && roles[i] === "随军"),
   };
   const staffIssue = staffError(s, leader, staff);
+  const host = peace
+    ? undefined
+    : forecast(
+        s,
+        c.owner,
+        staging
+          ? objectives(s, c.owner).sort(
+              (a, b) => travel(site, a) - travel(site, b),
+            )[0]
+          : city,
+      );
   const ready =
     s.fronts.some((b) => b.target === city) || rally
       ? []
@@ -2075,12 +2092,22 @@ export function Deployment({
             : "守军 " + fmt(c.guards) + "　城防 " + c.wall}
         </span>
       </div>
-      {!staging && (
+      {!staging && !host && (
         <small>预计守将 · {enemyLabel(s, rivalFor(s, c.owner, city))}</small>
       )}
+      {host && (
+        <>
+          <HostInfo s={s} h={host} preview />
+          <small>
+            {staging
+              ? "集结后可在军务中向敌军邀战。"
+              : "将先与主力决战，野战获胜不会占领城池。"}
+          </small>
+        </>
+      )}
       {!staging && <Recon s={s} id={city} />}
-      {!staging && <ScoutReport s={s} city={city} />}
-      {!staging && city === courtSeat(s, c.owner) && (
+      {!staging && !host && <ScoutReport s={s} city={city} />}
+      {!staging && !host && city === courtSeat(s, c.owner) && (
         <div className="front-card court-news">
           <strong>
             {seatTitle(s, city)} · {realmName(s, c.owner)}国主驻此
@@ -2494,6 +2521,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
     Math.max(...legionRoutes(s, a, i).map((r) => r.arrival)) - s.day;
   const ids = objectives(s, war).sort((i, j) => eta(i) - eta(j) || i - j);
   const target = ids.includes(dest) ? dest : ids[0];
+  const rival = forecast(s, war, target);
   const needed = issue(
     "target" in a ? strengthAtFront(a) : sum(fieldCounts(a)),
   );
@@ -2541,7 +2569,14 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
           tableFor(s, k.kit),
         )}
       />
-      <ScoutReport s={s} city={target} />
+      {rival ? (
+        <>
+          <HostInfo s={s} h={rival} preview />
+          <small>先在城外决战，胜后可继续攻城。</small>
+        </>
+      ) : (
+        <ScoutReport s={s} city={target} />
+      )}
       <div className="field-action">
         指挥
         <select
@@ -2860,6 +2895,7 @@ export function FrontCard({
         <b>{stage(s, b)}</b>
       </div>
       {!!b.allied && <small>另有协同军团 {fmt(b.allied)} 人参战</small>}
+      <DuelOrders s={s} b={b} update={update} />
       <FieldStores b={b} open={supply} />
       {b.banner && (
         <ServiceRoll key={b.banner.id} s={s} a={b} update={update} />
@@ -3111,7 +3147,12 @@ export function Command({
           </button>
         ))}
       </div>
-      {tab === 0 && <OverviewForces s={s} />}
+      {tab === 0 && (
+        <>
+          <OverviewForces s={s} />
+          <RivalLines s={s} update={update} locate={locate} />
+        </>
+      )}
       <button className="wide watch-link" onClick={rivals}>
         <b>敌情研判</b>
         <span>

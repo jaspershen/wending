@@ -231,6 +231,26 @@ export function territory(w: Conflict, city: number, gain: boolean) {
   else if (!add.includes(city)) add.push(city);
 }
 const total = (a: number[]) => a.reduce((v, n) => v + n, 0);
+export function enemyLosses(b: Battle, win: boolean) {
+  const survivors = Math.min(
+    b.foes,
+    total(b.enemy) +
+      (b.phase || b.defense || b.clash ? 0 : Math.ceil(b.foes * 0.45)),
+  );
+  // A rout removes soldiers from the line, but not all are casualties.
+  const removed = b.foes - survivors,
+    surrendered = win
+      ? Math.floor(removed * ("allied" in b && b.allied ? 0.25 : 0.15))
+      : 0;
+  const prisoners =
+    surrendered +
+    (win ? (b.defense || b.clash ? Math.floor(survivors / 2) : survivors) : 0);
+  return {
+    loss: removed - surrendered,
+    prisoners,
+    returned: b.foes - (removed - surrendered) - prisoners,
+  };
+}
 export function recordBattle(
   s: Game,
   enemy: number,
@@ -242,23 +262,13 @@ export function recordBattle(
     win = result === "大捷";
   w.spent += b.spent;
   w.ours += Math.max(0, b.start - total(b.ours));
-  const survivors = Math.min(
-    b.foes,
-    total(b.enemy) + (b.phase || b.defense ? 0 : Math.ceil(b.foes * 0.45)),
-  );
-  // A rout removes soldiers from the line, but not all are casualties.
-  const removed = b.foes - survivors,
-    surrendered = win
-      ? Math.floor(removed * ("allied" in b && b.allied ? 0.25 : 0.15))
-      : 0;
-  w.theirs += removed - surrendered;
-  w.prisoners +=
-    surrendered +
-    (win ? (b.defense ? Math.floor(survivors / 2) : survivors) : 0);
+  const { loss, prisoners } = enemyLosses(b, win);
+  w.theirs += loss;
+  w.prisoners += prisoners;
   if (win) {
     w.wins++;
     if (b.rival) capture(s, w, b.rival);
-    if (!b.defense) {
+    if (!b.defense && !b.clash) {
       territory(w, b.target, true);
       w.loot += 1500;
       w.grain += 2600;

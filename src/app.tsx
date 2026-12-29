@@ -1,3 +1,6 @@
+import { enemyLosses } from "./war.ts";
+import { DuelOrders } from "./encounter-view.tsx";
+import { assaultAfterDuel, titleOf } from "./encounter.ts";
 import { GeneralStats, PowerLine } from "./ratings-view.tsx";
 import { general } from "./ratings.ts";
 import { EraLink, EraDesk } from "./era-view.tsx";
@@ -2059,6 +2062,11 @@ function App({
                   <p>
                     军团战斗力按基准城防军人数折算，防守另列。三军比例、将领、士气、训练和老兵经验共同决定攻势。先到先战只计本阵。侦察核实后可估算来袭敌军战斗力，已计难度、将领、士气与当地兵种适应性，未计伏兵与联军等临战加成。
                   </p>
+                  <h3>军团决战</h3>
+                  <p>
+                    大宋在标准及更高难度组军时，邻国可抽兵列阵。在军务中查看敌营，选军团邀战。直接出击也会先迎战可用的敌军主力。交锋前可选方略。击溃主力后有
+                    30 日整补期，可趁机另行攻城。若未接战，敌军也可能反攻。
+                  </p>
                   <h3>常备军团</h3>
                   <p>
                     进入「军务 → 组军 →
@@ -2917,7 +2925,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.63　{cache}</p>
+                  <p>陈桥风云　V0.64　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
@@ -3241,13 +3249,15 @@ function App({
                   <div className={"warTop" + (b.sortie ? " field-top" : "")}>
                     <h2>
                       {s.cities[b.target].name} ·{" "}
-                      {b.sortie
-                        ? "野战 · " + b.sortie.tactic
-                        : b.defense
-                          ? "驰援"
-                          : b.phase
-                            ? "攻城"
-                            : "野战"}
+                      {b.clash
+                        ? "军团决战"
+                        : b.sortie
+                          ? "野战 · " + b.sortie.tactic
+                          : b.defense
+                            ? "驰援"
+                            : b.phase
+                              ? "攻城"
+                              : "野战"}
                     </h2>
                     <span>
                       {b.leader === 0 && s.side === 7
@@ -3261,6 +3271,20 @@ function App({
                   {b.outcome ? (
                     <div className="report">
                       <h3>{b.outcome}</h3>
+                      {b.clash &&
+                        (() => {
+                          const { loss, prisoners, returned } = enemyLosses(
+                            b,
+                            b.outcome === "大捷",
+                          );
+                          return (
+                            <p>
+                              {titleOf(b.clash.owner)} · 折损 {fmt(loss)}{" "}
+                              人，俘获 {fmt(prisoners)} 人，余部 {fmt(returned)}{" "}
+                              人
+                            </p>
+                          );
+                        })()}
                       {b.assault && (
                         <p>
                           {realmName(s, b.assault.owner)} ·{" "}
@@ -3275,25 +3299,30 @@ function App({
                         </strong>
                       )}
                       <p>
-                        {b.sortie
-                          ? b.outcome === "大捷"
-                            ? "敌军溃退，城外截击得胜。"
-                            : "野战撤回，城池未失。敌军仍有可能进抵城下。"
-                          : b.outcome === "大捷"
-                            ? b.defense
-                              ? "援军击溃来敌，城池得保。"
-                              : "城池归附，缴获 1,500 贯与 2,600 石。"
-                            : b.defense
-                              ? b.assault?.siege
-                                ? sum(b.enemy) < 1000
-                                  ? "援军退却，敌军余部不足千人，撤围。"
-                                  : "援军退却，城池仍在我军手中。坚固剩 " +
-                                    b.assault.siege.fort +
-                                    "，可继续固守或另派援军。"
-                                : "援军退却，城池失守。"
-                              : b.morale <= 0
-                                ? "士气崩溃，全军退却。"
-                                : "战线收缩，余部撤回。"}
+                        {b.clash
+                          ? (b.outcome === "大捷"
+                              ? "敌军主力溃退，至少整补 30 日。可乘胜攻城或收兵。"
+                              : "我军退却，敌军余部仍可能反攻。") +
+                            "此战未改变城池归属。"
+                          : b.sortie
+                            ? b.outcome === "大捷"
+                              ? "敌军溃退，城外截击得胜。"
+                              : "野战撤回，城池未失。敌军仍有可能进抵城下。"
+                            : b.outcome === "大捷"
+                              ? b.defense
+                                ? "援军击溃来敌，城池得保。"
+                                : "城池归附，缴获 1,500 贯与 2,600 石。"
+                              : b.defense
+                                ? b.assault?.siege
+                                  ? sum(b.enemy) < 1000
+                                    ? "援军退却，敌军余部不足千人，撤围。"
+                                    : "援军退却，城池仍在我军手中。坚固剩 " +
+                                      b.assault.siege.fort +
+                                      "，可继续固守或另派援军。"
+                                  : "援军退却，城池失守。"
+                                : b.morale <= 0
+                                  ? "士气崩溃，全军退却。"
+                                  : "战线收缩，余部撤回。"}
                       </p>
                       <div className="row">
                         {isFront(b) && b.combined ? "主攻" : "参战"}{" "}
@@ -3330,6 +3359,21 @@ function App({
                             {fmt(pursuit(b).take)} 人
                           </button>
                         ) : null)}
+                      {b.clash && b.outcome === "大捷" && !s.ending && (
+                        <button
+                          className="wide teal"
+                          onClick={() => {
+                            focus(b.target);
+                            update(
+                              assaultAfterDuel,
+                              "已下令进军，推进时间攻城",
+                              true,
+                            );
+                          }}
+                        >
+                          乘胜攻城 · {s.cities[b.target].name}
+                        </button>
+                      )}
                       <button
                         className="wide red"
                         onClick={() => {
@@ -3359,10 +3403,13 @@ function App({
                     </div>
                   ) : (
                     <>
-                      <small>
-                        敌将 · {enemyLabel(s, b.rival)} ·{" "}
-                        {difficulties[b.difficulty ?? 0].name}
-                      </small>
+                      <DuelOrders s={s} b={b} update={update} />
+                      {!b.clash && (
+                        <small>
+                          敌将 · {enemyLabel(s, b.rival)} ·{" "}
+                          {difficulties[b.difficulty ?? 0].name}
+                        </small>
+                      )}
                       {b.assault && (
                         <small>
                           {realmName(s, b.assault.owner)} ·{" "}
@@ -3482,7 +3529,11 @@ function App({
                                   1,
                                   b.enemy[i] /
                                     (b.foes *
-                                      (b.defense ? 1 : b.phase ? 0.45 : 0.55) *
+                                      (b.clash || b.defense
+                                        ? 1
+                                        : b.phase
+                                          ? 0.45
+                                          : 0.55) *
                                       (i === 1 ? 0.46 : 0.27)),
                                 )}
                                 enemy

@@ -459,7 +459,7 @@ export function releaseWings(s: Game, b: Front) {
       if (win && a.leader > 0) s.officers[a.leader].merit++;
     }
     delete a.wing;
-    if (win && w.joined) {
+    if (win && w.joined && !b.clash) {
       a.city = b.target;
       a.ready = s.day;
     } else {
@@ -482,7 +482,7 @@ export function releaseWings(s: Game, b: Front) {
   delete b.allied;
   if (!p || k.enemy !== p.enemy) return;
   p.losses += Math.max(0, b.start - sum(b.ours));
-  if (win && !b.defense) {
+  if (win && !b.defense && !b.clash) {
     p.wins++;
     p.won.unshift(place);
     p.won.length = Math.min(30, p.won.length);
@@ -491,7 +491,13 @@ export function releaseWings(s: Game, b: Front) {
     s,
     p,
     place +
-      (b.combined ? "会战" : b.defense ? "守城" : "之战") +
+      (b.clash
+        ? "城外决战"
+        : b.combined
+          ? "会战"
+          : b.defense
+            ? "守城"
+            : "之战") +
       " · " +
       (b.outcome || "撤回") +
       "，各军共损 " +
@@ -624,7 +630,12 @@ function attack(s: Game, p: Theater, a: Legion, id: number) {
   notify(
     s,
     p,
-    name + "攻取" + s.cities[id].name + "，拨粮 " + fmt(cost) + " 石。",
+    name +
+      (b.clash ? "出阵决战于" : "攻取") +
+      s.cities[id].name +
+      "，拨粮 " +
+      fmt(cost) +
+      " 石。",
   );
   return b;
 }

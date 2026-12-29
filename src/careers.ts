@@ -274,7 +274,7 @@ export function afterAction(s: Game, b: Battle, win: boolean) {
   const loss = (b.start - sum(b.ours)) / Math.max(1, b.start);
   const rivals = [
     ...new Set(
-      [b.rival, b.assault?.deputy]
+      [b.rival, b.clash?.deputy ?? b.assault?.deputy]
         .map((name) => (name ? index(s, name) : -1))
         .filter((i) => i > 0 && !ids.includes(i)),
     ),

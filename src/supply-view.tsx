@@ -247,93 +247,97 @@ function TrainPanel({ s, b, update }: { b: Front } & Props) {
           自动只走京仓，预留全国 3 日口粮。军区急运每 5 石收 1 贯，需亲自下令。
         </small>
       </section>
-      <section>
-        <strong>
-          <Castle size={16} />
-          围城与攻坚
-        </strong>
-        {!b.duration ? (
-          <>
-            <div className="train-choices">
-              {siegeOrders.map((n) => (
-                <button
-                  key={n}
-                  disabled={n > 0 && n <= t.held}
-                  aria-pressed={t.siege === n}
-                  onClick={() =>
-                    order(
-                      { type: "围城", value: n },
-                      n ? "已定围期" : "按原令进攻",
-                    )
-                  }
-                >
-                  {n ? n + " 日" : "直攻"}
-                </button>
-              ))}
-            </div>
-            {t.siege > 0 && (
-              <>
-                <button
-                  className="wide"
-                  aria-pressed={!!t.lure}
-                  onClick={() =>
-                    order(
-                      { type: "围点打援" },
-                      t.lure ? "已撤伏兵" : "已部署伏兵",
-                    )
-                  }
-                >
-                  {t.lure ? "取消围点打援" : "围点打援"}
-                </button>
-                <small>
-                  围满三日后截击来援敌军，最多歼俘四成。分兵设伏，攻城前六刻战力减一成。
-                </small>
-              </>
-            )}
+      {b.clash ? (
+        <small>军团决战只需保障粮道，攻城军械留待后战。</small>
+      ) : (
+        <section>
+          <strong>
+            <Castle size={16} />
+            围城与攻坚
+          </strong>
+          {!b.duration ? (
+            <>
+              <div className="train-choices">
+                {siegeOrders.map((n) => (
+                  <button
+                    key={n}
+                    disabled={n > 0 && n <= t.held}
+                    aria-pressed={t.siege === n}
+                    onClick={() =>
+                      order(
+                        { type: "围城", value: n },
+                        n ? "已定围期" : "按原令进攻",
+                      )
+                    }
+                  >
+                    {n ? n + " 日" : "直攻"}
+                  </button>
+                ))}
+              </div>
+              {t.siege > 0 && (
+                <>
+                  <button
+                    className="wide"
+                    aria-pressed={!!t.lure}
+                    onClick={() =>
+                      order(
+                        { type: "围点打援" },
+                        t.lure ? "已撤伏兵" : "已部署伏兵",
+                      )
+                    }
+                  >
+                    {t.lure ? "取消围点打援" : "围点打援"}
+                  </button>
+                  <small>
+                    围满三日后截击来援敌军，最多歼俘四成。分兵设伏，攻城前六刻战力减一成。
+                  </small>
+                </>
+              )}
+              <small>
+                城门 {b.wall} · 敌士气 {b.will} · 按现有兵力，届时预计敌援{" "}
+                {fmt(relief)} 人。接战时核算。
+              </small>
+              <small>
+                已围 {t.held} 日
+                {left ? " · 还需约 " + fmt(rate * left) + " 石" : ""}
+                。每天削弱城门和敌军士气，敌援每天减少
+                8%，兵力不足守军一半或营粮不足即转攻。
+                {disrupted(s, b.target) ? "密探已断敌粮，围困效果增强。" : ""}
+              </small>
+            </>
+          ) : (
             <small>
-              城门 {b.wall} · 敌士气 {b.will} · 按现有兵力，届时预计敌援{" "}
-              {fmt(relief)} 人。接战时核算。
+              已接战，围城 {t.held} 日，城门余 {b.wall}。
             </small>
-            <small>
-              已围 {t.held} 日
-              {left ? " · 还需约 " + fmt(rate * left) + " 石" : ""}
-              。每天削弱城门和敌军士气，敌援每天减少
-              8%，兵力不足守军一半或营粮不足即转攻。
-              {disrupted(s, b.target) ? "密探已断敌粮，围困效果增强。" : ""}
-            </small>
-          </>
-        ) : (
-          <small>
-            已接战，围城 {t.held} 日，城门余 {b.wall}。
-          </small>
-        )}
-        {t.gear ? (
-          <b>
-            {gearNames[t.gear]}已随军 ·{" "}
-            {t.gear === 1 ? "破门伤害 +80%" : "攻门时所受伤害 −25%"}
-          </b>
-        ) : b.wall ? (
-          <>
-            <div className="train-choices">
-              {[1, 2].map((i) => (
-                <button
-                  key={i}
-                  disabled={s.money < gearCost[i]}
-                  onClick={() =>
-                    order({ type: "军械", value: i }, gearNames[i] + "已配发")
-                  }
-                >
-                  {gearNames[i]} · {gearCost[i]} 贯
-                  <small>{i === 1 ? "破门 +80%" : "攻门减伤 25%"}</small>
-                </button>
-              ))}
-            </div>
-            <small>随军工匠就地打造，二选一，仅供本战使用。</small>
-          </>
-        ) : (
-          <small>城门已破，无需军械。</small>
-        )}
-      </section>
+          )}
+          {t.gear ? (
+            <b>
+              {gearNames[t.gear]}已随军 ·{" "}
+              {t.gear === 1 ? "破门伤害 +80%" : "攻门时所受伤害 −25%"}
+            </b>
+          ) : b.wall ? (
+            <>
+              <div className="train-choices">
+                {[1, 2].map((i) => (
+                  <button
+                    key={i}
+                    disabled={s.money < gearCost[i]}
+                    onClick={() =>
+                      order({ type: "军械", value: i }, gearNames[i] + "已配发")
+                    }
+                  >
+                    {gearNames[i]} · {gearCost[i]} 贯
+                    <small>{i === 1 ? "破门 +80%" : "攻门减伤 25%"}</small>
+                  </button>
+                ))}
+              </div>
+              <small>随军工匠就地打造，二选一，仅供本战使用。</small>
+            </>
+          ) : (
+            <small>城门已破，无需军械。</small>
+          )}
+        </section>
+      )}
     </div>
   );
 }
