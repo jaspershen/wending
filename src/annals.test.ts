@@ -211,7 +211,7 @@ test("南唐称臣及西川内乱沿用附庸与纳贡，和平纳土接管州�
   reconcileHistory(h);
   assert.equal(h.annals.pending, null);
   choose(g, "吴越纳土", 0);
-  assert.equal(held(g).length, 118 + n);
+  assert.equal(held(g).length, 119 + n);
   assert.ok(!g.wars[5]);
   assert.ok(!bond(g, 5));
   assert.equal(
@@ -299,7 +299,7 @@ test("V0.48 自动迁移不补写历史，拒绝篡改的事件与未来国史�
     },
     withFrontier(data),
   );
-  assert.equal(version, 70);
+  assert.equal(version, 71);
   assert.equal(annals.records.length, 0);
   pass(g, 12);
   assert.equal(g.annals.pending?.key, "昭义密报");

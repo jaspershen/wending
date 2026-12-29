@@ -33,7 +33,7 @@ test("建隆初年三京与关南，辽新增七个防区，道路接入各营",
     s.cities.filter((c) => c.owner === 2).reduce((n, c) => n + c.guards, 0),
     116800,
   );
-  assert.equal(held(s).length, 118);
+  assert.equal(held(s).length, 119);
   assert.equal(totalArmy(s), 280000);
   for (const town of ["莫州", "瀛州", "雄州·冀", "霸州"])
     assert.equal(s.cities.find((c) => c.id === town)?.owner, s.side);
@@ -106,7 +106,12 @@ test("V0.90 邀盟档增补北疆，保留旧军区、联军和国策，重载�
 });
 test("辽已亡的旧档随原都归属，统一档不复国增兵", () => {
   for (const owner of [1, 7]) {
-    const s = newCampaign(1, 959);
+    const s = decode(
+      readFileSync(
+        new URL("./fixtures/v70-liao.json", import.meta.url),
+        "utf8",
+      ),
+    );
     const legacy = {
       ...s,
       version: 69,

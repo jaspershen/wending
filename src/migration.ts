@@ -1,5 +1,10 @@
 import { northStart } from "./liao.ts";
-import { priorOfficers, priorFactions } from "./frontier.ts";
+import {
+  priorOfficers,
+  priorFactions,
+  roster91,
+  factions91,
+} from "./frontier.ts";
 import { calendar } from "./era.ts";
 import {
   oldFactions,
@@ -365,6 +370,35 @@ const migrations: Record<
   // War ceilings and replacement policies are opt-in, including for wars in progress.
   // The court register is created on first use. Never grant authority retroactively.
   // Incoming invitations are recorded only after the first letter arrives.
+  70: (old) => {
+    if (
+      !Array.isArray(old.wars) ||
+      !Array.isArray(old.truce) ||
+      old.wars.length !== old.truce.length ||
+      ![factions91, factions.length].includes(old.wars.length) ||
+      !Array.isArray(old.rivals) ||
+      !record(old.foreign) ||
+      !Array.isArray(old.foreign.courts) ||
+      old.foreign.courts.length !== old.rivals.length ||
+      ![15, newRivals().length].includes(old.rivals.length)
+    )
+      invalid();
+    const extra = factions.length - old.wars.length;
+    return {
+      ...old,
+      version: 71,
+      wars: [...old.wars, ...Array(extra).fill(false)],
+      truce: [...old.truce, ...Array(extra).fill(0)],
+      rivals: [...old.rivals, ...newRivals().slice(old.rivals.length)],
+      foreign: {
+        ...old.foreign,
+        courts: [
+          ...old.foreign.courts,
+          ...newForeign().courts.slice(old.rivals.length),
+        ],
+      },
+    };
+  },
   69: (old) => ({ ...old, version: 70 }),
   68: (old) => ({ ...old, version: 69 }),
   67: (old) => ({ ...old, version: 68 }),
@@ -861,7 +895,9 @@ export function migrate(input: unknown): Game {
                 ? officersBeforeHetao
                 : input.version < 67
                   ? priorOfficers
-                  : undefined,
+                  : input.version < 71
+                    ? roster91
+                    : undefined,
             )
         ).map((o) => o.id),
   );

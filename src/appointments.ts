@@ -1,7 +1,7 @@
 import { recordDecision } from "./deliberation.ts";
 import { type Game, available, frontier, leaders, log, clamp } from "./game.ts";
 import { type Zone, assigned, bases, district } from "./regions.ts";
-import { priorOfficers } from "./frontier.ts";
+import { priorOfficers, roster91 } from "./frontier.ts";
 import { unemployed } from "./command.ts";
 import { general } from "./ratings.ts";
 import { file, remember, inService } from "./careers.ts";
@@ -60,6 +60,7 @@ export function slate(s: Game, opening = false) {
     .sort((a, b) => Number(b.edge) - Number(a.edge) || a.z.id - b.z.id);
   const pool = s.officers.flatMap((o, i) =>
     i >= priorOfficers &&
+    i < roster91 &&
     (opening ||
       (!o.hired &&
         !o.merit &&

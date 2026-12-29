@@ -32,6 +32,7 @@ export type Deployment = {
   allied?: boolean;
   corpsId?: number;
   estimate?: string;
+  source?: string;
   meet?: { origin: number; fraction: number };
   owner: number;
   target: number;

@@ -1,3 +1,4 @@
+import { approximate } from "./recon.ts";
 import { dual } from "./era.ts";
 import { useState } from "react";
 import { Swords, ChevronRight } from "lucide-react";
@@ -242,8 +243,9 @@ function Line({
               </span>
               <strong>{towns.length} 州</strong>
               <small>
-                守军 {fmt(towns.reduce((n, i) => n + s.cities[i].guards, 0))} ·
-                折损 {fmt(r.loss)}
+                守军{" "}
+                {approximate(towns.reduce((n, i) => n + s.cities[i].guards, 0))}{" "}
+                · 折损 {fmt(r.loss)}
               </small>
               <small>
                 {w.client === r.id

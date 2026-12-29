@@ -1,3 +1,4 @@
+import { garrisonText } from "./recon.ts";
 import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
@@ -58,10 +59,11 @@ export function SpyLink({
 type Props = {
   s: Game;
   initial: number;
+  preset?: string;
   reports: boolean;
   update: (f: (g: Game) => void | string, msg?: string) => void;
 };
-export function SpyDesk({ s, initial, reports, update }: Props) {
+export function SpyDesk({ s, initial, reports, update, preset = "" }: Props) {
   const z = s.intel;
   const states = Array.from(new Set(s.cities.map((c) => c.owner)))
     .filter((i) => i !== s.side)
@@ -71,7 +73,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
     [enemy, choose] = useState(
       states.includes(initial) ? initial : (states[0] ?? -1),
     ),
-    [key, select] = useState("");
+    [key, select] = useState(preset);
   const seat = courtSeat(s, enemy);
   const towns = s.cities
     .flatMap((c, i) => (c.owner === enemy ? [i] : []))
@@ -190,7 +192,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
                       return (
                         <option value={c.id} key={i}>
                           {c.name}
-                          {i === seat ? "（京师）" : ""} · {fmt(c.guards)} 人
+                          {i === seat ? "（京师）" : ""} · {garrisonText(s, i)}
                         </option>
                       );
                     })}

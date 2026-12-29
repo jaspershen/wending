@@ -45,14 +45,14 @@ function verify(s: Game) {
     [30000, 50000, 200000],
   );
 }
-test("战前就近部署到非大营的府州，驻守、行军、读档与归营守恒", () => {
+test("战前就近部署到非大营的麟州，驻守、行军、读档与归营守恒", () => {
   const s = fresh(),
     order = { ...defaults, targets: [312] },
     before = structuredClone(s);
   const p = forwardPlan(s, order);
   assert.deepEqual(before, s);
-  assert.equal(p.sites[0].to, 107);
-  assert.notEqual(depot(s, 107), 107);
+  assert.equal(p.sites[0].to, 130);
+  assert.notEqual(depot(s, 130), 130);
   assert.deepEqual(p.totals, [15000, 25000]);
   assert.equal(deployForward(s, order), "");
   assert.deepEqual(s.wars, before.wars);
@@ -62,28 +62,28 @@ test("战前就近部署到非大营的府州，驻守、行军、读档与归�
   );
   assert.deepEqual([s.personal, s.regular], p.reserve);
   assert.ok(
-    s.moves.every((m) => m.arrival === s.day + travel(0, 107) && m.forward),
+    s.moves.every((m) => m.arrival === s.day + travel(0, 130) && m.forward),
   );
   verify(s);
   const clone = structuredClone(s);
   assert.ok(deployForward(s, order));
   assert.deepEqual(s, clone);
-  days(s, travel(0, 107) - 1);
-  assert.deepEqual(cityTroops(s, 107), [0, 0, 0]);
+  days(s, travel(0, 130) - 1);
+  assert.deepEqual(cityTroops(s, 130), [0, 0, 0]);
   days(s, 2);
-  assert.deepEqual(cityTroops(s, 107), [15000, 25000, 0]);
+  assert.deepEqual(cityTroops(s, 130), [15000, 25000, 0]);
   assert.equal(selection(s, 0).pool, 50000);
   assert.equal(forwardPlan(s, order).total, 0);
   assert.equal(
     musterPlan(s, 312, [
-      { source: royalPost(107), count: 15000 },
-      { source: post(107), count: 25000 },
+      { source: royalPost(130), count: 15000 },
+      { source: post(130), count: 25000 },
     ]).error,
     "",
   );
   verify(s);
   assert.equal(returnHome(s, "court"), "");
-  days(s, travel(0, 107));
+  days(s, travel(0, 130));
   assert.deepEqual([s.personal, s.regular], [30000, 50000]);
   verify(s);
 });

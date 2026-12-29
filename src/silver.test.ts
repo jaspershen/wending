@@ -32,14 +32,14 @@ test("新局白银与免本开源，零余额可收租，租银按年入账且�
   let s = start();
   assert.equal(s.money, 25000);
   assert.equal(ledger(s).opening, 25000);
-  assert.equal(monthlyTax(s), 10726);
+  assert.equal(monthlyTax(s), 10766);
   assert.ok(s.cities.every((c) => c.rate === 20));
-  assert.equal(tradeBase(s).rent, 2448);
+  assert.equal(tradeBase(s).rent, 2464);
   s.money = 0;
   assert.equal(rentShops(s), "");
   assert.equal(s.points, 99);
-  assert.equal(s.money, 2448);
-  assert.equal(ledger(s).amounts.官营, 2448);
+  assert.equal(s.money, 2464);
+  assert.equal(ledger(s).amounts.官营, 2464);
   const saved = reload(s);
   assert.ok(rentShops(saved));
   assert.deepEqual(saved, s);
@@ -50,9 +50,9 @@ test("新局白银与免本开源，零余额可收租，租银按年入账且�
   s.day = next;
   assert.ok(!leased(s));
   assert.equal(rentShops(s), "");
-  assert.equal(s.money, 4896);
-  assert.equal(ledger(s).amounts.官营, 2448);
-  assert.equal(s.fiscal.history[0].amounts.官营, 2448);
+  assert.equal(s.money, 4928);
+  assert.equal(ledger(s).amounts.官营, 2464);
+  assert.equal(s.fiscal.history[0].amounts.官营, 2464);
   reload(s);
   for (const bad of [
     { day: next + 1, amount: 200 },
@@ -78,7 +78,7 @@ test("免本项目预检政令和已办项目，不扣银，不重办，不冲�
   assert.equal(s.points, 0);
   assert.equal(s.money, salt);
   assert.equal(yieldOf(s).money, 1200);
-  assert.equal(yieldOf(s, 2).money, 4138);
+  assert.equal(yieldOf(s, 2).money, 4152);
   const old = reload(s);
   assert.ok(openFree(s));
   assert.deepEqual(old, s);
@@ -86,7 +86,7 @@ test("免本项目预检政令和已办项目，不扣银，不重办，不冲�
 test("月初项目实收、年度预计与账面相符，兴业预算只扣一次", () => {
   const s = start();
   assert.equal(openFree(s), "");
-  assert.deepEqual(yieldOf(s), { money: 2938, grain: 14000 });
+  assert.deepEqual(yieldOf(s), { money: 2952, grain: 14000 });
   s.fiscal.plan.caps.兴业 = 1200;
   assert.equal(establishVenture(s, "官营矿冶"), "");
   assert.match(establishVenture(s, "官舟揽运"), /预算/);
@@ -95,14 +95,14 @@ test("月初项目实收、年度预计与账面相符，兴业预算只扣一�
   assert.equal(establishVenture(s, "官舟揽运"), "");
   assert.equal(ledger(s).amounts.兴业, 2000);
   const o = outlook(s);
-  assert.equal(o.added.money, 4140 * o.months);
+  assert.equal(o.added.money, 4176 * o.months);
   assert.equal(rentShops(s), "");
   assert.equal(outlook(s).added.money, o.added.money);
   for (let i = 0; i < 30; i++) advance(s, 1, () => 0.999);
-  assert.equal(s.revenue.money, 4177);
+  assert.equal(s.revenue.money, 4213);
   assert.equal(s.revenue.grain, 14000);
-  assert.equal(s.money, 37242);
-  assert.equal(ledger(s).amounts.官营, 2448 + 4177);
+  assert.equal(s.money, 37335);
+  assert.equal(ledger(s).amounts.官营, 2464 + 4213);
   const t = reload(s);
   collectRevenue(t);
   assert.deepEqual(t, s);

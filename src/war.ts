@@ -1,6 +1,6 @@
 import { onAlliedBattle } from "./coalition.ts";
 import { type Budget, validBudget } from "./war-budget.ts";
-import { hetao } from "./frontier.ts";
+import { frontier as frontierCourt, hetao } from "./frontier.ts";
 import { type Batch, registerCaptives, validBatches } from "./prisoners.ts";
 import { modifiers } from "./foreign-state.ts";
 import { enemyField } from "./invasions.ts";
@@ -138,7 +138,9 @@ export const needsRuling = (w: Conflict) =>
 // During a campaign an escaped ruler stays in the recorded refuge.
 const primary = (s: Game, i: number, enemy: number) =>
   s.cities[i].cap &&
-  seats[i][1] === enemy &&
+  (frontierCourt(enemy)
+    ? frontierCourt(enemy).seat === s.cities[i].id
+    : seats[i][1] === enemy) &&
   (enemy !== 2 || s.cities[i].id === "临潢府");
 export function courtSeat(s: Game, enemy: number) {
   if (enemy === s.side) return s.cities.findIndex((c) => c.owner === s.side);

@@ -31,10 +31,18 @@ test("各难度直接建宋，承接后周州府和编制，开局白银两万�
     assert.equal(s.path, "黄袍加身");
     assert.equal(s.fear, 0);
     assert.equal(capital(s), 0);
-    assert.equal(held(s).length, 118);
+    assert.equal(held(s).length, 119);
     assert.deepEqual(
       s.cities.map((c) => c.owner),
-      old.cities.map((c) => (c.owner === 0 ? 7 : c.owner)),
+      old.cities.map((c) =>
+        c.id === "麟州" || c.owner === 0
+          ? 7
+          : ["泉州", "漳州"].includes(c.id)
+            ? 129
+            : c.id === "凉州"
+              ? 134
+              : c.owner,
+      ),
     );
     assert.deepEqual(
       [s.personal, s.regular, localArmy(s), totalArmy(s)],

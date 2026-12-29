@@ -176,8 +176,8 @@ test("奏请可留中或改派，已占用人选与旧奏均不能覆盖新任",
 });
 test("标准大宋常税两成，增收不提高税率，地方免征照常", () => {
   const s = start();
-  assert.equal(monthlyTax(s), 10726);
-  assert.equal(balance(s).net, 4418);
+  assert.equal(monthlyTax(s), 10766);
+  assert.equal(balance(s).net, 4458);
   assert.ok(s.cities.every((c) => c.rate === 20));
   const c = { ...s.cities[0], pop: 10000, wealth: 100 };
   assert.equal(assessment(c).due, 60);
@@ -185,7 +185,7 @@ test("标准大宋常税两成，增收不提高税率，地方免征照常", ()
   assert.equal(assessment(c, 20, "免征").due, 0);
   assert.equal(assessment(c, 20, "减半").due, 30);
   assert.equal(openFree(s), "");
-  assert.equal(balance(s).net, 9106);
+  assert.equal(balance(s).net, 9160);
   assert.equal(s.money, 25000);
   reload(s);
 });

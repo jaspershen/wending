@@ -28,11 +28,11 @@ function roundtrip(s: Game) {
   assert.deepEqual(decode(JSON.stringify(s)), s);
 }
 
-test("河套七地与宋、北汉、辽相接，内战与旧军府编号互不冲突", () => {
+test("河套七地与宋、辽相接，内战与旧军府编号互不冲突", () => {
   const s = newCampaign(1, 959);
   const r = realms(s).find((r) => r.id === hetao)!;
-  assert.deepEqual(new Set(r.neighbors), new Set([7, 1, 2]));
-  assert.equal(r.guards, 16900);
+  assert.deepEqual(new Set(r.neighbors), new Set([7, 2]));
+  assert.equal(r.guards, 11000);
   assert.deepEqual(r.cities, [312, 313, 314, 315, 316, 317, 318]);
   assert.equal(terrain(313), 2);
   assert.equal(terrain(317), 3);
@@ -97,7 +97,9 @@ test("旧档保留原有军区名、将领、条约、军团和战场", () => {
   }
 });
 test("已统一旧档不再出现敌国或额外兵力", () => {
-  const s = newCampaign(1, 959);
+  const s = decode(
+    readFileSync(new URL("./fixtures/v70-liao.json", import.meta.url), "utf8"),
+  );
   const old = {
     ...s,
     version: 62,

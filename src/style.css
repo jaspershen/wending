@@ -3262,13 +3262,9 @@ input[type="range"] {
   border-radius: 5px;
   border: 1px solid #c1a05c;
 }
-.zone-tools button {
-  font-size: 14px;
-  min-height: 38px;
-  padding: 0 12px;
-}
-.zone-tools button + button {
-  border-left: 1px solid #be985896;
+.zone-tools span {
+  padding: 8px 10px;
+  font-size: 13px;
 }
 .military-tabs {
   grid-template-columns: 1.25fr 1fr 1.28fr 1fr 1fr 1fr;
@@ -9669,5 +9665,40 @@ nav button {
   }
   .map .map-tools button {
     padding-inline: 4px;
+  }
+}
+
+.map .army-tag span {white-space:nowrap;}
+.map .army-tag [data-estimate="true"] {letter-spacing:0;font-size:11px;}
+.origin-note {margin:8px 0 12px;border:1px solid #bea577;border-radius:5px;background:#fff7e4;font-size:14px;}
+.origin-note summary {cursor:pointer;color:#22544b;padding:10px 8px;font-weight:700;}
+.origin-note p {margin:0 10px 9px;line-height:1.6;}
+.map.defense .pin.place {font-size:12px;}
+@media(max-width:420px){
+  .realm-directory .realm-row>b {font-size:12px;}
+  .city-search .city-link>span:nth-child(3){font-size:11px;overflow-wrap:anywhere;}
+}
+
+
+@media (max-width: 1000px), (max-height: 620px) {
+  .map aside .map-scout {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin: 0;
+    padding: 6px 2px;
+    color: #fcebbf;
+    background: #23544c;
+    border-color: #183f39;
+    white-space: nowrap;
+  }
+  .map aside:has(.map-scout) .arms-weather {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .map aside:has(.map-scout) .stats b {
+    white-space: nowrap;
+    font: bold 12px system-ui;
   }
 }

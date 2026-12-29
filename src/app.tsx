@@ -1,3 +1,4 @@
+import { mapDeployments, garrisonText } from "./recon.ts";
 import { steppe } from "./liao.ts";
 import { PolicyDesk } from "./policy-view.tsx";
 import { startEmpire } from "./statecraft.ts";
@@ -63,7 +64,7 @@ import { incoming, strengthOf } from "./invasions.ts";
 import { difficulties } from "./opposition.ts";
 import { Growth } from "./growth.tsx";
 import { Treasury } from "./treasury.tsx";
-import { deployments, type Deployment as MapForce } from "./deployments.ts";
+import { type Deployment as MapForce } from "./deployments.ts";
 import {
   ForceLayer,
   SituationList,
@@ -141,7 +142,6 @@ import {
   near,
   newCampaign,
   raidStrength,
-  guardsAt,
   districtDefense,
   army,
   rations,
@@ -461,11 +461,8 @@ function App({
     [toast, tell] = useState(notice);
   const [zoom, scale] = useState(() => {
       try {
-        return ["districts", "land"].includes(
-          localStorage.getItem("wd959-map") ?? "",
-        )
-          ? 1.75
-          : 1;
+        const saved = localStorage.getItem("wd959-map");
+        return saved === "districts" ? 3 : saved === "land" ? 1.75 : 1;
       } catch {
         return 1;
       }
@@ -525,9 +522,10 @@ function App({
     open("势力详情", id !== country);
   }
   function switchMap(mode: "districts" | "territory" | "land") {
-    if (mode === "districts" && !defense) {
-      scale(1.75);
-      if (!own) select(capital(s));
+    if (mode === "districts") {
+      setForces(true);
+      scale(Math.max(zoom, 3));
+      requestAnimationFrame(() => center(city));
     }
     if (defense && mode !== "districts") {
       scale(1);
@@ -658,11 +656,14 @@ function App({
   } | null>(null);
   const locations = districts;
   const [showForces, setForces] = useState(true);
-  const [chosenForce, setChosenForce] = useState(0);
-  const tactical = zoom >= 3 && showForces;
+  const [chosenForce, setChosenForce] = useState<MapForce>();
+  const tactical = defense || (zoom >= 3 && showForces);
   const showRows = !b && (tactical || scene === "兵势" || scene === "兵力部署");
-  const rows = useMemo(() => (showRows ? deployments(s) : []), [s, showRows]);
-  const theaterTown = rows[chosenForce]?.target ?? city;
+  const rows = useMemo(
+    () => (showRows ? mapDeployments(s) : []),
+    [s, showRows],
+  );
+  const theaterTown = chosenForce?.target ?? city;
   const layout = useMemo(
     () =>
       tactical && !b
@@ -671,15 +672,23 @@ function App({
             rows,
             width,
             height,
-            panel && !defense ? city : -1,
+            panel || defense ? city : -1,
             capitals,
           )
         : null,
     [tactical, b, s, rows, width, height, panel, defense, city, capitals],
   );
   function showDeployment(d: MapForce) {
-    setChosenForce(rows.indexOf(d));
+    select(d.target);
+    setChosenForce(d);
     open("兵力部署");
+  }
+  function inspectDeployment(i: number) {
+    const row = rows.find(
+      (d) =>
+        d.kind === "驻军" && d.target === i && d.owner === s.cities[i].owner,
+    );
+    if (row) showDeployment(row);
   }
   function jumpToForce(d: MapForce) {
     const point = at(s.day, d);
@@ -723,7 +732,6 @@ function App({
     scale(next);
   }
   function locate(i: number) {
-    if (defense) switchMap("territory");
     open("");
     scale(Math.max(zoom, 5));
     focus(i);
@@ -819,9 +827,9 @@ function App({
   }, [scene, busy, view]);
   const pendingPapers = due(s);
   const urgentCount = pendingPapers.filter((p) => p.urgent).length;
-  const [spy, selectSpy] = useState({ enemy: -1, reports: false });
-  function spies(enemy = -1, reports = false) {
-    selectSpy({ enemy, reports });
+  const [spy, selectSpy] = useState({ enemy: -1, reports: false, preset: "" });
+  function spies(enemy = -1, reports = false, preset = "") {
+    selectSpy({ enemy, reports, preset });
     if (reports && s.intel.unread)
       update((g) => {
         g.intel.unread = 0;
@@ -1266,14 +1274,11 @@ function App({
                 land={map === "land"}
                 relief={assets.relief}
                 detail={zoom > 1}
-                pick={focus}
+                pick={defense ? inspectDeployment : focus}
                 all={all}
                 inspect={inspect}
-                selected={panel && !defense ? city : -1}
+                selected={panel || defense ? city : -1}
                 defense={defense}
-                zone={zone}
-                width={width}
-                height={height}
                 marked={layout?.marked}
               />
               {layout && (
@@ -1282,7 +1287,7 @@ function App({
                   layout={layout}
                   s={s}
                   select={showDeployment}
-                  selected={panel && !defense ? city : -1}
+                  selected={panel || defense ? city : -1}
                 />
               )}
               {!layout &&
@@ -1330,52 +1335,53 @@ function App({
                     <Swords size={15} />
                   </button>
                 ))}
-              {!defense &&
-                s.cities.map((t, i) =>
-                  !named.has(i) || layout?.marked.has(i) ? (
-                    <button
-                      className={
-                        "pin dot " +
-                        (capitals.has(i) ? "important " : "") +
-                        (zoom === 1 ? "far" : "")
-                      }
-                      key={i}
-                      aria-label={t.name}
-                      style={{
-                        left: locations[i].x + "%",
-                        top: locations[i].y + "%",
-                        color: inks[t.owner],
-                      }}
-                      onClick={() => locate(i)}
-                    />
-                  ) : (
-                    <button
-                      key={i}
-                      aria-label={t.name}
-                      className={
-                        "pin place " +
-                        (capitals.has(i) ? "capital " : "") +
-                        (i === city && panel ? "current" : "")
-                      }
-                      onClick={() => focus(i)}
-                      style={{
-                        left: locations[i].x + "%",
-                        top: locations[i].y + "%",
-                      }}
-                    >
-                      <i
-                        className="city-marker"
-                        style={{ background: inks[t.owner] }}
-                      ></i>
-                      <b style={{ color: inks[t.owner] }}>
-                        {t.name}
-                        {map === "land" && zoom >= 5
-                          ? "·" + landNames[terrain(i)]
-                          : ""}
-                      </b>
-                    </button>
-                  ),
-                )}
+              {s.cities.map((t, i) =>
+                defense &&
+                (zoom < 3 || layout?.marked.has(i)) ? null : !named.has(i) ||
+                  layout?.marked.has(i) ? (
+                  <button
+                    className={
+                      "pin dot " +
+                      (capitals.has(i) ? "important " : "") +
+                      (zoom === 1 ? "far" : "")
+                    }
+                    key={i}
+                    aria-label={t.name}
+                    style={{
+                      left: locations[i].x + "%",
+                      top: locations[i].y + "%",
+                      color: inks[t.owner],
+                    }}
+                    onClick={() => (defense ? inspectDeployment(i) : locate(i))}
+                  />
+                ) : (
+                  <button
+                    key={i}
+                    aria-label={t.name}
+                    className={
+                      "pin place " +
+                      (capitals.has(i) ? "capital " : "") +
+                      (i === city && panel ? "current" : "")
+                    }
+                    onClick={() => (defense ? inspectDeployment(i) : focus(i))}
+                    style={{
+                      left: locations[i].x + "%",
+                      top: locations[i].y + "%",
+                    }}
+                  >
+                    <i
+                      className="city-marker"
+                      style={{ background: inks[t.owner] }}
+                    ></i>
+                    <b style={{ color: inks[t.owner] }}>
+                      {t.name}
+                      {map === "land" && zoom >= 5
+                        ? "·" + landNames[terrain(i)]
+                        : ""}
+                    </b>
+                  </button>
+                ),
+              )}
             </div>
           </div>
         </div>
@@ -1451,7 +1457,7 @@ function App({
         ) : defense ? (
           <button className="objective" onClick={() => military(4)}>
             <Flag size={16} />
-            军区总览 · {bases(s).length}
+            军区管理 · {bases(s).length}
             <ChevronRight size={15} />
           </button>
         ) : (
@@ -1519,7 +1525,7 @@ function App({
               onClick={() => switchMap("districts")}
             >
               <Shield />
-              军区
+              军队部署
             </button>
             <button
               aria-pressed={map === "land"}
@@ -1535,8 +1541,7 @@ function App({
         </div>
         {defense && (
           <div className="zone-tools">
-            <button onClick={() => zone(-1)}>＋ 新设军区</button>
-            <button onClick={() => enlist()}>募兵</button>
+            <span>点州查兵 · 他国据报</span>
           </div>
         )}
         {map === "land" ? (
@@ -1565,7 +1570,7 @@ function App({
         ) : (
           <small className="map-note">
             {defense
-              ? "彩色为我方军区 · 点色块查看"
+              ? "点州城查看部署"
               : zoom === 1
                 ? "周末州府 · " + s.cities.length + " 城"
                 : zoom + "× · 点城查看"}
@@ -1589,7 +1594,7 @@ function App({
           <button
             aria-label="定位"
             onClick={() => {
-              scale(1);
+              scale(defense ? 3 : 1);
               focus(city);
             }}
           >
@@ -1660,7 +1665,7 @@ function App({
                     own
                       ? cityDefense(s, depot(s, city)) +
                         (depot(s, city) === capital(s) ? army(s) : 0)
-                      : guardsAt(s, city),
+                      : garrisonText(s, city, true),
                   ],
                   [Castle, "城防", c.wall],
                   [UserRound, "流民", c.refugees],
@@ -1669,12 +1674,21 @@ function App({
                 <div key={n}>
                   <Icon />
                   {n}
-                  <b>{fmt(v)}</b>
+                  <b>{typeof v === "string" ? v : fmt(v)}</b>
                 </div>
               ))}
             </div>
             <Weather id={city} day={s.day} />
-            <CityTroops s={s} id={own ? depot(s, city) : city} />
+            {own ? (
+              <CityTroops s={s} id={depot(s, city)} />
+            ) : (
+              <button
+                className="wide map-scout"
+                onClick={() => spies(c.owner, false, c.id)}
+              >
+                刺探{c.name}军情
+              </button>
+            )}
             {own && city !== depot(s, city) && !!(c.imperial || c.royal) && (
               <button className="outpost" onClick={() => military(3)}>
                 {c.name}前哨 · 亲军 {fmt(c.royal)}　禁军 {fmt(c.imperial)} ›
@@ -1897,6 +1911,7 @@ function App({
                   enabled={!!layout}
                   jump={jumpToForce}
                   toggle={() => {
+                    if (defense) switchMap("territory");
                     setForces(!layout);
                     if (!layout && zoom < 3) changeZoom(3);
                     open("");
@@ -1908,7 +1923,14 @@ function App({
                   s={s}
                   rows={rows}
                   target={theaterTown}
-                  picked={rows[chosenForce]}
+                  picked={chosenForce}
+                  scout={() =>
+                    spies(
+                      s.cities[theaterTown].owner,
+                      false,
+                      s.cities[theaterTown].id,
+                    )
+                  }
                   jump={jumpToForce}
                   locate={locate}
                   command={() => military(0, theaterTown)}
@@ -2005,6 +2027,7 @@ function App({
                 <SpyDesk
                   s={s}
                   initial={spy.enemy}
+                  preset={spy.preset}
                   reports={spy.reports}
                   update={update}
                 />
@@ -2386,7 +2409,7 @@ function App({
                   </p>
                   <h3>划区与选兵</h3>
                   <p>
-                    新局十三军区自动配齐主副将。军务的「军区」可补空缺。每月视军情择一件大臣荐将或将领请调上呈，在御览台准奏、另选或驳回。地图切到「军区」，点色块查看辖州与将领。可设立、合并、撤销军区，也可调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
+                    新局十三军区自动配齐主副将。军务的「军区」可补空缺。每月视军情择一件大臣荐将或将领请调上呈，在御览台准奏、另选或驳回。地图切到「军队部署」，点州城或军标查看我军实数和他国军报。边哨估报邻州，腹地需派密探。点本州军区名查看辖州与将领。可设立、合并、撤销军区，也可调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
                   </p>
                   <h3>攻取京师</h3>
                   <p>
@@ -3156,7 +3179,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.91　{cache}</p>
+                  <p>陈桥风云　V0.92　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

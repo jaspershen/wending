@@ -1,3 +1,4 @@
+import { report, band, garrisonText } from "./recon.ts";
 import { StaffRequest, Vacancies } from "./appointments-view.tsx";
 import { useSubpage } from "./navigation.tsx";
 import { CampaignDesk } from "./planning-view.tsx";
@@ -1963,6 +1964,23 @@ function ScoutReport({ s, city }: { s: Game; city: number }) {
   const c = s.cities[city];
   const seat = courtSeat(s, c.owner) === city;
   const cut = disrupted(s, city);
+  const intel = report(s, city);
+  if (!intel.exact)
+    return (
+      <div className="scout-report">
+        <b>
+          {intel.source} · 守军 {garrisonText(s, city)}
+        </b>
+        <small>
+          {intel.unknown
+            ? "敌情未明"
+            : "预计迎战 " + band(c.guards + total) + " 人"}
+          。刺探本州可查守将与援军来源。
+          {seat ? "国主驻此，守军反击增强 25%。" : ""}
+          {cut ? "粮道已断，反击减弱 20%。" : ""}
+        </small>
+      </div>
+    );
   if (!s.difficulty)
     return (
       <small>
@@ -2106,10 +2124,10 @@ export function Deployment({
             ? strategic
               ? "会齐后自主出击"
               : "集结后再选目标"
-            : "守军 " + fmt(c.guards) + "　城防 " + c.wall}
+            : "守军 " + garrisonText(s, city) + "　城防 " + c.wall}
         </span>
       </div>
-      {!staging && !host && (
+      {!staging && !host && report(s, city).exact && (
         <small>预计守将 · {enemyLabel(s, rivalFor(s, c.owner, city))}</small>
       )}
       {host && (
@@ -2131,9 +2149,13 @@ export function Deployment({
           </strong>
           <small>
             {exits(s, city).length
-              ? "破城时参战余部至少 " +
-                fmt(sealForce(s, city, c.guards + enemyRelief(s, city).total)) +
-                " 人方可截获国主（按预计守军计算）。也可先夺取周边州府，切断退路。"
+              ? !report(s, city).exact
+                ? "刺探此州可估算截获国主所需兵力。也可先切断退路。"
+                : "破城时参战余部至少 " +
+                  fmt(
+                    sealForce(s, city, c.guards + enemyRelief(s, city).total),
+                  ) +
+                  " 人方可截获国主（按预计守军计算）。也可先夺取周边州府，切断退路。"
               : "退路已断，攻克此城即可俘获国主。"}
             标准与困难下，俘君后仍须削弱敌军、夺取州城，才能迫降。
           </small>
@@ -2572,7 +2594,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
         >
           {ids.map((i) => (
             <option key={i} value={i}>
-              {s.cities[i].name} · 守军 {fmt(s.cities[i].guards)} · {eta(i)} 日
+              {s.cities[i].name} · 守军 {garrisonText(s, i)} · {eta(i)} 日
             </option>
           ))}
         </select>
@@ -3101,11 +3123,7 @@ export function Command({
   );
   const targets = possible
     .filter((i) => filter === -1 || s.cities[i].owner === filter)
-    .sort(
-      (a, b) =>
-        Number(!!reason(s, a)) - Number(!!reason(s, b)) ||
-        s.cities[a].guards - s.cities[b].guards,
-    );
+    .sort((a, b) => Number(!!reason(s, a)) - Number(!!reason(s, b)) || a - b);
   const [personal, regular, local] = rolls(s);
   const opponents = factions.filter((_, i) => s.wars[i]);
   return (
@@ -3349,7 +3367,7 @@ export function Command({
             >
               {s.cities[i].name} · {realmName(s, s.cities[i].owner)}
               <small>
-                守军 {fmt(s.cities[i].guards)}　城防 {s.cities[i].wall}　
+                守军 {garrisonText(s, i)}　城防 {s.cities[i].wall}　
                 {reason(s, i) || "可出征 →"}
               </small>
             </button>

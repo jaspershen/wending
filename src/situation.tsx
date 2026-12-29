@@ -1,3 +1,4 @@
+import { forceText } from "./recon.ts";
 import { unit } from "./theaters.ts";
 import { PowerLine } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
@@ -17,7 +18,7 @@ import { progress, type Deployment } from "./deployments.ts";
 import { terrain } from "./arms.ts";
 import { travel, fmt, corps, sum, type Game } from "./game.ts";
 import { foreignStaff } from "./command.ts";
-import { district } from "./regions.ts";
+import { district, foreignDistrict } from "./regions.ts";
 
 type Point = { x: number; y: number };
 function destination(d: Deployment) {
@@ -85,6 +86,13 @@ export function placeForces(
   const groups = new Map<string, Deployment[]>();
   const important = new Set<number>([selected]);
   for (const d of rows) {
+    if (
+      d.kind === "驻军" &&
+      d.target !== selected &&
+      ((d.estimate === "待探" && !capitals.has(d.target)) ||
+        (!d.count && !d.estimate))
+    )
+      continue;
     const r = d.route;
     if (d.kind !== "驻军") important.add(d.target);
     if (r) important.add(r.origin);
@@ -97,7 +105,7 @@ export function placeForces(
           r.arrival,
           d.meet?.origin,
         ].join("/")
-      : "town" + d.target;
+      : "town" + d.target + "/" + d.owner;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(d);
   }
@@ -380,11 +388,19 @@ export function ForceLayer({
                     ? part[0].commander.split("、")[0]
                     : "";
               return (
-                <span key={j} className={side(s, part[0])}>
-                  {label ? <em>{label}</em> : <Icon size={13} />}{" "}
-                  {part.some((d) => d.estimate)
-                    ? "待探"
-                    : fmt(sum(part.map((r) => r.count)))}
+                <span
+                  key={j}
+                  className={side(s, part[0])}
+                  data-estimate={part.some((r) => r.estimate)}
+                >
+                  {part.some(
+                    (r) => r.estimate && r.estimate !== "待探",
+                  ) ? null : label ? (
+                    <em>{label}</em>
+                  ) : (
+                    <Icon size={13} />
+                  )}{" "}
+                  {forceText(part, true)}
                 </span>
               );
             })}
@@ -408,7 +424,9 @@ export function SituationList({
   const field = rows
     .filter((d) => d.kind !== "驻军")
     .sort((a, b) => Number(b.kind === "来袭") - Number(a.kind === "来袭"));
-  const camps = rows.filter((d) => d.kind === "驻军" && d.owner === s.side);
+  const camps = rows.filter(
+    (d) => d.kind === "驻军" && d.owner === s.side && d.count > 0,
+  );
   return (
     <>
       <button className="wide teal" onClick={toggle}>
@@ -421,26 +439,36 @@ export function SituationList({
         <b className="foreign">他国</b>
       </div>
       <small>
-        放大至 3
-        倍显示兵力。实线为已行路程，虚线为余程，红色虚线为敌军进攻方向，金色点线为粮道，点「粮」可调度后勤。点下方部队可定位，点地图军标看详情。
+        我军按名册实报，盟军依通报。邻州由边哨估报，腹地无报则待探。点地图任一州可派密探，得手后
+        30
+        日内显示该州实数。实线为已行路程，虚线为余程，红色虚线为敌军进攻方向，金色点线为粮道，点「粮」可调度后勤。点下方部队可定位，点地图军标看详情。
       </small>
       {(
         [
           ["战场与行军", field],
-          ["我方大营", camps],
+          ["我方驻军", camps],
+          [
+            "他国驻军情报",
+            rows.filter(
+              (d) =>
+                d.kind === "驻军" &&
+                d.owner !== s.side &&
+                d.estimate !== "待探",
+            ),
+          ],
         ] as const
       ).map(([title, list]) => (
         <section key={title} className="army-directory">
           <h4>
             {title} · {list.length}
           </h4>
-          {!list.length && <small>暂无出征、调动或来袭部队。</small>}
+          {!list.length && <small>暂无记录。</small>}
           {list.map((d, i) => (
             <button key={i} onClick={() => jump(d)}>
               <span>
                 <strong>{routeText(s, d)}</strong>
                 <small>
-                  {d.name} · {d.status}
+                  {d.name} · {d.source ?? d.status}
                   {d.route ? " · 余 " + (d.route.arrival - s.day) + " 日" : ""}
                 </small>
               </span>
@@ -459,13 +487,15 @@ export function SituationDetail({
   jump,
   target,
   picked,
+  scout,
   locate,
   command,
   dispatchUnit,
   zone,
   inspect,
 }: {
-  picked: Deployment;
+  picked?: Deployment;
+  scout: () => void;
   target: number;
   locate: (i: number) => void;
   command: () => void;
@@ -477,7 +507,9 @@ export function SituationDetail({
     mine = city.owner === s.side;
   const staff = mine
     ? []
-    : foreignStaff(s, city.owner).filter((p) => p.zone === district(target));
+    : foreignStaff(s, city.owner).filter(
+        (p) => p.zone === foreignDistrict(s, target),
+      );
   const troops = rows.filter((d) => d.target === target);
   const local = troops.filter((d) => !d.route);
   const moving = troops
@@ -491,13 +523,11 @@ export function SituationDetail({
     ["驻扎与交战", local],
     ["在途", moving],
   ];
-  if (picked.route) sections.reverse();
+  if (picked?.route) sections.reverse();
   const summary = (home: boolean) =>
-    fmt(
-      sum(
-        local
-          .filter((d) => !d.allied && (d.owner === s.side) === home)
-          .map((d) => d.count),
+    forceText(
+      local.filter((d) =>
+        home ? d.owner === s.side : d.owner === city.owner && !d.allied,
       ),
     );
   return (
@@ -526,20 +556,16 @@ export function SituationDetail({
           {mine && moving.some((d) => d.kind === "来袭") && (
             <span>
               预计来袭{" "}
-              <b>
-                {moving.find((d) => d.estimate)?.estimate ??
-                  fmt(
-                    sum(
-                      moving
-                        .filter((d) => d.kind === "来袭")
-                        .map((d) => d.count),
-                    ),
-                  )}
-              </b>
+              <b>{forceText(moving.filter((d) => d.kind === "来袭"))}</b>
             </span>
           )}
         </div>
       </div>
+      {!mine && (
+        <button className="wide teal" onClick={scout}>
+          刺探{city.name}军情
+        </button>
+      )}
       <div className="army-links">
         <button onClick={() => locate(target)}>定位州城</button>
         <button onClick={mine ? zone : inspect}>
@@ -563,10 +589,14 @@ export function SituationDetail({
                   <div className={"army-row " + side(s, d)} key={i}>
                     <div>
                       <strong>{d.name}</strong>
-                      <b>{d.estimate ?? fmt(d.count)} 人</b>
+                      <b>
+                        {d.estimate === "待探"
+                          ? "待探"
+                          : (d.estimate ?? fmt(d.count)) + " 人"}
+                      </b>
                     </div>
                     <small>
-                      {d.status}
+                      {d.source} · {d.status}
                       {d.commander
                         ? " · " +
                           (d.route && d.kind === "军团" ? "军团将领 " : "") +
@@ -579,10 +609,11 @@ export function SituationDetail({
                     {d.kind === "驻军" &&
                       !mine &&
                       d.owner === city.owner &&
+                      !d.estimate &&
                       !d.commander &&
                       staff.length > 0 && (
                         <small>
-                          {district(target).name} ·{" "}
+                          {foreignDistrict(s, target).name} ·{" "}
                           {staff
                             .map((p) => p.role + s.officers[p.id].name)
                             .join("、")}

@@ -64,7 +64,7 @@ test("V0.52 升级不追溯列国关系，首次议约后重读不改变局势",
 });
 test("进贡修城、实兵出援、伤亡入册，同月不重复结算", () => {
   // With Hetao on the map, this seed gives Jingnan a defensive battle on day 240.
-  const s = scene(960),
+  const s = scene(12),
     p = patron(s, 6)!;
   const seat = s.cities[courtSeat(s, 4)];
   seat.wall = 40;
@@ -172,7 +172,9 @@ test("国势和睦年满纳土，原军原地留编，战事或我方条约阻�
   }
   assert.equal(s.day + 30, p.until);
   const towns = s.cities.filter((c) => c.owner === 6);
-  const guards = towns.map((c) => c.guards + 195);
+  const guards = towns.map(
+    (c) => c.guards + Math.max(0, Math.min(195, 9500 - c.guards)),
+  );
   const arm = totalArmy(s);
   const blocked = structuredClone(s);
   blocked.truce[6] = s.day + 40;

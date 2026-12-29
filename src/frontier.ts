@@ -126,15 +126,55 @@ export const realmsOfFrontier = [
     houses: "王贺拓",
     branch: ["丰州府", "阴山军", "王景元", "贺兰川"],
   },
+  {
+    name: "清源军",
+    region: "泉漳",
+    ruler: "留从效",
+    seat: "泉州",
+    bio: "留从效据泉、漳，奉南唐正朔而自掌军政，通商海外。剧本按实际控制单列。",
+    staff: ["张汉思", "陈洪进"],
+    army: "清源水军",
+    land: 1,
+    order: [2, 1, 0],
+    color: "#83c6dd",
+    ink: "#144c62",
+    titles: "泉漳",
+    houses: "留张陈",
+    branch: ["泉州府", "漳州军", "留绍基", "陈文显"],
+  },
+  {
+    name: "凉州诸部",
+    region: "武威",
+    ruler: "诸部首领",
+    seat: "凉州",
+    bio: "凉州蕃汉军民与诸部共守武威，扼河西东口。为便于推演合为一方，首领、将领与部界为设定。",
+    staff: ["折逋延河", "温末罗丹"],
+    army: "武威诸骑",
+    land: 0,
+    order: [0, 2, 1],
+    color: "#dab68a",
+    ink: "#713821",
+    titles: "凉武",
+    houses: "折温罗",
+    branch: ["凉州府", "武威军", "折逋延川", "温末桑杰"],
+  },
 ];
+export const roster91 = priorOfficers + songStaff.length,
+  factions91 = priorFactions + songStaff.length;
 export const oldTowns = 284,
   oldOfficers = 44,
   oldFactions = 70,
   oldSplit = 54;
 export const frontierId = (i: number) =>
-  i < 6 ? oldFactions + i : hetao + (i - 6) * 5;
+  i < 6 ? oldFactions + i : i === 6 ? hetao : factions91 + (i - 7) * 5;
 export const frontierIndex = (id: number) =>
-  id < 76 ? id - oldFactions : id < hetao ? -1 : 6 + (id - hetao) / 5;
+  id < 76
+    ? id - oldFactions
+    : id === hetao
+      ? 6
+      : id < factions91
+        ? -1
+        : 7 + (id - factions91) / 5;
 export const frontier = (id: number) => realmsOfFrontier[frontierIndex(id)];
 // Keep the parallel tables for names, rulers, map fills and inks in save order.
 export function frontierSlots<T>(realms: T[], rebels: T[], splits: T[]) {
@@ -142,33 +182,44 @@ export function frontierSlots<T>(realms: T[], rebels: T[], splits: T[]) {
     ...realms.slice(0, 6),
     ...rebels.slice(0, 12),
     ...splits.slice(0, 12),
-    ...realms
-      .slice(6)
-      .flatMap((r, i) => [
+    realms[6],
+    ...rebels.slice(12, 14),
+    ...splits.slice(12, 14),
+    ...rebels.slice(14, roster91 - oldOfficers),
+    ...realms.slice(7).flatMap((r, i) => {
+      const j = roster91 - oldOfficers + 2 * i;
+      return [
         r,
-        ...rebels.slice(12 + 2 * i, 14 + 2 * i),
-        ...splits.slice(12 + 2 * i, 14 + 2 * i),
-      ]),
-    ...rebels.slice(priorOfficers - oldOfficers),
+        ...rebels.slice(j, j + 2),
+        ...splits.slice(14 + 2 * i, 16 + 2 * i),
+      ];
+    }),
   ];
 }
 export const rebelId = (index: number) =>
-  index >= priorOfficers
-    ? priorFactions + index - priorOfficers
-    : index < oldOfficers
-      ? 11 + index - 1
-      : index < officersBeforeHetao
-        ? 76 + index - oldOfficers
-        : hetao +
-          5 * Math.floor((index - officersBeforeHetao) / 2) +
-          1 +
-          ((index - officersBeforeHetao) % 2);
+  index >= roster91
+    ? factions91 +
+      Math.floor((index - roster91) / 2) * 5 +
+      1 +
+      ((index - roster91) % 2)
+    : index >= priorOfficers
+      ? priorFactions + index - priorOfficers
+      : index < oldOfficers
+        ? 11 + index - 1
+        : index < officersBeforeHetao
+          ? 76 + index - oldOfficers
+          : hetao +
+            5 * Math.floor((index - officersBeforeHetao) / 2) +
+            1 +
+            ((index - officersBeforeHetao) % 2);
 export const splitId = (k: number) =>
   k < 8 ? oldSplit + 2 * k : k < 14 ? 88 + 2 * (k - 8) : frontierId(k - 8) + 3;
 const additionalSlot = (id: number) =>
-  id >= hetao && id < frontierId(realmsOfFrontier.length)
-    ? (id - hetao) % 5
-    : -1;
+  id >= hetao && id < priorFactions
+    ? id - hetao
+    : id >= factions91 && id < frontierId(realmsOfFrontier.length)
+      ? (id - factions91) % 5
+      : -1;
 export const isRebel = (id: number) =>
   (id >= 11 && id < oldSplit) ||
   (id >= 76 && id < 88) ||

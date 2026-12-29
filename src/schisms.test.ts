@@ -66,7 +66,7 @@ test("V0.50 旧档追加独立国别，原军令、条约、朝局和兵额逐�
     schisms,
     ...rest
   } = reload(decode(raw));
-  assert.equal(version, 70);
+  assert.equal(version, 71);
   assert.deepEqual(
     {
       ...rest,
@@ -187,13 +187,16 @@ test("干涉调用真实军团、将领、兵源，战时禁止强行和谈，�
   assert.ok(intervene(s, { kind: 3, id }));
   reload(s);
 });
-test("十四国内战并行八百日，逐日存档有效，和谈或吞并后各有结局", () => {
+test("各国内战并行八百日，逐日存档有效，和谈或吞并后各有结局", () => {
   const s = game();
   s.money = 200000;
   s.grain = 200000;
-  for (const id of origins) assert.equal(intervene(s, { kind: 0, id }), "");
+  const eligible = origins.filter(
+    (id) => s.cities.filter((c) => c.owner === id).length >= 3,
+  );
+  for (const id of eligible) assert.equal(intervene(s, { kind: 0, id }), "");
   days(s, 10);
-  assert.equal(s.schisms.wars.length, origins.length);
+  assert.equal(s.schisms.wars.length, eligible.length);
   for (let i = 0; i < 800; i++) {
     days(s, 1);
     assert.ok(valid(s), "day " + s.day);

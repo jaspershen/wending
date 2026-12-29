@@ -29,7 +29,7 @@ function days(s: Game, n: number) {
   assert.equal(s.day, end);
   assert.ok(valid(s));
 }
-function scenario(seed = 959, n = 35) {
+function scenario(seed = 19, n = 35) {
   const s = newCampaign(1, seed);
   s.nextRaid = 90000;
   s.grain = 500000;
@@ -43,7 +43,7 @@ function reload(s: Game) {
   return g;
 }
 test("外战真实发生后，来使可在御览台等候，不强迫参战", () => {
-  const s = scenario(959, 34);
+  const s = scenario(19, 34);
   assert.equal(invitation(s), undefined);
   assert.equal(relation(s, 4, 10)?.kind, "交战");
   s.survey.stops[6] = true;
@@ -71,7 +71,7 @@ test("外战真实发生后，来使可在御览台等候，不强迫参战", ()
   reload(g);
 });
 test("联名国书分别立约，宣战只开战场，后续议和各自决定", () => {
-  const s = scenario(10),
+  const s = scenario(71),
     { p, w } = invitation(s)!;
   assert.equal(p.partner, 9);
   const { fronts, legions, moves } = structuredClone(s);
@@ -114,7 +114,7 @@ test("谢绝与到期均不扣政令、不宣战，旧战双方不轮番来邀",
   }
 });
 test("盟友求援不刷新原约，原本已在交战可只结盟", () => {
-  const s = scenario(959, 34),
+  const s = scenario(19, 34),
     g = reload(s);
   signPact(s, 10, false);
   const until = bond(s, 10)!.until;
@@ -141,7 +141,7 @@ test("国书只对原战争有效，另签和约、联名关系破裂和缺少�
     "政令不足",
     "向邀请国宣战",
   ]) {
-    const s = scenario(10),
+    const s = scenario(71),
       { p, w } = invitation(s)!;
     if (change === "两国议和") peace(s, w, "罢兵");
     if (change === "我方停战") s.truce[p.enemy] = s.day + 60;

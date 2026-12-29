@@ -34,7 +34,7 @@ const anchors = [
   ["桂管", "桂州"],
   ["琼崖", "琼州"],
   ["湖南", "潭州"],
-  ...realmsOfFrontier.map((r) => [r.region, r.seat]),
+  ...realmsOfFrontier.slice(0, 7).map((r) => [r.region, r.seat]),
   ["临潢", "临潢府"],
   ["漠北", "胪朐河"],
   ["漠南", "阴山北麓"],
@@ -76,6 +76,38 @@ const byCity = seats.map(([, side], i) => {
 });
 for (const r of regions)
   r.cities.sort((a, b) => distance(a, r.hub) - distance(b, r.hub));
+// Foreign commands keep their original geography even if the player redraws
+// a captured district. Preserve the pre-960 scenario for old campaigns.
+const indexOf = (name: string) => seats.findIndex((c) => c[0] === name);
+const lin = indexOf("麟州"),
+  quan = indexOf("泉州");
+export const regions960 = regions.map((z) => ({
+  ...z,
+  cities:
+    seats[z.hub][0] === "夏州"
+      ? [...z.cities, lin]
+      : z.cities.filter((i) => i !== lin),
+}));
+for (const [name, towns] of [
+  ["武威军区", ["凉州"]],
+  ["闽北军区", ["建州", "剑州·闽", "汀州"]],
+] as const) {
+  const cities = towns.map(indexOf);
+  for (const z of regions960)
+    z.cities = z.cities.filter((i) => !cities.includes(i));
+  regions960.push({
+    id: regions960.length,
+    name,
+    chief: -1,
+    deputy: -1,
+    hub: cities[0],
+    cities,
+  });
+}
+export const originalRegions = (s: Game) =>
+  s.cities[quan]?.cap ? regions960 : regions;
+export const foreignDistrict = (s: Game, i: number) =>
+  originalRegions(s).find((z) => z.cities.includes(i))!;
 // Zones are replaced as a whole when their boundaries change. The index
 // is derived, never serialized, and never shared between campaigns.
 const indices = new WeakMap<Zone[], Zone[]>();

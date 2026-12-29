@@ -13,7 +13,7 @@ import { activeIntel } from "./intel-state.ts";
 import { defectorRealm } from "./captivity.ts";
 import type { Conflict } from "./war.ts";
 import type { Game } from "./game.ts";
-import { district, regions } from "./regions.ts";
+import { foreignDistrict, originalRegions } from "./regions.ts";
 
 const courts = [
   "柴宗训",
@@ -63,8 +63,9 @@ export const roster = [
   ...additions,
   "李筠",
   "王彦超",
-  ...realmsOfFrontier.flatMap((r) => r.staff),
+  ...realmsOfFrontier.slice(0, 7).flatMap((r) => r.staff),
   ...songStaff,
+  ...realmsOfFrontier.slice(7).flatMap((r) => r.staff),
 ];
 export const rebelBase = courts.length;
 export const rebelLeaders = roster.slice(1, oldOfficers);
@@ -155,7 +156,7 @@ function ready(s: Game, enemy: number) {
 // Foreign staffs use their own original districts, independent of the
 // player's redistricting. Fill one chief per surviving area before deputies.
 export function foreignStaff(s: Game, enemy: number) {
-  const zones = regions.filter((z) =>
+  const zones = originalRegions(s).filter((z) =>
     z.cities.some((i) => s.cities[i].owner === enemy),
   );
   return ready(s, enemy)
@@ -193,7 +194,7 @@ export function rivalFor(
       busy.add(r.deputy);
     }
   }
-  const local = district(target);
+  const local = foreignDistrict(s, target);
   const posts = foreignStaff(s, enemy);
   const choices = [
     ...posts.filter((p) => p.zone === local).map((p) => p.id),

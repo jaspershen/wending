@@ -146,7 +146,7 @@ test("夺太原俘君后仍须夺取州城，改难度不改变已结算的降�
   const w = s.conflicts[0];
   assert.ok(capturedRuler(w));
   assert.equal(courtPressure(s, w).needed, 3);
-  assert.equal(leverage(s, w).cities, 8);
+  assert.equal(leverage(s, w).cities, 7);
   assert.equal(leverage(s, w).surrender, false);
   assert.notEqual(w.envoy, "投降");
   s.difficulty = 0;
@@ -168,7 +168,7 @@ test("困难下封锁退路所需兵力更大，兵力不足则转往行都，�
   assert.notEqual(s.conflicts[0].envoy, "投降");
   reload(s);
 });
-test("旧档扩图保留全体旧将、军令与条约，七方有军区、朝廷、主力、君主和可领兵将领", () => {
+test("旧档扩图保留全体旧将、军令与条约，九方有军区、朝廷、主力、君主和可领兵将领", () => {
   const raw = JSON.parse(
     readFileSync(
       new URL("./fixtures/v59-rivals.json", import.meta.url),
@@ -185,7 +185,7 @@ test("旧档扩图保留全体旧将、军令与条约，七方有军区、朝�
   assert.equal(reign(s), "建隆元年");
   reload(s);
   const g = newCampaign();
-  assert.equal(realms(g).length, 16);
+  assert.equal(realms(g).length, 18);
   for (const [k, r] of realmsOfFrontier.entries()) {
     const id = frontierId(k);
     assert.equal(sovereigns[id], r.ruler);

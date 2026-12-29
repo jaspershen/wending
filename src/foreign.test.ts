@@ -60,8 +60,8 @@ test("V0.49 迁档只添列国朝廷，不追扣钱粮或补算政变", () => {
     },
     withFrontier(old),
   );
-  assert.equal(version, 70);
-  assert.equal(foreign.courts.length, 15);
+  assert.equal(version, 71);
+  assert.equal(foreign.courts.length, 17);
   assert.equal(foreign.news.length, 0);
 });
 test("非月初暗助北汉武将，读档后三十日准时兵变。新朝承接战事、盟约和兵马", () => {

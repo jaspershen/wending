@@ -1,3 +1,5 @@
+import { opening, qingyuan, liangzhou } from "./scenario960.ts";
+import { garrisonText, rough, approximate } from "./recon.ts";
 import { steppe } from "./liao.ts";
 import { terrain } from "./arms.ts";
 import { rankOf } from "./patents.ts";
@@ -13,7 +15,7 @@ import { prestige, defectorRealm } from "./captivity.ts";
 import { service, domestic } from "./command.ts";
 import { people, courtPeople, posting } from "./people.ts";
 import { courtSeat, seatTitle } from "./war.ts";
-import { bases, color, district, depot } from "./regions.ts";
+import { color, district, depot } from "./regions.ts";
 import { CityTroops } from "./administration.tsx";
 import { useState } from "react";
 import {
@@ -28,15 +30,7 @@ import {
 } from "lucide-react";
 import { seats } from "./prefectures.ts";
 import { geo, west, span, north, depth } from "./atlas-data.ts";
-import {
-  roads,
-  fmt,
-  rolls,
-  fieldArmy,
-  type Game,
-  cityTroops,
-  sum,
-} from "./game.ts";
+import { roads, fmt, rolls, fieldArmy, type Game } from "./game.ts";
 import { fills, inks, type Realm } from "./realms.ts";
 
 export const districts = geo.cities.map(([x, y]) => ({
@@ -67,15 +61,9 @@ export function TerritoryMap({
   marked,
   pick,
   defense,
-  zone,
-  width,
-  height,
 }: {
   land: boolean;
   defense: boolean;
-  zone: (i: number) => void;
-  width: number;
-  height: number;
   s: Game;
   relief: string;
   all: Realm[];
@@ -91,7 +79,6 @@ export function TerritoryMap({
       ? 1000 + district(i, s).id
       : s.cities[i].owner;
   const lines = geo.borders.filter(({ a, b }) => keyFor(a) !== keyFor(b));
-  const marks: { x: number; y: number; w: number }[] = [];
 
   return (
     <>
@@ -155,15 +142,7 @@ export function TerritoryMap({
                   setHover(keyFor(i));
               }}
               onPointerLeave={() => setHover(-1)}
-              onClick={() =>
-                defense
-                  ? ours
-                    ? zone(i)
-                    : inspect(owner)
-                  : detail
-                    ? pick(i)
-                    : inspect(owner)
-              }
+              onClick={() => (defense || detail ? pick(i) : inspect(owner))}
             />
           );
         })}
@@ -415,36 +394,6 @@ export function TerritoryMap({
           />
         </svg>
       </div>
-      {defense &&
-        bases(s).map((i) => {
-          if (marked?.has(i)) return null;
-          const loc = districts[i],
-            z = district(i, s),
-            label = z.name.slice(0, -2);
-          const x = (loc.x * width) / 100,
-            y = (loc.y * height) / 100,
-            w = 14 + label.length * 13;
-          const crowded = marks.some(
-            (m) =>
-              Math.abs(m.x - x) < (w + m.w) / 2 + 3 && Math.abs(m.y - y) < 26,
-          );
-          if (!crowded) marks.push({ x, y, w });
-          return (
-            <button
-              key={i}
-              className={"zone-marker" + (crowded ? " compact" : "")}
-              style={{
-                left: loc.x + "%",
-                top: loc.y + "%",
-                background: color(z.id),
-              }}
-              aria-label={"查看" + z.name}
-              onClick={() => zone(i)}
-            >
-              {!crowded && label}
-            </button>
-          );
-        })}
       {!defense &&
         !detail &&
         all.map(({ cities, id, name }) => {
@@ -461,6 +410,8 @@ export function TerritoryMap({
                   [7, 32],
                   [89, 82],
                   [53.2, 20.8],
+                  [79.2, 73.3],
+                  [36.8, 35.5],
                 ][frontierIndex(id)]
               : undefined;
           const { x, y } = offset
@@ -599,7 +550,7 @@ export function CitySearch({
         <div className="realm-columns realm-head">
           <span>州府</span>
           <span>{ids ? "城防" : "势力"}</span>
-          <span>防区兵力</span>
+          <span>本州驻军</span>
           <span>人口</span>
         </div>
       )}
@@ -625,7 +576,7 @@ export function CitySearch({
             <span style={{ color: inks[c.owner] }}>
               {ids ? c.wall : realmName(s, c.owner)}
             </span>
-            <span>{fmt(sum(cityTroops(s, base)))}</span>
+            <span>{garrisonText(s, i, true)}</span>
             <span>{fmt(c.pop)}</span>
             <ChevronRight size={15} />
             {c.owner === s.side && (
@@ -633,7 +584,7 @@ export function CitySearch({
                 {district(i, s).name} · {s.cities[base].name}大营共辖
               </small>
             )}
-            <CityTroops s={s} id={base} />
+            {c.owner === s.side && <CityTroops s={s} id={base} />}
             {base !== i && !!(c.royal || c.imperial) && (
               <small className="area-hint">
                 另驻本州 · 亲军 {fmt(c.royal)}　禁军 {fmt(c.imperial)}
@@ -656,9 +607,10 @@ export function RealmDirectory({
   inspect: (id: number) => void;
 }) {
   const [order, sort] = useState(0);
+  const strength = (r: Realm) => (r.id === s.side ? r.guards : rough(r.guards));
   const rows = [...all].sort((a, b) =>
     order === 1
-      ? b.guards - a.guards
+      ? strength(b) - strength(a)
       : order === 2
         ? b.population - a.population
         : 0,
@@ -678,7 +630,7 @@ export function RealmDirectory({
                 order === 0
                   ? row.cities.length
                   : order === 1
-                    ? row.guards
+                    ? strength(row)
                     : row.population,
               background: fills[row.id],
             }}
@@ -716,13 +668,13 @@ export function RealmDirectory({
             </span>
           </span>
           <b>{row.cities.length}</b>
-          <b>{fmt(row.guards)}</b>
+          <b>{row.id === s.side ? fmt(row.guards) : approximate(row.guards)}</b>
           <b>{fmt(row.population)}</b>
           <ChevronRight size={15} />
         </button>
       ))}
       <small>
-        点国号查辖城。城防军一栏不含亲军和禁军。中原州府参考《新五代史·职方考》。西域在图上压缩显示，行程按原经纬度计算。边地据点、兵额和将领为剧本设定，台湾诸社为架空联盟。
+        点国号查辖城。外军为概数。城防军一栏不含亲军和禁军。中原州府参考《新五代史·职方考》。西域在图上压缩显示，行程按原经纬度计算。边地据点、兵额和将领为剧本设定，台湾诸社为架空联盟。
       </small>
     </section>
   );
@@ -892,8 +844,12 @@ export function RealmProfile({
       {frontier(id) && (
         <div className="realm-summary">
           {frontier(id)!.region} ·{" "}
-          {id === 75 || id === hetao ? "架空联盟" : "边地势力"} ·{" "}
-          {frontier(id)!.army}
+          {id === qingyuan
+            ? "地方割据"
+            : id === 75 || id === hetao || id === liangzhou
+              ? "诸部合计"
+              : "边地势力"}{" "}
+          · {frontier(id)!.army}
         </div>
       )}
       <div className="realm-numbers">
@@ -909,13 +865,25 @@ export function RealmProfile({
               <Icon size={15} />
               {k}
             </small>
-            <b>{fmt(n)}</b>
+            <b>{k === "城防军" && id !== s.side ? approximate(n) : fmt(n)}</b>
           </div>
         ))}
       </div>
       <div className="realm-summary">
         平均城防 {defense}　平均民心 {love}　流民 {fmt(refugees)}
       </div>
+      {opening[id] && (
+        <details className="origin-note">
+          <summary>建隆元年 · 疆域与军民估算依据</summary>
+          <p>{opening[id].basis}</p>
+          <p>
+            {id < 11 || id === qingyuan
+              ? "以归宋编户每户约五口折算，部分地区另作调整。"
+              : "户籍不足，依城镇、绿洲或部落规模设定。"}
+            兵力为剧本估值，州界从简。旧档和战局变化以当前记录为准。
+          </p>
+        </details>
+      )}
       {id === hetao && (
         <small>
           河套骑军以骑兵为主，擅长平原突击。贺兰口为关隘，胜州故城临黄河，宜据险阻击。
@@ -925,8 +893,8 @@ export function RealmProfile({
       {mobile === null && enemyField(s, id) > 0 && (
         <>
           <div className="realm-summary">
-            在外 {fmt(enemyField(s, id))} 人　全国{" "}
-            {fmt(guards + enemyField(s, id))} 人
+            在外 {approximate(enemyField(s, id))}　全国{" "}
+            {approximate(guards + enemyField(s, id))}
           </div>
           <EnemyOrders s={s} owner={id} locate={locate} />
         </>

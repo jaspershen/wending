@@ -1,3 +1,4 @@
+import { report, band } from "./recon.ts";
 import { useState } from "react";
 import { Swords, MapPin } from "lucide-react";
 import {
@@ -40,6 +41,20 @@ export function HostInfo({
   h: Host;
   preview?: boolean;
 }) {
+  const intel = report(s, h.origin);
+  if (!intel.exact)
+    return (
+      <section className="rival-host">
+        <strong>
+          {realmName(s, h.owner)} · {titleOf(h.owner)}
+        </strong>
+        <div>
+          {intel.source} ·{" "}
+          {intel.unknown ? "兵力待探" : band(strengthOf(h)) + " 人"}
+        </div>
+        <small>刺探{s.cities[h.origin].name}可查集结详情。</small>
+      </section>
+    );
   return (
     <section className="rival-host">
       <div>
@@ -220,9 +235,11 @@ export function RivalLines({
           </button>
         </div>
       ))}
-      {enemyCamps(s).map((h) => (
-        <Challenge key={h.owner} {...{ s, h, update, locate }} />
-      ))}
+      {enemyCamps(s)
+        .filter((h) => !report(s, h.origin).unknown)
+        .map((h) => (
+          <Challenge key={h.owner} {...{ s, h, update, locate }} />
+        ))}
     </>
   );
 }

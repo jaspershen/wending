@@ -1,3 +1,4 @@
+import { setOpening960 } from "./scenario960.ts";
 import { liaoSites, northStart } from "./liao.ts";
 import {
   type Statecraft,
@@ -573,7 +574,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 70;
+export const SAVE_VERSION = 71;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -863,13 +864,14 @@ export function newCampaign(difficulty = normalDifficulty, seed?: number) {
   s.path = "黄袍加身";
   s.fear = 0;
   for (const c of s.cities) if (c.owner === 0) c.owner = s.side;
+  setOpening960(s);
   establish(s, true);
   postOpening(s);
   s.annals.since = s.day;
   inscribe(
     s,
     "朝政",
-    "陈桥诸军拥立赵匡胤。帝即位于开封，建国号宋，领一百一十八州，十三军区主副将均已就任。",
+    "陈桥诸军拥立赵匡胤。帝即位于开封，建国号宋，领一百一十九处州府据点，十三军区主副将均已就任。",
   );
   s.log = [
     "【开封】大宋立国，定都开封。府库有白银 25,000 两。点顶部白银，在开源筹粮中招租官铺、开办边市。",

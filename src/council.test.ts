@@ -215,7 +215,7 @@ test("79 · v65 战时档无默认授权，拒绝负数与伪造驿路", () => {
     "utf8",
   );
   const s = decode(raw);
-  assert.equal(s.version, 70);
+  assert.equal(s.version, 71);
   assert.ok(readBook(s).grants.every((a) => !a.enabled));
   reload(s);
   empower(s, 1, true, 600, 3000);
@@ -327,7 +327,7 @@ import { check, held } from "./game.ts";
 import { compareIncome } from "./council.ts";
 import { openFree } from "./revenue.ts";
 test("72 · 开局、半壁、接近统一逐日推演一年，统一后检查终局预测", () => {
-  for (const count of [118, 176, 350, 351]) {
+  for (const count of [119, 176, 350, 351]) {
     const s = newCampaign(1, 959);
     s.extended = true;
     s.nextRaid = 99999;
@@ -337,7 +337,7 @@ test("72 · 开局、半壁、接近统一逐日推演一年，统一后检查�
       free = compareIncome(s)!;
     assert.equal(held(s).length, count);
     assert.ok(free.net > initial.net);
-    if (count === 118) assert.ok(initial.net > 0 && free.net > initial.net);
+    if (count === 119) assert.ok(initial.net > 0 && free.net > initial.net);
     if (count === 351) {
       assert.equal(s.ending, "天下一统");
       reload(s);
