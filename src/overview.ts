@@ -1,3 +1,4 @@
+import { invitation, callTitle, replyDays } from "./invitations.ts";
 import { currentPetition, postName } from "./appointments.ts";
 import {
   type Game,
@@ -221,6 +222,18 @@ export function business(s: Game) {
         priority: 10,
         info: w.budget.hold,
       });
+  const letter = invitation(s)?.p;
+  if (letter)
+    add(
+      "邀盟",
+      callTitle(s, letter),
+      "共讨" +
+        realmName(s, letter.enemy) +
+        " · 余 " +
+        (letter.day + replyDays - s.day) +
+        " 日",
+      16,
+    );
   const staff = currentPetition(s);
   if (staff)
     add(
@@ -263,7 +276,7 @@ export function business(s: Game) {
     add("御前督战", "督报 " + s.desk.unread + " 封", "查看各路战损和营粮", 32);
   if (s.intel.unread)
     add("密报", "密报 " + s.intel.unread + " 封", "查阅最新情报", 34);
-  if (s.embassy.unread)
+  if (s.embassy.unread && !letter)
     add("使节", "使节来报 " + s.embassy.unread + " 封", "查阅列国往来", 36);
   if (s.civil.unread)
     add("州政", "州政月报 " + s.civil.unread + " 封", "查看各地政绩与开支");
@@ -347,7 +360,8 @@ export function runDay(s: Game, random = Math.random, quiet = false) {
     s.chronicle.pending,
     s.annals.pending,
   ];
-  const priorRequest = currentPetition(s);
+  const priorRequest = currentPetition(s),
+    previousLetter = invitation(s);
   const day = s.day;
   advance(s, 1, random, true);
   if (
@@ -378,6 +392,9 @@ export function runDay(s: Game, random = Math.random, quiet = false) {
   if (p) return (p.urgent ? "急奏" : "新奏") + " · " + subject(p.motion);
   if (month && s.day % 30 === 0) return "月初结算";
   if (regular && !priorRequest && currentPetition(s)) return "军区换将待批";
+  const incoming = invitation(s);
+  if (foreign && !previousLetter && incoming)
+    return callTitle(s, incoming.p) + "，国书待复";
   if (quiet) return "";
   if (army && before[0] !== s.reports[0]) return "收到新军报";
   if (

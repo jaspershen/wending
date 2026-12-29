@@ -3683,6 +3683,10 @@ input[type="range"] {
   .pact .tabs button {
     font-size: 14px;
   }
+  .relations.pact > .tabs:first-child button {
+    padding-inline: 1px;
+    font-size: 13px;
+  }
   .accord-pair {
     gap: 8px;
   }
@@ -9393,4 +9397,61 @@ details.edict,
 }
 .staff-order .tabs {
   grid-template-columns: 1fr 2fr;
+}
+.invitation-card {
+  border: 1px solid #a98b54;
+  border-radius: 6px;
+  overflow: hidden;
+  color: #392e1c;
+  background: #fff6dd;
+  overflow-wrap: anywhere;
+}
+.invitation-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: #184d47;
+  color: #ffdfa4;
+  gap: 6px;
+}
+.invitation-card header span {
+  flex-shrink: 0;
+  color: #fff7d6;
+}
+.invitation-card > div {
+  padding: 11px;
+  display: grid;
+  gap: 8px;
+}
+.invitation-card p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.invitation-card small {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.invitation-lines {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  padding: 8px 0;
+  border-block: 1px solid #dbc59d;
+  gap: 8px;
+}
+.invitation-lines section {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.invitation-lines strong {
+  color: #215750;
+}
+.invitation-lines section + section strong {
+  color: #923824;
+}
+.invitation-card button.wide {
+  margin: 0;
+  min-height: 42px;
 }

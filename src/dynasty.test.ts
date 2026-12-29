@@ -104,7 +104,7 @@ test("V33 迁移只增宗室，不改在途密探和军政账目", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 67,
+    version: 68,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -254,7 +254,8 @@ test("未立储寿终由长子继位，交接后暂停而非战败，下一代�
     next = g.house.children[1].name;
   designate(g, next);
   teach(g, next, 2);
-  advance(g, 30);
+  // Foreign invitations can pause the clock before the lesson finishes.
+  until(g, g.day + 30);
   assert.equal(abdicate(g, next), "");
   assert.equal(g.house.gen, 3);
   assert.equal(g.officers[0].name, next);

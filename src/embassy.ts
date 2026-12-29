@@ -1,3 +1,4 @@
+import { type Invitation, validCalls } from "./invitations.ts";
 import { patron, release, submitToSong } from "./patronage.ts";
 import { charter, newTies, validTies, type Ties } from "./vassal-state.ts";
 import { clientDay, withdraw } from "./vassals.ts";
@@ -54,6 +55,7 @@ export type Bond = {
 type Receipt = { day: number; text: string };
 export function newEmbassy() {
   return {
+    ...({} as { calls?: Invitation[] }),
     pacts: [] as Bond[],
     missions: [] as Envoy[],
     news: [] as Receipt[],
@@ -278,8 +280,14 @@ function resolve(s: Game, r: Envoy) {
     s.truce[i] = s.day + 90;
     return "缴纳 900 两，互不侵犯 90 日。";
   }
-  const client = k === "招为附庸",
-    term = client ? 360 : 180;
+  const client = k === "招为附庸";
+  signPact(s, i, client);
+  return client
+    ? "称臣 360 日，次月起按所辖州数纳贡。"
+    : "同盟 180 日，互不侵犯，可邀其共同出兵。";
+}
+export function signPact(s: Game, i: number, client: boolean) {
+  const term = client ? 360 : 180;
   if (client) submitToSong(s, i);
   s.truce[i] = Math.max(s.day + term, s.truce[i]);
   const z = s.embassy;
@@ -291,9 +299,6 @@ function resolve(s: Game, r: Envoy) {
     since: s.day,
     until: s.day + term,
   });
-  return client
-    ? "称臣 360 日，次月起按所辖州数纳贡。"
-    : "同盟 180 日，互不侵犯，可邀其共同出兵。";
 }
 export function prunePacts(s: Game) {
   s.embassy.pacts = s.embassy.pacts.filter((p) => {
@@ -344,6 +349,7 @@ export function validEmbassy(s: Game) {
     new Set(list.map((r) => r.realm)).size === list.length;
   return (
     !!z &&
+    validCalls(s) &&
     Array.isArray(z.pacts) &&
     z.pacts.length < s.wars.length &&
     z.pacts.every(

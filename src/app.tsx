@@ -1,3 +1,4 @@
+import { invitation, reviewCalls } from "./invitations.ts";
 import { currentPetition, refreshPetition } from "./appointments.ts";
 import { Mandates, AtlasOrders } from "./council-view.tsx";
 import { CampaignDesk } from "./planning-view.tsx";
@@ -585,6 +586,7 @@ function App({
     reconcile(g);
     reconcileStory(g);
     refreshPetition(g);
+    reviewCalls(g);
     reconcileMarches(g);
     reconcileHistory(g);
     set(g);
@@ -779,6 +781,8 @@ function App({
         return household(true);
       case "文官与朝廷":
         return court();
+      case "邀盟":
+        return open("外交");
       case "使节":
         if (s.embassy.unread)
           update((g) => {
@@ -1072,6 +1076,7 @@ function App({
     () =>
       alertsFor(s).length +
       Number(!!currentPetition(s)) +
+      Number(!!invitation(s)) +
       urgentCount +
       s.conflicts.filter((w) => !w.result && w.budget?.hold).length +
       (s.courtBook?.grants.filter((a) => a.ask).length ?? 0),
@@ -1678,7 +1683,8 @@ function App({
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0)) ||
                 (n === "外交" &&
-                  (s.embassy.unread > 0 ||
+                  (!!invitation(s) ||
+                    s.embassy.unread > 0 ||
                     s.intel.unread > 0 ||
                     s.conflicts.some((w) => w.envoy || pending(w))))) && <i />}
             </button>
@@ -2336,6 +2342,9 @@ function App({
                     列国朝廷」，或在势力详情点「查看朝廷」。每月初一宗室、文臣和武将争权。可派使扶植一派，也可在三十日危机期内扶保国主。武将兵变成功会改国号，军队、疆域、俘虏、条约与战事由新朝继承。朝局影响使节、议和与出兵。推演结果载入国史。
                   </p>
                   <h3>列国形势</h3>
+                  <p>
+                    交战国可主动邀盟，盟友也可求援。在御览台或「外交」查阅国书，二十日内决定只结盟、参战或谢绝。联名邀盟会与两国分别签约。宣战后仍由你调兵，议和也须分别商谈。
+                  </p>
                   <p>
                     每月初，其他国家会自主结盟、宣战、攻守和议和。盟约有效 180
                     日，盟友可增援守城。议和后各守现境，停战 90
@@ -3078,7 +3087,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.80　{cache}</p>
+                  <p>陈桥风云　V0.81　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

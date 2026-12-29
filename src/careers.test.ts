@@ -74,7 +74,7 @@ test("V40 会战无损迁移，已到协军一并记功，预备军不领功", (
     s = decode(json);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(json)),
-    version: 67,
+    version: 68,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),

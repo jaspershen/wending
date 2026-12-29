@@ -1,3 +1,4 @@
+import { InvitationCard } from "./invitation-card.tsx";
 import { useSubpage } from "./navigation.tsx";
 import { batches, screen, canAbsorb } from "./prisoners.ts";
 import {
@@ -1085,6 +1086,7 @@ export function Diplomacy({
   inspect: (id: number) => void;
 }) {
   const [client, targetClient] = useState(-1);
+  const wars = s.world.relations.filter((t) => t.kind === "交战").length;
   const [tab, select] = useState(captives ? 2 : envoys ? 4 : 0),
     [index, show] = useState(-1);
   const w = s.conflicts[notice >= 0 ? notice : index];
@@ -1159,7 +1161,7 @@ export function Diplomacy({
           "邦交",
           "战史",
           "俘虏" + (queue.length ? " " + queue.length : ""),
-          "列国",
+          "列国" + (wars ? "·" + wars : ""),
           "使节" + (s.embassy.unread ? "·" + s.embassy.unread : ""),
         ].map((label, i) => (
           <button
@@ -1179,6 +1181,9 @@ export function Diplomacy({
           </button>
         ))}
       </div>
+      {(tab === 0 || tab === 3 || tab === 4) && (
+        <InvitationCard s={s} update={update} />
+      )}
       {tab === 3 && <LeagueLink s={s} open={() => select(5)} />}
       {tab === 4 && <VassalLink s={s} open={vassals} />}
       {tab === 3 && <CourtsLink s={s} open={courts} />}

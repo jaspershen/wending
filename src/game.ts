@@ -1,3 +1,4 @@
+import { reviewCalls, sendCalls } from "./invitations.ts";
 import { priorOfficers } from "./frontier.ts";
 import {
   type StaffPetition,
@@ -556,7 +557,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 67;
+export const SAVE_VERSION = 68;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -2358,6 +2359,7 @@ export function check(s: Game) {
   }
   reconcileCamps(s);
   reviewLeague(s);
+  reviewCalls(s);
   reconcileStory(s);
   reconcileHistory(s);
   if (!held(s).length) s.ending = "山河破碎";
@@ -3142,6 +3144,7 @@ export function advance(
       check(s);
     }
     embassyTurn(s);
+    sendCalls(s);
     processIntel(s);
     if (!s.ending) {
       governingDay(s);

@@ -215,7 +215,7 @@ test("79 · v65 战时档无默认授权，拒绝负数与伪造驿路", () => {
     "utf8",
   );
   const s = decode(raw);
-  assert.equal(s.version, 67);
+  assert.equal(s.version, 68);
   assert.ok(readBook(s).grants.every((a) => !a.enabled));
   reload(s);
   empower(s, 1, true, 600, 3000);
