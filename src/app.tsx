@@ -1,3 +1,5 @@
+import { EraLink, EraDesk } from "./era-view.tsx";
+import { reign, dual } from "./era.ts";
 import { RivalDesk } from "./doctrine-view.tsx";
 import { staffFor } from "./doctrine.ts";
 import { Overview } from "./overview-view.tsx";
@@ -345,7 +347,7 @@ function Honors({
       )}
       {r.first >= 0 && (
         <small className="grievance">
-          {r.due ? "久候未封" : date(r.first) + "起"} · 每旬忠诚 −{r.penalty}
+          {r.due ? "久候未封" : dual(s, r.first) + "起"} · 每旬忠诚 −{r.penalty}
         </small>
       )}
       {r.risk > 0 && (
@@ -605,7 +607,7 @@ function App({
     )
       open("");
   }
-  const width = Math.max(350, size[0]) * zoom,
+  const width = Math.max(320, size[0]) * zoom,
     height = Math.max(440, size[1]) * zoom;
   const drag = useRef<{
     x: number;
@@ -854,7 +856,7 @@ function App({
     run(g.battle?.mode === 2 ? 20 : 0);
     open("");
     focus(0);
-    say("已载入 " + date(g.day));
+    say("已载入 " + dual(g));
   }
   const failed = (e: unknown) => say(message(e));
   const [writeFailed, setWriteFailed] = useState(false);
@@ -863,7 +865,7 @@ function App({
   >([]);
   const [manualError, manualWarning] = useState("");
   const [backupDates, remember] = useState<
-    { slot: Slot; day: number; path: string }[]
+    { slot: Slot; when: string; path: string }[]
   >([]);
   useEffect(() => {
     if (!s.ending) return;
@@ -872,7 +874,7 @@ function App({
       (["checkpoint", "manual"] as const).map(async (slot) => {
         const record = await read(slot).catch(() => null);
         const g = record?.game;
-        return g && !g.ending ? [{ slot, day: g.day, path: g.path }] : [];
+        return g && !g.ending ? [{ slot, when: dual(g), path: g.path }] : [];
       }),
     ).then((rows) => {
       if (live) remember(rows.flat());
@@ -888,7 +890,7 @@ function App({
         say("没有可继续的进度");
         return;
       }
-      if (confirm("回到" + date(g.day) + "？将替换当前自动档，手动档不变。"))
+      if (confirm("回到" + dual(g) + "？将替换当前自动档，手动档不变。"))
         load(g);
     } catch (e) {
       failed(e);
@@ -981,13 +983,13 @@ function App({
     if (!file) return;
     try {
       const g = await parseFile(file);
-      if (confirm("导入 " + date(g.day) + " 的存档并替换当前进度？")) load(g);
+      if (confirm("导入 " + dual(g) + " 的存档并替换当前进度？")) load(g);
     } catch (e) {
       failed(e);
     }
   }
   function download() {
-    exportRaw(JSON.stringify(s), date(s.day));
+    exportRaw(JSON.stringify(s), dual(s));
   }
   async function saveManual() {
     try {
@@ -1562,6 +1564,7 @@ function App({
                 (n === "朝堂" &&
                   (atRisk ||
                     s.house.unread > 0 ||
+                    !!s.calendar.petition ||
                     !!s.politics.petition ||
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0 ||
@@ -1572,6 +1575,7 @@ function App({
                     s.chronicle.pending ||
                     s.intel.unread > 0 ||
                     s.house.unread > 0 ||
+                    !!s.calendar.petition ||
                     !!s.politics.petition ||
                     s.civil.unread > 0 ||
                     pendingPapers.length > 0)) ||
@@ -1589,13 +1593,14 @@ function App({
         >
           <small>
             <Crown size={14} />
-            御览台
+            {s.calendar.petition ? "请议改元" : "御览台"}
             {s.invasions.length + urgentCount > 0 && (
               <i>{s.invasions.length + urgentCount}</i>
             )}{" "}
             <ChevronRight size={13} />
           </small>
           <strong>{date(s.day)}</strong>
+          <span className="era-current">{reign(s)}</span>
         </button>
         <div className="next">
           <button
@@ -1766,8 +1771,12 @@ function App({
               {scene === "天下势力" && (
                 <RealmDirectory s={s} all={all} inspect={inspect} />
               )}
+              {scene === "议定年号" && <EraDesk s={s} update={update} />}
               {scene === "国史" && (
-                <HistoryDesk s={s} open={open} update={update} />
+                <>
+                  <EraLink s={s} open={open} />
+                  <HistoryDesk s={s} open={open} update={update} />
+                </>
               )}
               {scene === "天下纪事" && (
                 <Chronicle
@@ -1848,6 +1857,7 @@ function App({
               )}
               {scene === "文官与朝廷" && (
                 <>
+                  <EraLink s={s} open={open} />
                   <PatentLink s={s} open={() => patents()} />
                   <Court s={s} initial={courtTab} city={city} update={update} />
                 </>
@@ -1889,7 +1899,7 @@ function App({
                     }}
                   >
                     <div>
-                      <span>建隆元年 · 正月</span>
+                      <span>公元 960 年 · 建隆元年正月</span>
                       <h3>大宋立国</h3>
                       <strong>赵匡胤 · 皇帝</strong>
                     </div>
@@ -1997,6 +2007,10 @@ function App({
                   <h3>朝廷派系与权力斗争</h3>
                   <p>
                     从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
+                  </p>
+                  <h3>议定年号</h3>
+                  <p>
+                    朝堂和御览台可随时议定年号。群臣在立国满月、岁首或新君即位后会请改元。可选臣议、另定年号，或驳回奏请。以颁诏当年为元年。
                   </p>
                   <h3>敌情研判</h3>
                   <p>
@@ -2121,7 +2135,7 @@ function App({
                   </p>
                   <h3>攻取京师</h3>
                   <p>
-                    从「势力」点国名，查看京师或行都。破城时参战余部不少于开战时守军，或敌方已无相邻州可退，就能俘获国主。若国主突围，可追击行都。俘君后，敌境守军不超过破城余部的四倍即可迫降。议和会送还国主，灭国后可安置故主或准其归隐。
+                    从「势力」点国名，查看京师或行都。标准与困难下，破城余部须能封锁退路，否则敌君将迁往行都。先攻占周边州府可降低所需兵力。俘君后仍须占领足够州城、压制敌方余兵，并保持胜多败少。外交页面可查具体条件。休闲保留原规则。议和会送还国主，灭国后可安置故主或准其归隐。
                   </p>
                   <h3>附庸与纳土</h3>
                   <p>
@@ -2342,6 +2356,7 @@ function App({
                   <TheaterLink s={s} open={() => open("战区与会战")} />
                   <WatchLink s={s} open={() => open("御前督战")} />
                   <SpecialCouncil s={s} update={update} />
+                  {s.calendar.petition && <EraLink s={s} open={open} />}
                   <AudienceLinks s={s} open={hall} />
                   <StoryLink s={s} open={() => open("天下纪事")} />
                   {s.house.news.length > 0 && (
@@ -2356,7 +2371,8 @@ function App({
                       <ScrollText />
                       商贸月报
                       <small>
-                        {date(s.economy.reports[0].day)} · 商税、产业与人口去向
+                        {dual(s, s.economy.reports[0].day)} ·
+                        商税、产业与人口去向
                       </small>
                     </button>
                   )}
@@ -2679,6 +2695,7 @@ function App({
               )}
               {scene === "朝堂" && (
                 <>
+                  <EraLink s={s} open={open} />
                   <div className="bio">
                     {s.house.gen === 1 ? (
                       image("zhao")
@@ -2848,7 +2865,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.61　{cache}</p>
+                  <p>陈桥风云　V0.62　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
@@ -2901,9 +2918,7 @@ function App({
                           if (!g) say("尚无手动存档");
                           else if (
                             confirm(
-                              "读取 " +
-                                date(g.day) +
-                                " 的手动存档，替换当前进度？",
+                              "读取 " + dual(g) + " 的手动存档，替换当前进度？",
                             )
                           )
                             load(g);
@@ -2971,7 +2986,7 @@ function App({
               {scene === s.event && s.event && (
                 <>
                   <h4>
-                    {date(s.day)}　军权 {power(s)}　
+                    {dual(s)}　军权 {power(s)}　
                     {s.side ? "声望 " + s.glory : "猜忌 " + s.fear}
                   </h4>
                   {assault && s.event === "边关急报" && (
@@ -3079,7 +3094,7 @@ function App({
                 <>
                   <h3>{s.ending}</h3>
                   <p>
-                    {date(s.day)} · {s.path || "陈桥风云"}　领有 {our.length}{" "}
+                    {dual(s)} · {s.path || "陈桥风云"}　领有 {our.length}{" "}
                     城，获胜 {s.wins} 场。
                   </p>
                   <p>
@@ -3122,7 +3137,7 @@ function App({
                             ? "读取手动存档"
                             : "回到事发前"}
                           <small>
-                            {date(item.day)} · {item.path || "陈桥风云"}
+                            {item.when} · {item.path || "陈桥风云"}
                           </small>
                         </button>
                       ))}
@@ -3573,9 +3588,7 @@ function Recovery({ error }: { error: unknown }) {
     }
     if (
       !confirm(
-        "请先导出原档备份。确认替换自动档并载入 " +
-          date(game.day) +
-          " 的进度？",
+        "请先导出原档备份。确认替换自动档并载入 " + dual(game) + " 的进度？",
       )
     )
       return;
@@ -3616,7 +3629,7 @@ function Recovery({ error }: { error: unknown }) {
                     key={label}
                     onClick={() => replace(game)}
                   >
-                    恢复{label} · {date(game.day)}
+                    恢复{label} · {dual(game)}
                   </button>
                 ))}
                 <label className="choice">

@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { BookOpen, ScrollText, Landmark } from "lucide-react";
-import { type Game, date, fmt, rations } from "./game.ts";
+import { type Game, fmt, rations } from "./game.ts";
 import { cabinetSlate, ministries } from "./civil.ts";
 import {
   appointCabinet,
@@ -79,7 +80,7 @@ function Paper({
     <section className="scroll-paper">
       <div className="scroll-byline">
         <b>{author(p)}</b>
-        <span>{date(p.day)}</span>
+        <span>{dual(s, p.day)}</span>
       </div>
       <h3>
         {p.urgent && <em>急</em>}
@@ -241,7 +242,7 @@ function Debate({ s, update, finish }: Props & { finish: () => void }) {
     <>
       <div className="row">
         <h3>{t.topic}</h3>
-        <span>{date(t.day)}</span>
+        <span>{dual(s, t.day)}</span>
       </div>
       <small>
         共 {options.length} 案。点选一案，核对当前钱粮后裁决。
@@ -320,7 +321,7 @@ export function Audience({
     <section className="court-view audience">
       <div className="court-seal">
         <div className="row">
-          <strong>{date(s.day)}</strong>
+          <strong>{dual(s)}</strong>
           <span>政令 {s.points}</span>
         </div>
         <small>
@@ -393,7 +394,7 @@ export function Audience({
                         {row.urgent ? "急 · " : ""}
                         {subject(row.motion)}
                         <small>
-                          {author(row)}　{date(row.day)}
+                          {author(row)}　{dual(s, row.day)}
                         </small>
                       </button>
                     ))}
@@ -408,7 +409,7 @@ export function Audience({
               <b>留中 · {held.length} 份</b>
               {held.map((v) => (
                 <small key={v.id}>
-                  {author(v)} · {subject(v.motion)} · {date(v.defer)}再呈
+                  {author(v)} · {subject(v.motion)} · {dual(s, v.defer)}再呈
                   {v.note ? " · " + v.note : ""}
                 </small>
               ))}
@@ -450,7 +451,7 @@ export function Audience({
               key={d.next + "-" + i + "-" + r.day + r.subject}
             >
               <summary>
-                {date(r.day)} · {r.subject}
+                {dual(s, r.day)} · {r.subject}
                 <b>{r.result}</b>
               </summary>
               {r.lines.map((line, j) => (

@@ -281,9 +281,9 @@ test("旧档按名单启用，不抢人、不扣钱、不追讨，旧军令原�
   const s = decode(raw),
     o = JSON.parse(raw);
   assert.ok(!s.authority.enabled);
-  assert.deepEqual(s.zones, o.zones);
+  assert.deepEqual(s.zones.slice(0, o.zones.length), o.zones);
   assert.deepEqual(s.officers.slice(0, 42), o.officers);
-  assert.deepEqual(s.cities, o.cities);
+  assert.deepEqual(s.cities.slice(0, o.cities.length), o.cities);
   assert.equal(nominations(s).length, 4);
   s.zones[2].chief = 5;
   assert.ok(nominations(s).some((x) => x.chief === 5));

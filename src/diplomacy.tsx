@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { LeagueLink, LeagueDesk } from "./league-view.tsx";
 import { warning } from "./patronage.ts";
 import { VassalLink } from "./vassal-view.tsx";
@@ -24,12 +25,11 @@ import {
   talkChance,
   treatyCost,
 } from "./captivity.ts";
-import { domestic, rebelBase, sovereigns } from "./command.ts";
+import { domestic, rebelRealm, sovereigns } from "./command.ts";
 import { useState } from "react";
 import { Crown, ScrollText, Swords, Flag, Handshake } from "lucide-react";
 import {
   fmt,
-  date,
   factions,
   council,
   declareWar,
@@ -108,7 +108,7 @@ function Banner({ s, w }: { s: Game; w: Conflict }) {
         <b>{w.result ? caption(w) : w.envoy ? "遣使" + w.envoy : "交战中"}</b>
       </div>
       <span>
-        {date(w.started)} 至 {w.result ? date(w.ended) : "今日"}
+        {dual(s, w.started)} 至 {w.result ? dual(s, w.ended) : "今日"}
       </span>
       <div className="accord-stats">
         <span>
@@ -215,7 +215,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
         </b>
       </div>
       <small>
-        {date(p.day)} · {s.cities[p.city].name}之战 · {realmName(s, w.enemy)}
+        {dual(s, p.day)} · {s.cities[p.city].name}之战 · {realmName(s, w.enemy)}
         {p.method ? "" : "扣押中"}
         {p.paid > 0
           ? " · 已付 " + fmt(p.paid) + " 贯"
@@ -225,7 +225,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
       </small>
       {p.method === "投敌" && (
         <small>
-          {date(p.offerDay)}接受
+          {dual(s, p.offerDay)}接受
           {onThrone(s, w.enemy, sovereigns[w.enemy])}劝降。
           {p.returned ? "后已重归麾下。" : "须重新俘获，方可招降。"}
         </small>
@@ -252,7 +252,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
             <small>
               {rulerHeld(s, w.enemy)
                 ? "敌君被俘，暂不能劝降。"
-                : (p.offerDay > s.day ? date(p.offerDay) : "明日") +
+                : (p.offerDay > s.day ? dual(s, p.offerDay) : "明日") +
                   "劝降，遭拒后每 20 日再试。"}
             </small>
           </div>
@@ -277,7 +277,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
           </div>
           {wait > 0 ? (
             <small className="refusal">
-              对方拒绝放人，{date(p.retry)}可再谈，仍可赎回或换俘。
+              对方拒绝放人，{dual(s, p.retry)}可再谈，仍可赎回或换俘。
             </small>
           ) : (
             <small>
@@ -421,7 +421,7 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                     </small>
                     {wait > 0 ? (
                       <small className="refusal">
-                        {o.name}拒绝归降，{date(g.retry!)}可再试。
+                        {o.name}拒绝归降，{dual(s, g.retry!)}可再试。
                       </small>
                     ) : (
                       <small>
@@ -451,7 +451,7 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                         {wait > 0 ? wait + " 日后再试" : "招降"}
                       </button>
                     </div>
-                    {w.result && w.enemy === rebelBase + g.id - 1 && (
+                    {w.result && w.enemy === rebelRealm(g.id) && (
                       <div className="tabs">
                         {(["流放", "处决"] as const).map((k) => (
                           <button
@@ -503,7 +503,7 @@ function Throne({ s, w, update }: Props & { w: Conflict }) {
   if (!last) return null;
   const captive = capturedRuler(w),
     enemy = realmName(s, w.enemy),
-    { reserves, limit, capitulate } = courtPressure(s, w);
+    { reserves, limit, capitulate, holding, needed, net } = courtPressure(s, w);
   const name = s.cities[last.city].name;
   return (
     <div className="front-card court-news">
@@ -520,16 +520,32 @@ function Throne({ s, w, update }: Props & { w: Conflict }) {
       {captive && !w.result && (
         <>
           <p>
-            破城余部 {fmt(last.force)} 人 · 敌境守军 {fmt(reserves)} 人
+            破城余部 {fmt(last.force)} 人 · 敌方余兵 {fmt(reserves)} 人
           </p>
           <small>
             {capitulate
               ? "敌军无力救驾，群臣愿奉表归降。"
               : leverage(s, w).surrender
                 ? "敌境已大部陷落，群臣愿降。"
-                : "各州仍在抵抗。敌境守军减至 " +
-                  fmt(limit) +
-                  " 人或以下，便可迫使其归降。"}
+                : "各州仍在抵抗。" +
+                  (reserves <= limit
+                    ? "余兵未超过迫降上限（" + fmt(limit) + " 人）。"
+                    : "还须将敌方余兵削减至 " + fmt(limit) + " 人以内。") +
+                  (!holding
+                    ? (w.wins <= w.defeats ? "战绩须胜多败少。" : "") +
+                      (net < needed
+                        ? "须净夺至少 " +
+                          needed +
+                          " 州（现 " +
+                          net +
+                          "），还差 " +
+                          (needed - net) +
+                          " 州。"
+                        : "") +
+                      (leverage(s, w).cities > w.initial - needed
+                        ? "敌方至多可保留 " + (w.initial - needed) + " 州。"
+                        : "")
+                    : "")}
             若议和，签约时送还国主。
           </small>
         </>
@@ -587,7 +603,7 @@ function Summary({ s, w, update, back, recover }: Detail) {
             {w.initiator}遣使 · {cashText(t.cash)}
           </strong>
           <p>
-            停战 {t.days} 日，至{date(w.ended + t.days)}。
+            停战 {t.days} 日，至{dual(s, w.ended + t.days)}。
           </p>
           {t.returnAll && <p>对方按约放还全部我方被俘将领。</p>}
           {!!t.take.length && <p>对方割让　{towns(s, t.take)}</p>}
@@ -801,7 +817,7 @@ function Parley({ s, w, update, back }: Detail) {
           >
             {[60, 90, 120].map((d) => (
               <option key={d} value={d}>
-                {d} 日 · 至{date(s.day + d)}
+                {d}日 · {dual(s, s.day + d)}
               </option>
             ))}
           </select>
@@ -1166,7 +1182,7 @@ export function Diplomacy({
                 <Icon />
                 {realmName(s, w.enemy)} · {caption(w)}
                 <small>
-                  {w.result ? date(w.ended) : "交战中"}　
+                  {w.result ? dual(s, w.ended) : "交战中"}　
                   {pending(w)
                     ? (w.captives.some((p) => !p.method)
                         ? "我方被俘 " +

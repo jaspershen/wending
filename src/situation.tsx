@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { ConvoyMap } from "./supply-view.tsx";
 import {
@@ -11,7 +12,7 @@ import {
 } from "lucide-react";
 import { districts } from "./atlas.tsx";
 import { progress, type Deployment } from "./deployments.ts";
-import { fmt, date, corps, sum, type Game } from "./game.ts";
+import { fmt, corps, sum, type Game } from "./game.ts";
 import { foreignStaff } from "./command.ts";
 import { district } from "./regions.ts";
 
@@ -525,7 +526,7 @@ export function SituationDetail({
                         d.commander
                       : ""}
                     {d.ready && d.ready > s.day
-                      ? " · " + date(d.ready) + "待命"
+                      ? " · " + dual(s, d.ready) + "待命"
                       : ""}
                   </small>
                   {d.kind === "驻军" &&
@@ -567,7 +568,7 @@ export function SituationDetail({
                         <ChevronRight size={15} />
                       </button>
                       <small>
-                        {date(d.route.arrival)}
+                        {dual(s, d.route.arrival)}
                         {d.kind === "来袭" ? "预计" : " "}抵达 · 余{" "}
                         {d.route.arrival - s.day} 日
                       </small>

@@ -1,8 +1,8 @@
+import { dual } from "./era.ts";
 import { OrdersHint } from "./doctrine-view.tsx";
 import { useState } from "react";
 import {
   type Game,
-  date,
   fmt,
   strength,
   commandCandidates,
@@ -148,7 +148,7 @@ export function SiegeDesk({ s, r, update }: Props) {
           <div className="relief-selection">
             <b>{chosen.title}</b>
             <small>
-              {date(s.day + chosen.days)} 到达
+              {dual(s, s.day + chosen.days)} 到达
               {chosen.days >= Math.min(p.days, remaining) ? " · 恐赶不上" : ""}
             </small>
             {legion ? (

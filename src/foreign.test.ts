@@ -1,4 +1,5 @@
-import { slotCount } from "./schism-state.ts";
+import { withFrontier } from "./legacy-roster.ts";
+
 import { beginYear } from "./accounts.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -54,14 +55,13 @@ test("V0.49 迁档只添列国朝廷，不追扣钱粮或补算政变", () => {
   assert.deepEqual(
     {
       ...rest,
-      wars: rest.wars.slice(0, -slotCount),
-      truce: rest.truce.slice(0, -slotCount),
+
       version: 50,
     },
-    old,
+    withFrontier(old),
   );
-  assert.equal(version, 59);
-  assert.equal(foreign.courts.length, 8);
+  assert.equal(version, 60);
+  assert.equal(foreign.courts.length, 14);
   assert.equal(foreign.news.length, 0);
 });
 test("非月初暗助北汉武将，读档后三十日准时兵变。新朝承接战事、盟约和兵马", () => {

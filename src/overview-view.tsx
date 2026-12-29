@@ -1,3 +1,5 @@
+import { dual } from "./era.ts";
+import { EraLink } from "./era-view.tsx";
 import { daysToTax, monthlyTax } from "./finance.ts";
 import { useEffect, useState } from "react";
 import {
@@ -102,7 +104,7 @@ function Trends({ s }: { s: Game }) {
         ))}
       </div>
       <div className="ov-row">
-        <strong>{date(list[id].day)}</strong>
+        <strong>{dual(s, list[id].day)}</strong>
         <b>
           {fmt(values[id])} {unit}
         </b>
@@ -158,7 +160,7 @@ function Trends({ s }: { s: Game }) {
             onChange={(e) => show(+e.target.value)}
           />
           <div className="ov-row">
-            <small>{date(list[0].day)}</small>
+            <small>{dual(s, list[0].day)}</small>
             <small>今日</small>
           </div>
           <p>
@@ -364,11 +366,12 @@ export function Overview({
   return (
     <section className="overview">
       <div className="ov-scroll">
+        <EraLink s={s} open={read} />
         <div className="ov-seal">
           <div className="ov-row">
             <span>
               <Landmark size={16} />
-              {realmName(s, s.side)} · {date(s.day)}
+              {realmName(s, s.side)} · {dual(s)}
             </span>
             <span>政令 {s.points}</span>
           </div>
@@ -634,7 +637,7 @@ export function Overview({
       <div className="ov-clock">
         {(!!left || reason) && (
           <small role="status">
-            {left ? date(s.day) + " · 还将推进至多 " + left + " 日" : reason}
+            {left ? dual(s) + " · 还将推进至多 " + left + " 日" : reason}
           </small>
         )}
         {left ? (

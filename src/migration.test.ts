@@ -52,6 +52,7 @@ for (const name of ["siege", "event", "campaign"]) {
     const {
       survey,
       rivals,
+      calendar,
       arsenal,
       league,
       schisms,

@@ -1,8 +1,9 @@
+import { dual } from "./era.ts";
 import { dues, warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import { Swords, MapPin, Handshake, ScrollText } from "lucide-react";
-import { date, factions, fmt, type Game } from "./game.ts";
+import { factions, fmt, type Game } from "./game.ts";
 import { inks } from "./realms.ts";
 import { includesRealm, other, dispatchTitle } from "./world.ts";
 import { domestic } from "./command.ts";
@@ -72,7 +73,7 @@ export function WorldDesk({
       <section className="accord-banner">
         <div>
           <strong>列国形势</strong>
-          <span>{date(s.day)}</span>
+          <span>{dual(s)}</span>
         </div>
         <div className="accord-stats">
           {["宗藩", "交战", "结盟", "停战"].map((k) => (
@@ -195,7 +196,7 @@ export function WorldDesk({
                       </small>
                     ) : (
                       <small>
-                        至 {date(r.until)} · 余 {r.until - s.day} 日
+                        至 {dual(s, r.until)} · 余 {r.until - s.day} 日
                       </small>
                     )}
                   </div>
@@ -210,7 +211,7 @@ export function WorldDesk({
               {s.world.news.length
                 ? "暂无现行战事或条约。"
                 : "暂无战事或条约。下次议事在" +
-                  date(s.day + 30 - (s.day % 30)) +
+                  dual(s, s.day + 30 - (s.day % 30)) +
                   "。"}
             </small>
           )}
@@ -222,7 +223,7 @@ export function WorldDesk({
         {events.slice(0, limit).map((e, i) => (
           <div className="world-entry" key={i}>
             <div>
-              <time>{date(e.day)}</time>
+              <time>{dual(s, e.day)}</time>
               {e.city >= 0 && (
                 <button
                   aria-label={"定位战场" + s.cities[e.city].name}

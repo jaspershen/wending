@@ -1,9 +1,11 @@
+import { calendar } from "./era.ts";
+import { oldFactions, oldTowns, oldOfficers, oldSplit } from "./frontier.ts";
 import { newRivals } from "./doctrine.ts";
 import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
 import { newLeague } from "./league.ts";
 import { newTies } from "./vassal-state.ts";
-import { slotCount, newSchisms } from "./schism-state.ts";
+import { newSchisms } from "./schism-state.ts";
 import { newForeign } from "./foreign-state.ts";
 import { newAnnals } from "./annals.ts";
 import { newAuthority } from "./authority.ts";
@@ -306,6 +308,37 @@ const migrations: Record<
   8: fromV8,
   9: fromV9,
   // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
+  59: (old) => {
+    if (
+      !Array.isArray(old.wars) ||
+      ![oldFactions, factions.length].includes(old.wars.length) ||
+      !Array.isArray(old.truce) ||
+      old.truce.length !== old.wars.length ||
+      !record(old.foreign) ||
+      !Array.isArray(old.foreign.courts) ||
+      !Array.isArray(old.rivals) ||
+      typeof old.day !== "number" ||
+      typeof old.side !== "number"
+    )
+      invalid();
+    const extra = factions.length - old.wars.length;
+    const addCourts = (rows: unknown[], all: unknown[]) => {
+      if (rows.length !== 8 && rows.length !== all.length) invalid();
+      return [...rows, ...all.slice(rows.length)];
+    };
+    return {
+      ...old,
+      version: 60,
+      calendar: old.calendar ?? calendar(old.side, old.day),
+      wars: [...old.wars, ...Array(extra).fill(false)],
+      truce: [...old.truce, ...Array(extra).fill(0)],
+      rivals: addCourts(old.rivals, newRivals()),
+      foreign: {
+        ...old.foreign,
+        courts: addCourts(old.foreign.courts, newForeign().courts),
+      },
+    };
+  },
   58: (old) => ({ ...old, version: 59, rivals: newRivals() }),
   57: (old) => ({ ...old, version: 58, survey: newSurvey() }),
   56: (old) => ({ ...old, version: 57 }),
@@ -353,8 +386,9 @@ const migrations: Record<
       old.wars.length !== old.truce.length
     )
       invalid();
-    const n = factions.length - old.wars.length;
-    if (n !== slotCount && n !== 0) invalid();
+    const n = old.wars.length === oldSplit ? oldFactions - oldSplit : 0;
+    if (![oldSplit, oldFactions, factions.length].includes(old.wars.length))
+      invalid();
     return {
       ...old,
       version: 52,
@@ -367,7 +401,7 @@ const migrations: Record<
   49: (old) => ({ ...old, version: 50, annals: newAnnals() }),
   48: (old) => {
     if (!Array.isArray(old.wars) || !Array.isArray(old.truce)) invalid();
-    const append = old.wars.length === factions.length - slotCount - 2;
+    const append = old.wars.length === oldSplit - 2;
     return {
       ...old,
       version: 49,
@@ -670,7 +704,9 @@ export function migrate(input: unknown): Game {
   const cities = alignRoster(
     data.cities,
     model.cities,
-    model.cities.map((c) => c.id),
+    (input.version < 60 ? model.cities.slice(0, oldTowns) : model.cities).map(
+      (c) => c.id,
+    ),
   );
   const legacy = input.version < 15;
   // Only the sovereign changes display name. Stable IDs still bind all army orders.
@@ -686,9 +722,13 @@ export function migrate(input: unknown): Game {
     model.officers,
     legacy
       ? originalOfficers
-      : (input.version < 49 ? model.officers.slice(0, -2) : model.officers).map(
-          (o) => o.id,
-        ),
+      : (input.version < 60
+          ? model.officers.slice(
+              0,
+              input.version < 49 ? oldOfficers - 2 : oldOfficers,
+            )
+          : model.officers
+        ).map((o) => o.id),
   );
   const camp = (i: unknown) => (i === -1 ? -1 : cities.index(i));
   function guests(rows: unknown) {
@@ -847,15 +887,32 @@ export function migrate(input: unknown): Game {
           if (!record(z) || !Array.isArray(z.cities)) invalid();
           return {
             ...z,
+            id: z.id,
+            name: z.name,
             hub: cities.index(z.hub),
             cities: z.cities.map(cities.index),
             chief: officer(z.chief),
             deputy: officer(z.deputy),
           };
         });
+  if (
+    input.version < 60 &&
+    data.regional &&
+    zones.length &&
+    !zones.some((z) => z.cities.some((i) => i >= oldTowns))
+  ) {
+    let next = Math.max(...zones.map((z) => Number(z.id))) + 1;
+    for (const zone of regions.filter((z) => z.hub >= oldTowns)) {
+      let name = zone.name;
+      for (let i = 1; zones.some((z) => z.name === name); i++)
+        name = zone.name.slice(0, -2) + i + "军区";
+      zones.push({ ...structuredClone(zone), id: next++, name });
+    }
+  }
   if (!Array.isArray(data.conflicts)) invalid();
   const towns = (a: unknown) =>
     Array.isArray(a) ? a.map(cities.index) : invalid();
+  const legacySurrender = input.version < 60;
   const conflicts = data.conflicts.map((w) => {
     if (
       !record(w) ||
@@ -871,6 +928,7 @@ export function migrate(input: unknown): Game {
         if (!record(f)) invalid();
         return {
           ...f,
+          ...(legacySurrender && w.envoy === "投降" ? { level: 0 } : {}),
           city: cities.index(f.city),
           escape: f.escape === -1 ? -1 : cities.index(f.escape),
         };

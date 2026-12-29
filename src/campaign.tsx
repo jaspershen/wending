@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { ServiceRoll } from "./service-view.tsx";
 import { profile } from "./service-roll.ts";
 import { ArsenalLink } from "./arsenal-view.tsx";
@@ -49,7 +50,7 @@ import {
 } from "./strategy.ts";
 import { council, rations } from "./game.ts";
 import { unemployed, enemyLabel, rivalFor } from "./command.ts";
-import { courtSeat, seatTitle, exits } from "./war.ts";
+import { courtSeat, seatTitle, exits, sealForce } from "./war.ts";
 import { bases, depot, district } from "./regions.ts";
 import {
   roads,
@@ -281,8 +282,8 @@ function Route({
         <strong>{s.cities[to].name}</strong>
       </div>
       <small>
-        {date(s.day + days)}抵达
-        {rest ? " · 休整至" + date(s.day + days + 3) : ""}
+        {dual(s, s.day + days)}抵达
+        {rest ? " · 休整至" + dual(s, s.day + days + 3) : ""}
       </small>
     </div>
   );
@@ -302,7 +303,7 @@ function Columns({ s, rows }: { s: Game; rows: Game["moves"] }) {
           <ArrivalList s={s} b={m} />
           {m.arrival > s.day && (
             <small>
-              {date(m.arrival)}
+              {dual(s, m.arrival)}
               {m.kind === "休整" ? "恢复调遣" : "抵达"}
             </small>
           )}
@@ -427,7 +428,7 @@ export function GuardPolicy({ s, update }: Props) {
       </details>
       {s.autoGuard && (
         <small>
-          下次结算 · {date(s.day + 10 - (s.day % 10))} ·{" "}
+          下次结算 · {dual(s, s.day + 10 - (s.day % 10))} ·{" "}
           {guardDraft(s).reason || "每旬至多 800 人"}
         </small>
       )}
@@ -459,7 +460,7 @@ function RecallPanel({ s, update }: Props) {
           " 人分 " +
           plan.columns.length +
           " 路归营，预计" +
-          date(plan.last) +
+          dual(s, plan.last) +
           "到齐。确认下令？",
       )
     ) {
@@ -523,7 +524,7 @@ function RecallPanel({ s, update }: Props) {
       >
         一键全军归营
       </button>
-      {preview.total > 0 && <small>预计{date(preview.last)}全部到齐</small>}
+      {preview.total > 0 && <small>预计{dual(s, preview.last)}全部到齐</small>}
     </section>
   );
 }
@@ -1554,7 +1555,7 @@ function Muster({
             {early ? "先锋" : "合计"} {fmt(early ? opening : total)} 人 ·{" "}
             {relief
               ? incoming(s)
-                ? date(earliest) + " 先锋抵达"
+                ? dual(s, earliest) + " 先锋抵达"
                 : "首批迎敌"
               : date(early ? earliest : latest).split("年")[1] +
                 (early ? "开战" : rows.length > 1 ? "会齐" : "抵达")}
@@ -1747,7 +1748,7 @@ function NewRoute({
     <div className="itinerary">
       <strong>各营就地改道 · {s.cities[station(s, dest)].name}</strong>
       <small>
-        {date(arrival)}会齐{rest ? " · 休整至" + date(arrival + 3) : ""}
+        {dual(s, arrival)}会齐{rest ? " · 休整至" + dual(s, arrival + 3) : ""}
       </small>
     </div>
   );
@@ -1916,7 +1917,7 @@ function ScoutReport({ s, city }: { s: Game; city: number }) {
     <div className="scout-report">
       {warning(s, c.owner) && <b>{warning(s, c.owner)}</b>}
       {cut && (
-        <small>粮道已断 · {date(cut.until)}前援军减半，反击减弱 20%</small>
+        <small>粮道已断 · {dual(s, cut.until)}前援军减半，反击减弱 20%</small>
       )}
       <div className="row">
         <b>{difficulties[s.difficulty].name} · 敌情</b>
@@ -2051,10 +2052,10 @@ export function Deployment({
           <small>
             {exits(s, city).length
               ? "破城时参战余部至少 " +
-                fmt(c.guards + enemyRelief(s, city).total) +
+                fmt(sealForce(s, city, c.guards + enemyRelief(s, city).total)) +
                 " 人方可截获国主（按预计守军计算）。也可先夺取周边州府，切断退路。"
               : "退路已断，攻克此城即可俘获国主。"}
-            俘君后敌国可能举国投降。
+            标准与困难下，俘君后仍须削弱敌军、夺取州城，才能迫降。
           </small>
         </div>
       )}
@@ -2519,7 +2520,7 @@ function Assignment({ s, a, update }: Props & { a: Legion | Front }) {
       </div>
       {redirecting && (
         <small>
-          保留原军团，按各部当前位置改道，预计{date(s.day + eta(target))}
+          保留原军团，按各部当前位置改道，预计{dual(s, s.day + eta(target))}
           会齐进攻。
         </small>
       )}
@@ -2780,7 +2781,7 @@ export function FieldCard({
       </details>
       {waiting && (
         <small>
-          预计{date(a.ready)}
+          预计{dual(s, a.ready)}
           {a.retreat
             ? "抵达后休整三日"
             : a.routes.length
@@ -3407,7 +3408,7 @@ function MissionOrders({ s, update, a }: Props & { a: Front | Legion }) {
           {open && (
             <>
               {m.status === "执行中" && (
-                <small>下次奏报 · {date(m.next)}　军务 → 军报</small>
+                <small>下次奏报 · {dual(s, m.next)}　军务 → 军报</small>
               )}
               <div className="order-buttons">
                 {m.status === "执行中" ? (

@@ -1,3 +1,4 @@
+import { realmsOfFrontier, oldFactions } from "./frontier.ts";
 import {
   type Game,
   type Battle,
@@ -23,6 +24,12 @@ export const schools = [
   { id: 6, name: "江陵军", land: 2, order: [0, 1, 2] },
   { id: 9, name: "岭南军", land: 1, order: [2, 0, 1] },
   { id: 10, name: "武陵军", land: 1, order: [0, 2, 1] },
+  ...realmsOfFrontier.map((r, i) => ({
+    id: oldFactions + i,
+    name: r.army,
+    land: r.land,
+    order: r.order,
+  })),
 ];
 export const studies = ["操骑", "重甲", "攻具"];
 export function newRivals() {

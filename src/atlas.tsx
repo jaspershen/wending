@@ -1,3 +1,4 @@
+import { frontier, oldFactions } from "./frontier.ts";
 import { realmName } from "./foreign.ts";
 import { rulerBio } from "./dynasty.ts";
 import { ForeignTies } from "./world-view.tsx";
@@ -21,7 +22,7 @@ import {
   Landmark,
 } from "lucide-react";
 import { seats } from "./prefectures.ts";
-import { geo } from "./geography.ts";
+import { geo, west, span } from "./atlas-data.ts";
 import {
   roads,
   fmt,
@@ -34,8 +35,8 @@ import {
 import { fills, inks, type Realm } from "./realms.ts";
 
 export const districts = geo.cities.map(([x, y]) => ({
-  x: x / 9.6,
-  y: y / 10.4,
+  x: ((x + west) * 100) / span,
+  y: (y + 150) / 11.9,
 }));
 const anchors = [
   ["汝州", 43, 31],
@@ -80,7 +81,7 @@ export function TerritoryMap({
   const [hover, setHover] = useState(-1);
   const keyFor = (i: number) =>
     defense && s.cities[i].owner === s.side
-      ? 100 + district(i, s).id
+      ? 1000 + district(i, s).id
       : s.cities[i].owner;
   const lines = geo.borders.filter(({ a, b }) => keyFor(a) !== keyFor(b));
   const marks: { x: number; y: number; w: number }[] = [];
@@ -89,16 +90,23 @@ export function TerritoryMap({
     <>
       <svg
         className="atlas"
-        viewBox="0 0 960 1040"
+        viewBox={-west + " -150 " + span + " 1190"}
         preserveAspectRatio="none"
         aria-hidden="true"
       >
         <defs>
+          <linearGradient id="terrain-blend">
+            <stop stopColor="white" stopOpacity="0" />
+            <stop offset=".13" stopColor="white" />
+          </linearGradient>
+          <mask id="terrain-edge">
+            <rect width="960" height="1040" fill="url(#terrain-blend)" />
+          </mask>
           <clipPath id="coast">
             <path d={geo.land} />
           </clipPath>
         </defs>
-        <rect width="100%" height="100%" fill="#b9d9df" />
+        <rect x={-west} y="-150" width="100%" height="100%" fill="#b9d9df" />
         <path
           d={geo.land}
           className="coastal-shelf"
@@ -145,6 +153,7 @@ export function TerritoryMap({
           <image
             clipPath="url(#coast)"
             className="hills"
+            mask="url(#terrain-edge)"
             href={relief}
             width="960"
             height="1040"
@@ -179,6 +188,71 @@ export function TerritoryMap({
               className="lake"
             />
             <path d={geo.land} stroke="#446776" className="coastline" />
+            <g
+              fill="none"
+              stroke="#927549"
+              strokeDasharray="8 6"
+              strokeWidth="2.5"
+              opacity=".65"
+            >
+              <path d="M-345 214L-309 234 -267 245 -208 194 -129 136 -92 117 -57 98 -23 133 25 162 68 173 112 206 252 198M-294 74L-231 82 -181 58 -115 42 -92 117" />
+              <path
+                stroke="#255e7b"
+                d="M743 724Q792 749 831 753M772 677Q825 681 857 717"
+              />
+            </g>
+            <g
+              stroke="#967c50"
+              opacity=".31"
+              fill="none"
+              strokeLinejoin="round"
+            >
+              {[
+                [-303, 396],
+                [-242, 387],
+                [-134, 382],
+                [-76, 392],
+                [-24, 364],
+                [-274, 606],
+                [-204, 590],
+                [-159, 561],
+                [-87, 580],
+                [-109, 655],
+                [-171, 722],
+                [-333, 347],
+                [-224, 828],
+                [-159, 848],
+                [-101, 811],
+              ].map(([x, y], i) => (
+                <path
+                  key={i}
+                  transform={
+                    "translate(" +
+                    x +
+                    "," +
+                    y +
+                    ") scale(" +
+                    (0.7 + (i % 4) * 0.13) +
+                    ")"
+                  }
+                  d="M-46 8 L-24 -9 -17 -6 0 -32 29 1 39 -5 52 10 M-17 -6 L-29 11 M-8 -16 L-2 -12 4 -17 14 -12 M6 -10 L15 4 M-9 -3 L-18 9"
+                />
+              ))}
+            </g>
+            <g
+              textAnchor="middle"
+              fill="#866941"
+              fontSize="28"
+              letterSpacing="6"
+              opacity=".8"
+            >
+              <text x="-193" y="341">
+                昆仑山
+              </text>
+              <text x="-166" y="497">
+                青藏高原
+              </text>
+            </g>
             {lines.map(({ a, b, d }) => (
               <path
                 className="frontier"
@@ -291,13 +365,32 @@ export function TerritoryMap({
         all.map(({ cities, id, name }) => {
           const [seat, ax, ay] = anchors[id] ?? ["", 0, 0];
           const home = cities.some((i) => s.cities[i].id === seat);
-          const { x, y } = home
-            ? { x: ax, y: ay }
-            : districts[cities.find((i) => s.cities[i].cap) ?? cities[0]];
+          const offset =
+            frontier(id) &&
+            cities.some((i) => s.cities[i].id === frontier(id)!.seat)
+              ? [
+                  [37, 70],
+                  [35, 30],
+                  [27, 23],
+                  [13, 19],
+                  [7, 32],
+                  [89, 82],
+                ][id - oldFactions]
+              : undefined;
+          const { x, y } = offset
+            ? { x: offset[0], y: offset[1] }
+            : home
+              ? {
+                  x: ((ax * 9.6 + west) * 100) / span,
+                  y: (ay * 10.4 + 150) / 11.9,
+                }
+              : districts[cities.find((i) => s.cities[i].cap) ?? cities[0]];
           return (
             <button
               key={id}
-              className="realm-label"
+              className={
+                "realm-label" + (frontier(id) ? " frontier-label" : "")
+              }
               aria-label={"查看" + name + "势力"}
               style={{ left: x + "%", top: y + "%", color: inks[id] }}
               onClick={() => inspect(id)}
@@ -450,7 +543,10 @@ export function RealmDirectory({
             />
             <span>
               <b>{row.name}</b>
-              <small>{row.relation}</small>
+              <small>
+                {frontier(row.id)?.region ?? row.relation}
+                {frontier(row.id) && s.wars[row.id] ? " · 交战" : ""}
+              </small>
             </span>
           </span>
           <b>{row.cities.length}</b>
@@ -460,8 +556,7 @@ export function RealmDirectory({
         </button>
       ))}
       <small>
-        点国号查辖城。城防军一栏不含亲军和禁军。州府依《新五代史·职方考》周末统计，辽仅收录剧本内
-        16 州。
+        点国号查辖城。城防军一栏不含亲军和禁军。中原州府参考《新五代史·职方考》。西域在图上压缩显示，行程按原经纬度计算。边地据点、兵额和将领为剧本设定，台湾诸社为架空联盟。
       </small>
     </section>
   );
@@ -626,6 +721,12 @@ export function RealmProfile({
         <h3>{name}</h3>
         <span>{relation}</span>
       </div>
+      {frontier(id) && (
+        <div className="realm-summary">
+          {frontier(id)!.region} · {id === 75 ? "架空联盟" : "边地势力"} ·{" "}
+          {frontier(id)!.army}
+        </div>
+      )}
       <div className="realm-numbers">
         {(
           [

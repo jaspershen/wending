@@ -1,3 +1,4 @@
+import { realmsOfFrontier } from "./frontier.ts";
 import { realmName } from "./foreign.ts";
 import { onThrone } from "./foreign-state.ts";
 import { inactive } from "./careers.ts";
@@ -223,6 +224,19 @@ export const people: Record<string, [string, string]> = {
     "桂州临桂人，任周行逢的掌书记。为人谨慎，深得信任，湖南军府的大小政务多由他参与决断。",
   ],
 };
+for (const r of realmsOfFrontier) {
+  people[r.ruler] = [r.name + "首领", r.bio];
+  r.staff.forEach(
+    (n, i) =>
+      (people[n] = [
+        r.army + (i ? "副将" : "主将"),
+        "剧本虚构人物。" +
+          (i
+            ? "在军中负责调集兵马、驰援邻城和地方守备。"
+            : "统领本部兵马，守卫" + r.region + "。"),
+      ]),
+  );
+}
 export function courtPeople(s: Game, id: number) {
   const ruler =
     id === s.side && id !== 0

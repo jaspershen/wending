@@ -1,7 +1,8 @@
+import { dual } from "./era.ts";
 import { brief } from "./maneuvers.ts";
 import { useState, useLayoutEffect, useRef } from "react";
 import { Flag, ChevronRight, MapPin } from "lucide-react";
-import { type Game, fmt, date } from "./game.ts";
+import { type Game, fmt } from "./game.ts";
 import { realmName } from "./foreign.ts";
 import { speakers } from "./special.ts";
 import {
@@ -158,9 +159,9 @@ export function LeagueDesk({ s, back, parley, locate, update }: Props) {
               <h4>反宋联盟 · 已发兵 {z.waves} / 3 轮</h4>
               <small>
                 {z.waves >= 3
-                  ? "盟期至" + date(z.formed + 180) + "。"
+                  ? "盟期至" + dual(s, z.formed + 180) + "。"
                   : "预计" +
-                    date(Math.max(z.next, s.day)) +
+                    dual(s, Math.max(z.next, s.day)) +
                     "出兵，十日后抵达。兵数、目标按当前战局估算。"}{" "}
                 退盟不撤回在途军团，停战须另议。
               </small>
@@ -437,7 +438,7 @@ export function LeagueDesk({ s, back, parley, locate, update }: Props) {
           {!z.news.length && <small>尚无纪事。</small>}
           {z.news.map((e, i) => (
             <div className="league-entry" key={i}>
-              <small>{date(e.day)}</small>
+              <small>{dual(s, e.day)}</small>
               {e.text}
             </div>
           ))}

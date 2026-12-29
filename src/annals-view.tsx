@@ -1,7 +1,9 @@
+import { reign } from "./era.ts";
+import { dual } from "./era.ts";
 import { court } from "./foreign-state.ts";
 import { useState } from "react";
 import { BookOpen, ChevronRight, Download, Share2 } from "lucide-react";
-import { type Game, date, fmt, factions } from "./game.ts";
+import { type Game, fmt, factions } from "./game.ts";
 import {
   biographyText,
   formatYear,
@@ -73,7 +75,7 @@ function Decision({ s, p, update }: Omit<Props, "open"> & { p: Brief }) {
       >
         {!active ? "请选择一项决议" : "裁定 · 1 政令"}
       </button>
-      <small>可先关闭，{date(p.day + 30)} 到期留中，不代你花费钱粮。</small>
+      <small>可先关闭，{dual(s, p.day + 30)} 到期留中，不代你花费钱粮。</small>
     </section>
   );
 }
@@ -97,7 +99,7 @@ export function Rolls({ s }: { s: Game }) {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "问鼎-帝王纪-" + date(s.day) + ".txt";
+    a.download = "问鼎-帝王纪-" + dual(s) + ".txt";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -168,7 +170,7 @@ export function Rolls({ s }: { s: Game }) {
             )}
             <div>
               <small>
-                {stamp(r.day)} · {r.ruler} · {r.kind}
+                {stamp(r.day)} · {reign(s, r.day)} · {r.ruler} · {r.kind}
               </small>
               {r.text}
             </div>
@@ -198,7 +200,7 @@ export function HistoryDesk({ s, update, open }: Props) {
       <div className="watch-banner">
         <div>
           <b>{s.officers[0].name} · 本纪</b>
-          <span>{date(s.day)}</span>
+          <span>{dual(s)}</span>
         </div>
         <div>
           <span>
@@ -232,7 +234,7 @@ export function HistoryDesk({ s, update, open }: Props) {
                 ? "建宋后可处理开国大事。"
                 : z.turn || z.passage
                   ? "后续消息最早于" +
-                    date(Math.max(z.next, s.day + 1)) +
+                    dual(s, Math.max(z.next, s.day + 1)) +
                     "送达，届时依局势再议。"
                   : "暂无待议大事。新报送达时会暂停推进。"}
             </p>
@@ -264,9 +266,9 @@ export function HistoryDesk({ s, update, open }: Props) {
                 }
               >
                 {z.search
-                  ? date(z.search) + " 复命"
+                  ? dual(s, z.search) + " 复命"
                   : z.lastSearch > s.day
-                    ? date(z.lastSearch) + " 可再访"
+                    ? dual(s, z.lastSearch) + " 可再访"
                     : "寻访贤才 · 300 贯 · 1 政令"}
               </button>
               {z.joined.length > 0 && <p>入朝文士 · {z.joined.join("、")}</p>}
@@ -282,7 +284,7 @@ export function HistoryDesk({ s, update, open }: Props) {
                 <p key={t.id}>
                   {factions[t.id]} · {successor(s, t.id)?.name}
                   <small>
-                    {date(t.day)} 继位 ·{" "}
+                    {dual(s, t.day)} 继位 ·{" "}
                     {!s.cities.some((c) => c.owner === t.id)
                       ? "已失国"
                       : court(s, t.id)?.generation

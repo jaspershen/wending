@@ -1,7 +1,8 @@
+import { dual } from "./era.ts";
 import { SpecialCouncil } from "./special-view.tsx";
 import { useState } from "react";
 import { BookOpen, Landmark, UsersRound } from "lucide-react";
-import { type Game, fmt, date } from "./game.ts";
+import { type Game, fmt } from "./game.ts";
 import { civilOffice, profile } from "./civil.ts";
 import {
   briefing,
@@ -36,7 +37,7 @@ export function StoryLink({ s, open }: { s: Game; open: () => void }) {
             Math.max(0, e.day + duration - s.day) +
             " 日"
           : z.follow
-            ? date(z.follow.due) + " · 灾后归田"
+            ? dual(s, z.follow.due) + " · 灾后归田"
             : "历史人物 · 灾情 · 朝政 · 军国"}
       </small>
     </button>
@@ -63,7 +64,7 @@ export function Chronicle({ s, update, back, court, generals }: Props) {
     <section className="court-view chronicles">
       <div className="court-seal">
         <div className="row">
-          <strong>{date(s.day)}</strong>
+          <strong>{dual(s)}</strong>
           <b>{s.officers[0].name}</b>
         </div>
         <small>
@@ -142,7 +143,7 @@ export function Chronicle({ s, update, back, court, generals }: Props) {
                   </button>
                 )}
                 <small>
-                  {date(e.day + duration)} 前可在「奏报」续办。逾期按「
+                  {dual(s, e.day + duration)} 前可在「奏报」续办。逾期按「
                   {info.options[2].title}」处理，不另扣钱粮。
                 </small>
                 <button className="wide" onClick={back}>
@@ -166,7 +167,7 @@ export function Chronicle({ s, update, back, court, generals }: Props) {
                   <div>
                     <h3>{latest.kind}</h3>
                     <small>
-                      {date(latest.end)} · {latest.city}
+                      {dual(s, latest.end)} · {latest.city}
                     </small>
                   </div>
                 </div>
@@ -184,7 +185,7 @@ export function Chronicle({ s, update, back, court, generals }: Props) {
                 )}
                 {z.follow && (
                   <small>
-                    后续 · {date(z.follow.due)} 复议{z.follow.city}灾后归田。
+                    后续 · {dual(s, z.follow.due)} 复议{z.follow.city}灾后归田。
                   </small>
                 )}
               </section>
@@ -213,11 +214,11 @@ export function Chronicle({ s, update, back, court, generals }: Props) {
               <summary>
                 {v.kind} · {v.city}
                 <small>
-                  {date(v.end)} · {v.decision}
+                  {dual(s, v.end)} · {v.decision}
                 </small>
               </summary>
               <small>
-                {date(v.day)}　{v.cause}
+                {dual(s, v.day)}　{v.cause}
               </small>
               <p>{v.result}</p>
             </details>

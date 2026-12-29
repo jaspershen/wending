@@ -224,7 +224,7 @@ test("新局与旧版常例改为两成，保留原税单、特令和其他自�
   assert.equal(s.taxTotal, raw.taxTotal);
   assert.equal(s.money, raw.money);
   assert.equal(s.grain, raw.grain);
-  for (const [i, c] of s.cities.entries()) {
+  for (const [i, c] of s.cities.slice(0, raw.cities.length).entries()) {
     const prior = raw.cities[i];
     assert.equal(c.rate, prior.rate === 40 ? 20 : prior.rate);
     assert.equal(c.taxOrder, prior.taxOrder);

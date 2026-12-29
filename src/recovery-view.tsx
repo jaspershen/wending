@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Sprout, BookOpen, MapPin } from "lucide-react";
-import { type Game, date, factions, fmt } from "./game.ts";
+import { type Game, factions, fmt } from "./game.ts";
 import { district } from "./regions.ts";
 import { room } from "./accounts.ts";
 import {
@@ -169,8 +170,8 @@ function Profile({
           </span>
         </div>
         <small>
-          {date(t.since)}
-          {t.way} · {done ? date(t.settled) + "转常治" : t.plan}
+          {dual(s, t.since)}
+          {t.way} · {done ? dual(s, t.settled) + "转常治" : t.plan}
         </small>
         <Gauge label="安定" n={t.calm} goal={80} />
         <Gauge label="交融" n={t.ties} goal={80} />
@@ -180,7 +181,7 @@ function Profile({
         </small>
         {alert(t) && (
           <p className="local-warning">
-            旧部已集结。{date(t.warned + 30)}起月初声势仍达 90，
+            旧部已集结。{dual(s, t.warned + 30)}起月初声势仍达 90，
             {restoration(s, t)
               ? "可能据城起兵。"
               : "当前只会扰市，损伤民心与富裕。"}
@@ -431,7 +432,7 @@ export function RecoveryDesk({
         (s.recovery.news.length ? (
           s.recovery.news.map((e, i) => (
             <section className="watch-line" key={i}>
-              <small>{date(e.day)}</small>
+              <small>{dual(s, e.day)}</small>
               {e.text}
             </section>
           ))

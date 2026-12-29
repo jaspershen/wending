@@ -6,7 +6,7 @@ import {
   validCaptives,
   type Hostage,
 } from "./captivity.ts";
-import { capture, detained, domestic, rebelBase } from "./command.ts";
+import { capture, detained, domestic, rebelRealm } from "./command.ts";
 export { detained };
 import type { Game, Battle } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
@@ -117,6 +117,7 @@ export const pending = (w: Conflict) =>
   (!!w.result && remaining(w) > 0) ||
   w.generals.some((g) => g.action === "待处置");
 export type CourtFall = {
+  level?: number;
   city: number;
   day: number;
   escape: number;
@@ -159,13 +160,37 @@ export function exits(s: Game, id: number) {
     .filter((i) => s.cities[i].owner === enemy)
     .sort((a, b) => s.cities[b].guards - s.cities[a].guards || a - b);
 }
+// A road can be screened by troops, but an open network needs more than a gate guard.
+export function sealForce(
+  s: Game,
+  target: number,
+  defenders: number,
+  level = s.difficulty,
+) {
+  const roads = exits(s, target).length;
+  if (!roads) return 0;
+  if (!s.side || !level) return defenders;
+  return (
+    Math.ceil(defenders * (level === 2 ? 2 : 1.5)) +
+    roads * (level === 2 ? 4000 : 2500)
+  );
+}
 function stormCourt(s: Game, w: Conflict, b: Battle) {
   if (domestic(w.enemy) || courtSeat(s, w.enemy) !== b.target) return;
   const force = total(b.ours) + ("allied" in b ? Number(b.allied ?? 0) : 0);
   // Only troops that reached the battlefield count. A strong assault seals
   // the gates. A weaker force can still prevent escape by cutting all roads.
-  const escape = force >= b.foes ? -1 : (exits(s, b.target)[0] ?? -1);
-  const fall = { city: b.target, day: s.day, force, escape };
+  const escape =
+    force >= sealForce(s, b.target, b.foes, b.difficulty ?? 0)
+      ? -1
+      : (exits(s, b.target)[0] ?? -1);
+  const fall = {
+    city: b.target,
+    day: s.day,
+    force,
+    escape,
+    ...(s.side ? { level: b.difficulty ?? 0 } : {}),
+  };
   w.court.push(fall);
   return fall;
 }
@@ -174,8 +199,29 @@ export function courtPressure(s: Game, w: Conflict) {
   const reserves =
     enemyField(s, w.enemy) +
     s.cities.reduce((n, c) => n + (c.owner === w.enemy ? c.guards : 0), 0);
-  const limit = fall ? fall.force * 4 : 0;
-  return { reserves, limit, capitulate: capturedRuler(w) && reserves <= limit };
+  const level = s.side ? (fall?.level ?? s.difficulty) : 0;
+  const limit = fall
+    ? Math.floor(fall.force * (level === 2 ? 0.65 : level ? 1 : 4))
+    : 0;
+  const towns = s.cities.filter((c) => c.owner === w.enemy).length;
+  const net = w.gained.length - w.lost.length;
+  const needed = level
+    ? Math.min(
+        Math.max(1, w.initial - 1),
+        Math.max(2, Math.ceil(w.initial * (level === 2 ? 0.5 : 0.3))),
+      )
+    : 0;
+  const holding = level
+    ? net >= needed && w.wins > w.defeats && towns <= w.initial - needed
+    : true;
+  return {
+    reserves,
+    limit,
+    needed,
+    net,
+    holding,
+    capitulate: capturedRuler(w) && reserves <= limit && holding,
+  };
 }
 
 export function territory(w: Conflict, city: number, gain: boolean) {
@@ -249,11 +295,17 @@ export function leverage(s: Game, w: Conflict) {
     ),
   );
   const territorial =
+    (!s.side ||
+      !(w.court.at(-1)?.level ?? s.difficulty) ||
+      net >= Math.min(2, w.initial - 1)) &&
     net > 0 &&
     victory > 0 &&
     cities.length > 0 &&
     (cities.length * 3 <= w.initial ||
       (net >= 2 &&
+        (!s.side ||
+          (w.court.at(-1)?.level ?? s.difficulty) !== 2 ||
+          cities.length * 2 <= w.initial) &&
         (w.court.length > 0 ||
           w.gained.some((i) => s.cities[i].cap && seats[i][1] === w.enemy)) &&
         cities.length <= Math.ceil(w.initial / 2)));
@@ -404,6 +456,7 @@ export function validRecords(s: Game) {
         f.day < last ||
         f.day > (w.result ? w.ended : s.day) ||
         !nat(f.force) ||
+        (f.level !== undefined && ![0, 1, 2].includes(f.level)) ||
         (i > 0 && w.court[i - 1].escape !== f.city) ||
         (f.escape !== -1 &&
           (!nat(f.escape) ||
@@ -462,7 +515,7 @@ export function validRecords(s: Game) {
         seen.has(g.id) ||
         ((g.action === "处决" || g.action === "流放") &&
           (!w.result ||
-            w.enemy !== rebelBase + g.id - 1 ||
+            w.enemy !== rebelRealm(g.id) ||
             s.officers[g.id].hired)) ||
         !["收编", "释放", "待处置", "交换", "转投", "处决", "流放"].includes(
           g.action,

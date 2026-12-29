@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { OrdersHint } from "./doctrine-view.tsx";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
@@ -5,7 +6,6 @@ import {
   type Game,
   available,
   fmt,
-  date,
   intercept,
   recallSortie,
   strength,
@@ -197,7 +197,7 @@ function Orders({ s, r, update }: { r: Invasion } & Props) {
         <small className="caution">{error}</small>
       ) : (
         <div className="field-preview">
-          <b>{date(plan.met)} · 城外接战</b>
+          <b>{dual(s, plan.met)} · 城外接战</b>
           <br />
           集结 {plan.muster - s.day} 日 · 距敌抵城还余 {r.arrival - plan.met} 日
           <br />
@@ -289,7 +289,7 @@ function Road({ s, r, update }: Props & { r: Invasion }) {
           <p className="field-preview">
             {s.officers[f.leader].name} · {f.sortie.tactic} · {fmt(f.start)} 人
             <br />
-            {date(f.arrival)} 预计交锋
+            {dual(s, f.arrival)} 预计交锋
           </p>
           <button
             className="wide"

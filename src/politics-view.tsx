@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Scale, ScrollText, UsersRound, ChevronRight } from "lucide-react";
-import { type Game, fmt, date } from "./game.ts";
+import { type Game, fmt } from "./game.ts";
 import {
   parties,
   aims,
@@ -97,7 +98,7 @@ function Trial({
     <div className="watch-line trial">
       <div className="clique-line">
         <b>弹章 · {q.reason}</b>
-        <small>{date(q.day)}</small>
+        <small>{dual(s, q.day)}</small>
       </div>
       <h3>
         {q.accuser} 弹劾 {q.target}
@@ -138,12 +139,14 @@ function Trial({
                 <div>{finding(q)}</div>
               </>
             ) : q.due ? (
-              date(q.due) + " 呈报。提前裁决将终止查证。"
+              dual(s, q.due) + " 呈报。提前裁决将终止查证。"
             ) : (
               "弹章尚未核实。证据不足仍处罚，声望 −3。"
             )}
           </div>
-          <small>{date(q.day + 30)} 前可裁决，逾期自动存案。查证费不退。</small>
+          <small>
+            {dual(s, q.day + 30)} 前可裁决，逾期自动存案。查证费不退。
+          </small>
           {!q.due &&
             rule("查证", "付 300 贯，五日后据立案时的权势，可下令监察或昭雪。")}
           {q.notified &&
@@ -226,7 +229,7 @@ export function Politics({ s, update, official }: Props) {
         : inquiry && q
           ? "尚有未决弹章"
           : last >= 0 && s.day - last < 30
-            ? date(last + 30) + " 后可用"
+            ? dual(s, last + 30) + " 后可用"
             : !s.points
               ? "本旬政令已用尽"
               : "";
@@ -405,7 +408,7 @@ export function Politics({ s, update, official }: Props) {
                   )}
                 </div>
                 {r.until > s.day && (
-                  <small>奉旨监察至 {date(r.until)} · 权势 −18</small>
+                  <small>奉旨监察至 {dual(s, r.until)} · 权势 −18</small>
                 )}
                 <small>
                   辖城防军或领军 {fmt(r.forces)} 人。连续任职按月初记录，每月加
@@ -467,7 +470,7 @@ export function Politics({ s, update, official }: Props) {
           )}
           {p.history.map((e, i) => (
             <div className="career-note" key={i}>
-              <small>{date(e.day)}</small>
+              <small>{dual(s, e.day)}</small>
               {e.text}
             </div>
           ))}

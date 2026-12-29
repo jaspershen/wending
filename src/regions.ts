@@ -1,3 +1,4 @@
+import { realmsOfFrontier } from "./frontier.ts";
 import { seats } from "./prefectures.ts";
 import type { Game } from "./game.ts";
 
@@ -32,6 +33,7 @@ const anchors = [
   ["桂管", "桂州"],
   ["琼崖", "琼州"],
   ["湖南", "潭州"],
+  ...realmsOfFrontier.map((r) => [r.region, r.seat]),
 ];
 function distance(i: number, j: number) {
   const a = seats[i],

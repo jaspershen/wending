@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { experience, fitted } from "./service-roll.ts";
 import { useState } from "react";
 import {
@@ -9,7 +10,7 @@ import {
   ChevronRight,
   ScrollText,
 } from "lucide-react";
-import { type Game, type Battle, fmt, date } from "./game.ts";
+import { type Game, type Battle, fmt } from "./game.ts";
 import { deployed } from "./arms.ts";
 import {
   designs,
@@ -129,7 +130,7 @@ export function Arsenal({ s, back, update }: Props) {
         </div>
         <div>
           <span>库钱 {fmt(s.money)} 贯</span>
-          <span>{date(s.day)}</span>
+          <span>{dual(s)}</span>
         </div>
       </div>
       <div className="tabs">
@@ -155,7 +156,7 @@ export function Arsenal({ s, back, update }: Props) {
                 <strong>余 {p.due - s.day} 日</strong>
               </div>
               <progress value={s.day - p.start} max={p.due - p.start} />
-              <small>预计{date(p.due)}完成，后续配发生效。</small>
+              <small>预计{dual(s, p.due)}完成，后续配发生效。</small>
             </section>
           )}
           {designs.map((d, i) => {
@@ -239,7 +240,7 @@ export function Arsenal({ s, back, update }: Props) {
             </small>
             <div className="forge-quote">
               <b>{describe(item, designs[item].lot * size)}</b>工期 {q.days} 日
-              · {date(q.order.due)}交付
+              · {dual(s, q.order.due)}交付
             </div>
             <button
               className="teal wide"
@@ -262,7 +263,7 @@ export function Arsenal({ s, back, update }: Props) {
                 max={b.due - b.start}
               />
               <small>
-                {date(b.due)}交付 · 余 {b.due - s.day} 日
+                {dual(s, b.due)}交付 · 余 {b.due - s.day} 日
               </small>
             </section>
           ))}
@@ -332,7 +333,7 @@ export function Arsenal({ s, back, update }: Props) {
               </b>
               {sell
                 ? "即刻出库，按官营收入记账。"
-                : bid.days + " 日在途 · " + date(s.day + bid.days) + "入厩"}
+                : bid.days + " 日在途 · " + dual(s, s.day + bid.days) + "入厩"}
             </div>
             <button
               className="wide teal"
@@ -449,7 +450,7 @@ export function Arsenal({ s, back, update }: Props) {
           {z.news.length ? (
             z.news.map((e, i) => (
               <div className="forge-entry" key={i}>
-                <small>{date(e.day)}</small>
+                <small>{dual(s, e.day)}</small>
                 {e.text}
               </div>
             ))

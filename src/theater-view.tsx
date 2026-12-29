@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
@@ -16,7 +17,6 @@ import {
   fieldCounts,
   sum,
   stage,
-  date,
 } from "./game.ts";
 import {
   type Order,
@@ -362,7 +362,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
                 .map((n, j) => ["亲军", "禁军", "城防"][j] + " " + fmt(n))
                 .join(" · ")}
               <br />
-              {date(Math.max(s.day, corps[i].ready))}就绪
+              {dual(s, Math.max(s.day, corps[i].ready))}就绪
               <br />
               <Weather
                 id={corps[i].city}
@@ -522,7 +522,7 @@ function Card({
       </small>
       {live && (
         <small>
-          期限 {p.days ? date(p.since + p.days) : "不限"} · 折损上限{" "}
+          期限 {p.days ? dual(s, p.since + p.days) : "不限"} · 折损上限{" "}
           {fmt(p.loss)} 人
         </small>
       )}
@@ -730,7 +730,7 @@ function Card({
         <summary>战区军报 · {p.news.length}</summary>
         {p.news.map((n, i) => (
           <small className="theater-news" key={i}>
-            {date(n.day)}　{n.text}
+            {dual(s, n.day)}　{n.text}
           </small>
         ))}
       </details>

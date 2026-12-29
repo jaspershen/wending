@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import {
@@ -9,7 +10,7 @@ import {
   UsersRound,
   HeartHandshake,
 } from "lucide-react";
-import { type Game, type Battle, fmt, date, available } from "./game.ts";
+import { type Game, type Battle, fmt, available } from "./game.ts";
 import { people, posting } from "./people.ts";
 import { service } from "./command.ts";
 import {
@@ -273,7 +274,7 @@ export function Careers({
             <div>
               {status}　
               {p.injury > s.day
-                ? "负伤至" + date(p.injury)
+                ? "负伤至" + dual(s, p.injury)
                 : p.status === "在世"
                   ? "忠诚 " + o.loyal
                   : ""}
@@ -363,7 +364,7 @@ export function Careers({
                         ? "师从" +
                           s.officers[tutor.j].name +
                           "，下次授课 " +
-                          date(tutor.t.next) +
+                          dual(s, tutor.t.next) +
                           "。"
                         : "主修用于师徒授课。可在「交游」中拜师。"}
                       军区主副将主修治政时，每月研习，政治达到 80
@@ -473,7 +474,7 @@ export function Careers({
                           file(s, tutor.j).injury <= s.day
                             ? "可授课"
                             : "授课暂缓"}{" "}
-                          · 下次查验 {date(tutor.t.next)}
+                          · 下次查验 {dual(s, tutor.t.next)}
                         </small>
                       )}
                     </>
@@ -501,7 +502,7 @@ export function Careers({
               )}
               {p.history.map((e, i) => (
                 <div className="career-note" key={i}>
-                  <small>{date(e.day)}</small>
+                  <small>{dual(s, e.day)}</small>
                   {e.text}
                 </div>
               ))}

@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { KitLine } from "./arsenal-view.tsx";
 import { realmName } from "./foreign.ts";
 import { StaffEffect } from "./careers-view.tsx";
@@ -496,7 +497,7 @@ export function Armory({ s, update, city }: Props & { city: number }) {
           <small>点预设名可试配，颁令后生效。</small>
         </details>
         <small>
-          {date(s.day + offset)} · {date(w.until).split("年")[1]}更新天气。以
+          {dual(s, s.day + offset)} · {date(w.until).split("年")[1]}更新天气。以
           100%
           为基准，野战与破城越高越好，敌攻越低越好。未计将领、军阶、士气及难度。己方州按守备推演，未遇袭时假定敌方步骑均衡。
         </small>

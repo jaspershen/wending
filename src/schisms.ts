@@ -1,3 +1,4 @@
+import { splitId } from "./frontier.ts";
 import { submitToSong } from "./patronage.ts";
 import { recall } from "./vassals.ts";
 import { newTies } from "./vassal-state.ts";
@@ -23,7 +24,7 @@ import {
   related,
 } from "./schism-state.ts";
 import { court } from "./foreign-state.ts";
-import { domestic, foreignStaff, splitBase, nativeRealm } from "./command.ts";
+import { domestic, foreignStaff, nativeRealm } from "./command.ts";
 import { realmName } from "./foreign.ts";
 import { rulerHeld } from "./captivity.ts";
 import { courtSeat } from "./war.ts";
@@ -144,7 +145,7 @@ function divide(s: Game, origin: number, instigated: boolean) {
     .reverse();
   const ids = [origin];
   groups.forEach((towns, k) => {
-    const id = splitBase + origins.indexOf(origin) * 2 + k;
+    const id = splitId(origins.indexOf(origin)) + k;
     ids.push(id);
     for (const i of towns) s.cities[i].owner = id;
     const general = officers[k];

@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import { Eye, ScrollText, Flame, Mail, UserRoundPlus } from "lucide-react";
@@ -39,7 +40,7 @@ export function SpyLink({
       {z.unread ? " · 未读 " + z.unread : ""}
       <small>
         {reports && z.reports.length
-          ? date(z.reports[0].day) +
+          ? dual(s, z.reports[0].day) +
             " · " +
             z.reports[0].target +
             " · " +
@@ -110,7 +111,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
           <b>{fmt(s.money)} 贯</b>
         </div>
         <small>
-          声望 {s.glory}　政令 {s.points}　{date(s.day)}
+          声望 {s.glory}　政令 {s.points}　{dual(s)}
         </small>
       </div>
       <div className="tabs court-tabs">
@@ -213,11 +214,11 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
               </div>
               {network && (
                 <small>
-                  {date(network.until)}前 ·{" "}
+                  {dual(s, network.until)}前 ·{" "}
                   {q.network ? "军情加成 +15%" : "已有情报"}
                 </small>
               )}
-              {watch && <small>{date(watch.until)}前 · 敌方戒备 −15%</small>}
+              {watch && <small>{dual(s, watch.until)}前 · 敌方戒备 −15%</small>}
             </div>
             <button
               className="wide teal"
@@ -257,7 +258,8 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
               </div>
               <progress max={o.due - o.sent} value={s.day - o.sent} />
               <small>
-                预计 {date(o.due)} 呈报。若目标易主或将领正在领兵，任务将终止。
+                预计 {dual(s, o.due)}{" "}
+                呈报。若目标易主或将领正在领兵，任务将终止。
               </small>
               <details>
                 <summary>撤回密探</summary>
@@ -309,7 +311,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
               <summary>
                 <b data-state={o.outcome}>{o.outcome}</b> {o.kind} · {o.target}
                 <small>
-                  {date(o.day)}　{realmName(s, o.enemy)}
+                  {dual(s, o.day)}　{realmName(s, o.enemy)}
                 </small>
               </summary>
               <p>{o.detail}</p>

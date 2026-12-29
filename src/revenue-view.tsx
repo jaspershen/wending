@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Wheat } from "lucide-react";
-import { date, fmt, payroll, rations, type Game } from "./game.ts";
+import { fmt, payroll, rations, type Game } from "./game.ts";
 import { daysToTax, grainPrice, monthlyTax } from "./finance.ts";
 import { room } from "./accounts.ts";
 import { customs } from "./economy.ts";
@@ -89,7 +90,7 @@ export function RevenueDesk({
         </div>
       </div>
       <section className="watch-line">
-        <strong>{date(s.day + daysToTax(s))} 入库</strong>
+        <strong>{dual(s, s.day + daysToTax(s))} 入库</strong>
         <div className="balance">
           <span>
             月粮差额{" "}

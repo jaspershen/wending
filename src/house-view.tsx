@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Crown, BookOpen, Landmark, Swords, ScrollText } from "lucide-react";
-import { date, fmt, type Game } from "./game.ts";
+import { fmt, type Game } from "./game.ts";
 import {
   abdicate,
   age,
@@ -178,7 +179,7 @@ export function House({ s, records, update }: Props) {
                     />
                   </div>
                   <small>
-                    {date(p.due)} 结课，{labels[p.course]}升至{" "}
+                    {dual(s, p.due)} 结课，{labels[p.course]}升至{" "}
                     {Math.min(100, scores[p.course] + 6)}
                   </small>
                 </div>
@@ -370,7 +371,7 @@ export function House({ s, records, update }: Props) {
               {h.health === 100
                 ? "身体康健"
                 : nextCare > s.day
-                  ? date(nextCare) + "可再调养"
+                  ? dual(s, nextCare) + "可再调养"
                   : "延医调养 · 1,000 贯"}
             </button>
             <small>
@@ -389,7 +390,7 @@ export function House({ s, records, update }: Props) {
                 第 {h.gen} 代 · {r.name}
               </b>
               <small>
-                {date(h.since)}至今 · 战功 {r.merit}
+                {dual(s, h.since)}至今 · 战功 {r.merit}
               </small>
             </div>
             {h.history
@@ -401,7 +402,7 @@ export function House({ s, records, update }: Props) {
                     第 {h.gen - i - 1} 代 · {v.name}
                   </b>
                   <small>
-                    {date(v.start)}至{date(v.end)}
+                    {dual(s, v.start)}至{dual(s, v.end)}
                   </small>
                   <small>
                     {v.age} 岁{v.reason} · 战功 {v.merit} · {v.heir}继位

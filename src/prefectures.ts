@@ -1,3 +1,4 @@
+import { sites, routesWest } from "./frontier.ts"
 // 周末州府。稳定标识、初始势力、示意经纬度、检索用的旧称或今地。详见 README。
 export const seats: [string, number, number, number, string][] = [
   ["开封", 0, 114.35, 34.8, "汴州/开封府/东京"],
@@ -284,6 +285,7 @@ export const seats: [string, number, number, number, string][] = [
   ["勤州", 9, 112.1, 22.9, ""],
   ["泷州", 9, 111.57, 22.77, "罗定"],
   ["辩州", 9, 110.64, 21.66, "辨州/化州"],
+  ...sites.map(([name, owner, lon, lat, alias]): [string, number, number, number, string] => [name, owner, lon, lat, alias]),
 ];
 
 // 通路使用州府表下标，包含渡海路线。
@@ -368,4 +370,5 @@ export const roads: number[][] = [
   [265, 266], [265, 268], [265, 279], [266, 268], [267, 271], [267, 273], [268, 269], [268, 270],
   [268, 272], [270, 272], [271, 273], [271, 274], [275, 277], [275, 278], [276, 277], [276, 278],
   [277, 278], [279, 283], [280, 283], [281, 282],
+  ...routesWest,
 ];

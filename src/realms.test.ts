@@ -1,3 +1,4 @@
+import { sites } from "./frontier.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -14,7 +15,7 @@ import {
 } from "./game.ts";
 import { decode } from "./migration.ts";
 import { realms, fills, inks } from "./realms.ts";
-import { geo } from "./geography.ts";
+import { geo } from "./atlas-data.ts";
 test("剧本每城对应一块疆域，各势力颜色互异", () => {
   const s = fresh();
   assert.equal(geo.districts.length, s.cities.length);
@@ -29,11 +30,11 @@ test("剧本每城对应一块疆域，各势力颜色互异", () => {
     ),
   );
 });
-test("开局九方统计，驻军与亲军、禁军分列，原档不变", () => {
+test("开局十五方统计，驻军与亲军、禁军分列，原档不变", () => {
   const s = fresh(),
     before = structuredClone(s);
   const all = realms(s);
-  assert.equal(all.length, 9);
+  assert.equal(all.length, 15);
   const zhou = all.find((r) => r.id === 0)!;
   assert.equal(
     zhou.guards,
@@ -47,7 +48,7 @@ test("开局九方统计，驻军与亲军、禁军分列，原档不变", () =>
   assert.ok(all.every((r) => r.mine || r.mobile === null));
   assert.equal(
     all.reduce((n, r) => n + r.cities.length, 0),
-    284,
+    312,
   );
   assert.ok(
     all.every((r) =>
@@ -118,7 +119,14 @@ test("周末州府、同名州及陆海通路全图连通", () => {
       0,
       47,
       10,
-      ...factions.slice(11).map(() => 0),
+      ...factions.slice(11, 70).map(() => 0),
+      8,
+      4,
+      3,
+      5,
+      4,
+      4,
+      ...factions.slice(76).map(() => 0),
     ],
   );
   assert.equal(new Set(s.cities.map((c) => c.id)).size, seats.length);
@@ -150,6 +158,10 @@ test("周末州府、同名州及陆海通路全图连通", () => {
 
 test("所有州城图钉和剧本坐标一一对应", () => {
   seats.forEach(([, , lon, lat], i) => {
+    if (i >= 284) {
+      assert.deepEqual(geo.cities[i], sites[i - 284].slice(5));
+      return;
+    }
     assert.deepEqual(geo.cities[i], [
       Math.round((lon - 100) * 400) / 10,
       Math.round((43 - lat) * 400) / 10,

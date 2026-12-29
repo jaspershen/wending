@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Landmark, ScrollText, ChevronRight } from "lucide-react";
-import { type Game, date, fmt, council } from "./game.ts";
+import { type Game, fmt, council } from "./game.ts";
 import { unemployed } from "./command.ts";
 import {
   at,
@@ -77,7 +78,7 @@ function SelectOffice({ s, update, seat }: { seat: string } & Props) {
       ) : (
         <small>
           {old && old.last >= 0
-            ? date(old.last) + " · " + old.work
+            ? dual(s, old.last) + " · " + old.work
             : "未有施政记录"}
         </small>
       )}
@@ -214,8 +215,8 @@ export function Court({
         </small>
         {active && (
           <small>
-            {date(s.day + 30 - (s.day % 30))}呈奏 ·{" "}
-            {z.until ? date(z.until) + "到期" : "长期施行"}
+            {dual(s, s.day + 30 - (s.day % 30))}呈奏 ·{" "}
+            {z.until ? dual(s, z.until) + "到期" : "长期施行"}
           </small>
         )}
       </div>
@@ -453,7 +454,7 @@ export function Court({
           {z.reports.map((r, i) => (
             <details className="edict-box" key={r.day} open={i === 0}>
               <summary>
-                <small>{date(r.day)}</small>
+                <small>{dual(s, r.day)}</small>
                 <b>{r.title}</b>
               </summary>
               {r.lines.map((t, j) => (

@@ -71,7 +71,12 @@ export function mobilize(
   if (s.battle && !s.battle.defense && !s.battle.outcome)
     besieged.add(s.battle.target);
   const borders = s.cities.flatMap((c, origin) => {
-    if (c.owner === s.side || s.truce[c.owner] > s.day || besieged.has(origin))
+    if (
+      (s.day < 180 && c.owner >= 70) ||
+      c.owner === s.side ||
+      s.truce[c.owner] > s.day ||
+      besieged.has(origin)
+    )
       return [];
     return adjacent[origin]
       .filter((t) => s.cities[t].owner === s.side)

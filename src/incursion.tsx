@@ -1,8 +1,9 @@
+import { dual } from "./era.ts";
 import { OrdersHint } from "./doctrine-view.tsx";
 import { realmName } from "./foreign.ts";
 import { brief } from "./maneuvers.ts";
 import { pressure, rescueFor, awaitingOrders } from "./blockade.ts";
-import { date, fmt, type Game } from "./game.ts";
+import { fmt, type Game } from "./game.ts";
 import { corpsName, incoming } from "./invasions.ts";
 
 export function EnemyOrders({
@@ -47,7 +48,7 @@ export function EnemyOrders({
             ? "守城中"
             : pick
               ? "同日接战"
-              : date(rows[0].arrival) + "抵达"}
+              : dual(s, rows[0].arrival) + "抵达"}
         </span>
       </div>
       {allied.length > 1 && (
@@ -101,7 +102,7 @@ export function EnemyOrders({
                     f.start + f.pending.reduce((n, w) => n + w.unit.count, 0),
                   ) +
                   " 人，先锋" +
-                  date(f.arrival) +
+                  dual(s, f.arrival) +
                   "抵达"
                 ) : resume ? (
                   <button onClick={() => resume(r.target)}>

@@ -1,7 +1,8 @@
+import { dual } from "./era.ts";
 import { useMemo, useState } from "react";
 import { Copy, Download, Share2 } from "lucide-react";
-import { type Game, date, factions, fmt, totalArmy } from "./game.ts";
-import { geo } from "./geography.ts";
+import { type Game, factions, fmt, totalArmy } from "./game.ts";
+import { geo, west, span } from "./atlas-data.ts";
 import { fills } from "./realms.ts";
 import { difficulties } from "./opposition.ts";
 declare const GAME_URL: string, LINK_QR: string[];
@@ -61,7 +62,7 @@ function picture(s: Game, record: boolean) {
   label("五代十国  ·  陈桥风云", 60, 167, 30, paper);
   label(s.ending || s.path || "陈桥未变", 898, 97, 51, paper, "right", 510);
   label(
-    date(s.day) + "  ·  " + difficulties[s.difficulty].name,
+    dual(s) + "  ·  " + difficulties[s.difficulty].name,
     898,
     159,
     30,
@@ -69,10 +70,11 @@ function picture(s: Game, record: boolean) {
     "right",
     475,
   );
-  const scale = 0.61;
+  const scale = 0.61,
+    scaleX = (scale * 960) / span;
   ctx.save();
-  ctx.translate(34, 241);
-  ctx.scale(scale, scale);
+  ctx.translate(34 + west * scaleX, 241);
+  ctx.scale(scaleX, scale);
   const land = new Path2D(geo.land);
   ctx.fillStyle = "#ddceae";
   ctx.fill(land);
@@ -96,7 +98,7 @@ function picture(s: Game, record: boolean) {
   const hq = s.cities[s.hq];
   if (hq?.owner === s.side) {
     const [x, y] = geo.cities[s.hq],
-      px = 34 + x * scale,
+      px = 34 + (x + west) * scaleX,
       py = 241 + y * scale;
     ctx.beginPath();
     ctx.arc(px, py, 11, 0, Math.PI * 2);
@@ -129,9 +131,9 @@ function picture(s: Game, record: boolean) {
   label("山 河 战 绩", 62, 1169, 44, gold);
   label(
     s.ending === "四海安宁"
-      ? "四海安宁 · " + date(s.day)
+      ? "四海安宁 · " + dual(s)
       : s.ending === "天下一统"
-        ? "一统天下 · " + date(s.day)
+        ? "一统天下 · " + dual(s)
         : "扫码开局，书写你的五代十国",
     62,
     1230,
@@ -161,9 +163,7 @@ export function SharePanel({
 }) {
   const uri = useMemo(() => picture(s, record), [s, record]);
   const [note, tell] = useState("");
-  const name = record
-    ? "问鼎战绩-" + date(s.day) + ".png"
-    : "问鼎游戏二维码.png";
+  const name = record ? "问鼎战绩-" + dual(s) + ".png" : "问鼎游戏二维码.png";
   async function copy() {
     try {
       await navigator.clipboard.writeText(GAME_URL);

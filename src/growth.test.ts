@@ -209,7 +209,7 @@ test("旧版税令、历史实缴、钱粮与军团不变，损坏项目不能�
   assert.equal(s.grain, raw.grain);
   assert.deepEqual(s.legions, raw.legions);
   assert.deepEqual(
-    s.cities.map(({ works, ...c }) => c),
+    s.cities.slice(0, raw.cities.length).map(({ works, ...c }) => c),
     raw.cities,
   );
   assert.ok(valid(s));

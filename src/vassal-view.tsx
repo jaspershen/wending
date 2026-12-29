@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { ScrollText, ChevronRight } from "lucide-react";
-import { type Game, date, fmt } from "./game.ts";
+import { type Game, fmt } from "./game.ts";
 import { type Bond, tribute, expectedTribute, courts } from "./embassy.ts";
 import { Embassy } from "./embassy-view.tsx";
 import { clients, rates, newTies, abroad } from "./vassal-state.ts";
@@ -171,7 +172,7 @@ function Charter({
       )}
       {until <= 60 && (
         <div className="watch-line critical">
-          <b>{date(p.until)} 期满</b>
+          <b>{dual(s, p.until)} 期满</b>
           {decree("续约一年")}
         </div>
       )}
@@ -185,7 +186,7 @@ function Charter({
       <small>
         {step === 0
           ? d
-            ? "禁军将在" + date(d.arrival) + "抵达。"
+            ? "禁军将在" + dual(s, d.arrival) + "抵达。"
             : "归心达 55 后可派驻禁军。先到「怀柔」赐金或互市兴学。"
           : step === 1
             ? "驻军满 30 日、归心 70、融合 45 后可接掌兵权。"
@@ -414,7 +415,7 @@ export function VassalDesk({
           {!s.embassy.news.length && <small>尚无使报。</small>}
           {s.embassy.news.map((r, i) => (
             <div key={i} className="court-news">
-              <small>{date(r.day)}</small>
+              <small>{dual(s, r.day)}</small>
               {r.text}
             </div>
           ))}

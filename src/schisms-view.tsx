@@ -1,9 +1,9 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Swords, ChevronRight } from "lucide-react";
 import {
   type Game,
   available,
-  date,
   fmt,
   stagingSites,
   musterPlan,
@@ -176,7 +176,7 @@ function Campaign({
           {muster && !muster.error && (
             <small>
               亲军、禁军、城防军各 {muster.counts.map(fmt).join(" / ")} 人，
-              {date(Math.max(...muster.routes.map((r) => r.arrival)))}{" "}
+              {dual(s, Math.max(...muster.routes.map((r) => r.arrival)))}{" "}
               会齐。期限 180 日，可在军务中改令。
             </small>
           )}
@@ -369,7 +369,7 @@ export function SchismDesk(props: Props) {
           <div className="watch-line critical" key={t.origin}>
             <b>{realmName(s, t.origin)}诸镇异动</b>
             <small>
-              {date(t.due)} 见分晓，尚余 {t.due - s.day} 日。
+              {dual(s, t.due)} 见分晓，尚余 {t.due - s.day} 日。
               {t.instigated ? "宗室已得宋援。" : "新政权未稳。"}
             </small>
           </div>
@@ -477,7 +477,7 @@ export function SchismDesk(props: Props) {
           {!z.news.length && <small>尚无变局。</small>}
           {z.news.map((n, i) => (
             <div key={i} className="court-news">
-              <small>{date(n.day)}</small>
+              <small>{dual(s, n.day)}</small>
               {n.text}
             </div>
           ))}

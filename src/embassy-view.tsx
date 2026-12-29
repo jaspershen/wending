@@ -1,7 +1,8 @@
+import { dual } from "./era.ts";
 import { patron, treaties, warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
-import { type Game, fmt, date } from "./game.ts";
+import { type Game, fmt } from "./game.ts";
 import {
   mandates,
   courts,
@@ -158,7 +159,7 @@ export function Embassy({
           <h3>使节回报</h3>
           {z.news.slice(0, 12).map((n, i) => (
             <small key={i}>
-              {date(n.day)}　{n.text}
+              {dual(s, n.day)}　{n.text}
             </small>
           ))}
           {!z.news.length && <small>尚无回报</small>}

@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { ChevronRight, Landmark, ScrollText } from "lucide-react";
-import { type Game, date, fmt } from "./game.ts";
+import { type Game, fmt } from "./game.ts";
 import { depot } from "./regions.ts";
 import { at } from "./civil.ts";
 import { inService } from "./careers.ts";
@@ -78,9 +79,9 @@ function Order({ s, update, m, muster }: Props & { m: March }) {
         {s.cities[base].name}大营 · 城防军 {fmt(s.cities[base].guards)} 人 ·{" "}
         {status}
         {status === "待集结"
-          ? "至" + date(m.muster)
+          ? "至" + dual(s, m.muster)
           : status === "奉调"
-            ? "至" + date(m.expiry - 1)
+            ? "至" + dual(s, m.expiry - 1)
             : ""}
       </small>
       <div className="seal-grid">
@@ -229,7 +230,7 @@ function Council({ s, update }: Props) {
         <small>
           拨付{bill.line} {bill.cost} 贯，施行满 30 日可改议。
         </small>
-        {a.next > s.day && <small>下次议政　{date(a.next)}</small>}
+        {a.next > s.day && <small>下次议政　{dual(s, a.next)}</small>}
         {bill.error && <small className="caution">{bill.error}</small>}
       </div>
       <button
@@ -362,7 +363,8 @@ export function AuthorityDesk(props: Props) {
                 </small>
                 <small>
                   下次查验{" "}
-                  {date(
+                  {dual(
+                    s,
                     a.since + Math.max(60, (Math.floor(days / 30) + 1) * 30),
                   )}
                   ，以后每 30 日一次。戒备达到 30
@@ -386,7 +388,7 @@ export function AuthorityDesk(props: Props) {
           {a.news.length ? (
             a.news.map((n, i) => (
               <p key={i}>
-                <small>{date(n.day)}</small>
+                <small>{dual(s, n.day)}</small>
                 {n.text}
               </p>
             ))

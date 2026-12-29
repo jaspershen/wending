@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { ChevronRight, Landmark } from "lucide-react";
-import { type Game, date, factions, fmt } from "./game.ts";
+import { type Game, factions, fmt } from "./game.ts";
 import { rulerHeld, prestige } from "./captivity.ts";
 import {
   type Court,
@@ -76,7 +77,7 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
       {!news.length && <small>暂未收到朝局变动的消息。</small>}
       {news.map((e, i) => (
         <div key={i} className="court-news">
-          <small>{date(e.day)}</small>
+          <small>{dual(s, e.day)}</small>
           {e.text}
         </div>
       ))}
@@ -169,8 +170,8 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
         </div>
         {!!c.generation && (
           <div>
-            {date(c.since)} 即位 {c.dynasty > 0 ? "· 原" + factions[id] : ""} ·
-            推演
+            {dual(s, c.since)} 即位 {c.dynasty > 0 ? "· 原" + factions[id] : ""}{" "}
+            · 推演
           </div>
         )}
         <div>{c.trend}</div>

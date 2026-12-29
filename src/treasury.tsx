@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { marchFor, remitRate } from "./authority.ts";
 import { RevenueLink } from "./revenue-view.tsx";
 import { yieldOf } from "./revenue.ts";
@@ -17,7 +18,6 @@ import {
   posted,
   localArmy,
   fieldArmy,
-  date,
   fmt,
   payroll,
   rations,
@@ -122,7 +122,7 @@ export function Treasury({
           <b>{fmt(s.grain)} 石</b>
         </div>
         <div>
-          <span>{date(s.day + days)} · 预计上缴</span>
+          <span>{dual(s, s.day + days)} · 预计上缴</span>
           <strong>{fmt(tax)} 贯</strong>
         </div>
       </div>
@@ -134,7 +134,7 @@ export function Treasury({
           <section className="ledger">
             <h3>月度收支 · {own.length} 州</h3>
             <div>
-              {s.taxDay < 0 ? "上期实缴" : date(s.taxDay) + " 实缴"}
+              {s.taxDay < 0 ? "上期实缴" : dual(s, s.taxDay) + " 实缴"}
               <b>{s.taxDay < 0 ? "尚未结算" : fmt(s.taxTotal) + " 贯"}</b>
             </div>
             {s.taxGain > 0 && (

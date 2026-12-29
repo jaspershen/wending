@@ -1,3 +1,4 @@
+import { withFrontier } from "./legacy-roster.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -58,7 +59,7 @@ test("V0.60 迁移保留御览台与在途旧军令，不补算战功", () => {
     ),
   );
   const { rivals, version, ...prev } = reload(decode(JSON.stringify(raw)));
-  assert.deepEqual({ ...prev, version: 58 }, raw);
+  assert.deepEqual({ ...prev, version: 58 }, withFrontier(raw));
   assert.deepEqual(rivals, newRivals());
   const s = wave();
   for (const r of s.invasions) delete r.plan;

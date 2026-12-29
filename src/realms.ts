@@ -1,3 +1,4 @@
+import { realmsOfFrontier } from "./frontier.ts";
 import { breakawayNames } from "./schism-state.ts";
 import { title } from "./foreign-state.ts";
 import { bond } from "./embassy.ts";
@@ -27,7 +28,13 @@ export const fills = [
   "#7bcdda",
   "#efa470",
   "#8ac6dd",
-  ...[...rebelLeaders, ...breakawayNames].map((_, i) => rebelColor(i, true)),
+  ...[...rebelLeaders, ...breakawayNames.slice(0, 16)].map((_, i) =>
+    rebelColor(i, true),
+  ),
+  ...realmsOfFrontier.map((r) => r.color),
+  ...Array.from({ length: realmsOfFrontier.length * 4 }, (_, i) =>
+    rebelColor(i + 59, true),
+  ),
 ];
 export const inks = [
   "#18554d",
@@ -41,7 +48,13 @@ export const inks = [
   "#14556f",
   "#8e3b15",
   "#145372",
-  ...[...rebelLeaders, ...breakawayNames].map((_, i) => rebelColor(i, false)),
+  ...[...rebelLeaders, ...breakawayNames.slice(0, 16)].map((_, i) =>
+    rebelColor(i, false),
+  ),
+  ...realmsOfFrontier.map((r) => r.ink),
+  ...Array.from({ length: realmsOfFrontier.length * 4 }, (_, i) =>
+    rebelColor(i + 59, false),
+  ),
 ];
 export function realms(s: Game) {
   return factions

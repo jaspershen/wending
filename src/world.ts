@@ -128,7 +128,7 @@ function borders(s: Game, a: number, b: number) {
 }
 function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
   const states = [...new Set(s.cities.map((c) => c.owner))].filter(
-    (id) => npc(s, id) && !rulerHeld(s, id),
+    (id) => npc(s, id) && !rulerHeld(s, id) && (s.day >= 180 || id < 70),
   );
   const power = new Map(
     states.map((id) => [

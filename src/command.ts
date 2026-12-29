@@ -1,3 +1,10 @@
+import {
+  realmsOfFrontier,
+  oldOfficers,
+  oldFactions,
+  isRebel,
+  rebelId,
+} from "./frontier.ts";
 import { branches } from "./schism-state.ts";
 import { forbidden } from "./annals.ts";
 import { activeIntel } from "./intel-state.ts";
@@ -35,6 +42,8 @@ export const historical = [
 
 // Stable roster IDs are shared by biographies, orders and the prisoner ledger.
 // The two alternate player courts share retainers with Zhou, never clones.
+for (const [i, r] of realmsOfFrontier.entries())
+  historical[oldFactions + i] = r.staff.join(" ");
 const natives = historical.map((row) => row.split(" "));
 export const additions =
   "范质 萧思温 王昭远 赵崇韬 沈承礼 孙承祐 梁延嗣 孙光宪 潘崇彻 龚澄枢 张文表 李观象".split(
@@ -47,16 +56,25 @@ const names =
 
 // Append-only roster. Reserve a stable faction ID for each possible breakaway
 // so simultaneous rebellions and old war records never change names.
-export const roster = [...names, ...additions, "李筠", "王彦超"];
+export const roster = [
+  ...names,
+  ...additions,
+  "李筠",
+  "王彦超",
+  ...realmsOfFrontier.flatMap((r) => r.staff),
+];
 export const rebelBase = courts.length;
-export const rebelLeaders = roster.slice(1);
-export const rebelRealm = (i: number) => rebelBase + i - 1;
+export const rebelLeaders = roster.slice(1, oldOfficers);
+export const rebelRealm = rebelId;
 export const splitBase = rebelBase + rebelLeaders.length;
-export const domestic = (id: number) => id >= rebelBase && id < splitBase;
+export const domestic = isRebel;
 export const sovereigns = [
   ...courts,
   ...rebelLeaders,
-  ...branches.flatMap((r) => r.slice(2)),
+  ...branches.slice(0, 8).flatMap((r) => r.slice(2)),
+  ...realmsOfFrontier.map((r) => r.ruler),
+  ...roster.slice(oldOfficers),
+  ...branches.slice(8).flatMap((r) => r.slice(2)),
 ];
 export const detained = (s: Game, id: number) =>
   s.conflicts.some((w) =>
@@ -74,7 +92,7 @@ export const onParole = (s: Game, id: number) =>
       ),
   );
 export function nativeRealm(name: string) {
-  return natives.findIndex((row) => row.includes(name));
+  return natives.findIndex((row) => row?.includes(name));
 }
 export function service(s: Game, id: number) {
   const o = s.officers[id];

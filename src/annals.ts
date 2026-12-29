@@ -1,4 +1,5 @@
-import { slotCount } from "./schism-state.ts";
+import { reign } from "./era.ts";
+import { oldSplit } from "./frontier.ts";
 import type { Game } from "./game.ts";
 
 // These are possible branches of the scenario. Their dates follow the campaign clock.
@@ -108,6 +109,8 @@ export function biographyText(s: Game) {
       formatYear(s.day) +
       "年" +
       stamp(s.day) +
+      " · " +
+      reign(s) +
       "　" +
       s.officers[0].name +
       "在位",
@@ -125,7 +128,17 @@ export function biographyText(s: Game) {
       year = formatYear(r.day);
       lines.push("", year + "年");
     }
-    lines.push(stamp(r.day) + "　" + r.ruler + " · " + r.kind + "　" + r.text);
+    lines.push(
+      stamp(r.day) +
+        " · " +
+        reign(s, r.day) +
+        "　" +
+        r.ruler +
+        " · " +
+        r.kind +
+        "　" +
+        r.text,
+    );
   }
   if (s.ending) lines.push("", "本卷结局　" + s.ending);
   return lines.join("\n") + "\n";
@@ -219,8 +232,7 @@ export function validAnnals(s: Game) {
         x &&
         (s.officers.some((o, i) => i > 0 && !o.hired && o.id === x.name) ||
           (scholarFrom(x.name) > 0 && !z.joined.includes(x.name))) &&
-        (num(x.realm, 10, 1) ||
-          num(x.realm, s.wars.length - 1, s.wars.length - slotCount)) &&
+        (num(x.realm, 10, 1) || num(x.realm, s.wars.length - 1, oldSplit)) &&
         ![7, 8].includes(x.realm),
     ) &&
     new Set(z.refuge.map((x) => x.name)).size === z.refuge.length

@@ -1,7 +1,24 @@
+import {
+  realmsOfFrontier,
+  oldFactions,
+  isSplit,
+  splitId,
+  isRebel,
+} from "./frontier.ts";
 import type { Game } from "./game.ts";
 
 // Two permanent slots per realm. Never reuse an ID that may have appeared in a treaty or casualty report.
-export const origins = [1, 2, 3, 4, 5, 6, 9, 10];
+export const origins = [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  9,
+  10,
+  ...realmsOfFrontier.map((_, i) => oldFactions + i),
+];
 export const branches = [
   ["晋阳府", "河东军", "刘承恭", "薛延武"],
   ["北院", "燕云军", "耶律延昭", "萧怀远"],
@@ -12,6 +29,7 @@ export const branches = [
   ["广南府", "岭南军", "刘守信", "陈延武"],
   ["潭王府", "湖南军", "周承佑", "黄延庆"],
 ];
+branches.push(...realmsOfFrontier.map((r) => r.branch));
 export const breakawayNames = branches.flatMap((r) => r.slice(0, 2));
 export const slotCount = breakawayNames.length;
 export type Party = {
@@ -67,8 +85,7 @@ export function warPower(s: Game, id: number) {
   return (p.money >= 80 && p.grain >= 100 ? 1 : 0.78) * (1 + p.arms * 0.003);
 }
 export function validSchisms(s: Game) {
-  const z = s.schisms,
-    base = s.wars.length - slotCount;
+  const z = s.schisms;
   const int = (v: number, lo = 0, hi = 1e10) =>
     Number.isSafeInteger(v) && v >= lo && v <= hi;
   const line = (v: string, n = 220) => typeof v === "string" && v.length <= n;
@@ -79,8 +96,8 @@ export function validSchisms(s: Game) {
   if (
     !Array.isArray(s.cities) ||
     !z ||
-    !list(z.wars, 8) ||
-    !list(z.warnings, 8) ||
+    !list(z.wars, origins.length) ||
+    !list(z.warnings, origins.length) ||
     !list(z.news, 100) ||
     !list(z.domestic, s.officers.length) ||
     !line(z.succession, 12) ||
@@ -110,7 +127,7 @@ export function validSchisms(s: Game) {
     for (const [i, p] of w.parties.entries()) {
       if (
         !int(p.initial, 1, s.cities.length) ||
-        p.id !== (i ? base + k * 2 + i - 1 : w.origin) ||
+        p.id !== (i ? splitId(k) + i - 1 : w.origin) ||
         ![p.money, p.grain, p.loss].every((v) => int(v)) ||
         !int(p.support, 0, 100) ||
         !int(p.arms, 0, 100)
@@ -148,7 +165,7 @@ export function validSchisms(s: Game) {
     used.add(k);
   }
   const exists = (id: number) =>
-    int(id, 0, s.wars.length - 1) && (id < base || known.has(id));
+    int(id, 0, s.wars.length - 1) && (!isSplit(id) || known.has(id));
   return (
     s.cities.every((c) => c && exists(c.owner)) &&
     s.annals.refuge.every((t) => exists(t.realm)) &&
@@ -163,7 +180,8 @@ export function validSchisms(s: Game) {
     ) &&
     z.domestic.every(
       (r) =>
-        int(r.id, 11, base - 1) &&
+        int(r.id) &&
+        isRebel(r.id) &&
         int(r.since, 0, s.day) &&
         (r.patron === -1 || origins.includes(r.patron)) &&
         line(r.prince, 12) &&

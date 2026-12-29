@@ -1,3 +1,4 @@
+import { dual } from "./era.ts";
 import { customs } from "./economy.ts";
 import { useState } from "react";
 import {
@@ -272,7 +273,7 @@ export function Growth({ s, local, update, trade }: Props) {
                   .slice(0, 5)
                   .map((r) => r.c.name)
                   .join("、")}
-                {selected.length > 5 ? "等" : ""} · {date(s.day + task.days)}
+                {selected.length > 5 ? "等" : ""} · {dual(s, s.day + task.days)}
                 竣工
               </small>
             )}

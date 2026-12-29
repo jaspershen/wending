@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Stamp, ScrollText, Landmark } from "lucide-react";
-import { date, fmt, type Game } from "./game.ts";
+import { fmt, type Game } from "./game.ts";
 import { ladders, review } from "./loyalty.ts";
 import { posting } from "./people.ts";
 import {
@@ -374,7 +375,7 @@ export function Patents({
             <b>
               {book.last < 0
                 ? "本朝尚未结算官俸"
-                : date(book.last) + " · 实付 " + fmt(book.paid) + " 贯"}
+                : dual(s, book.last) + " · 实付 " + fmt(book.paid) + " 贯"}
             </b>
             {book.short > 0 && (
               <small className="patent-error">
@@ -392,7 +393,7 @@ export function Patents({
             </summary>
             {book.edicts.map((e, i) => (
               <div className="career-note" key={i}>
-                <small>{date(e.day)}</small>
+                <small>{dual(s, e.day)}</small>
                 {e.text}
               </div>
             ))}

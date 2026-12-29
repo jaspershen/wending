@@ -21,8 +21,8 @@ import {
 } from "./game.ts";
 test("初始化与内政消耗、粮草和新旬", () => {
   const s = fresh();
-  assert.equal(s.cities.length, 284);
-  assert.equal(s.officers.length, 44);
+  assert.equal(s.cities.length, 312);
+  assert.equal(s.officers.length, 56);
   assert.ok(valid(s));
   const before = s.cities[0].pop;
   for (const k of [0, 1, 3, 4]) assert.equal(govern(s, 0, k), "");
@@ -180,6 +180,6 @@ test("新州府均可治理，可经实际通路逐一攻取并完整读档", ()
     assert.equal(s.cities[i].owner, 0);
     s.battle = null;
   }
-  assert.equal(s.wins, 166);
+  assert.equal(s.wins, 194);
   assert.ok(valid(JSON.parse(JSON.stringify(s))));
 });

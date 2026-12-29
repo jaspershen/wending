@@ -22,19 +22,22 @@ export const alive = (s: Game, id: number) =>
   s.side === 7 && !!court(s, id) && s.cities.some((t) => t.owner === id);
 export function leaders(s: Game, c: Court) {
   const general = foreignStaff(s, c.id)[0];
-  const chancellor = [
-    "",
-    "崔彦修",
-    "萧思谨",
-    "韩文恭",
-    "何承礼",
-    "顾延章",
-    "孙怀简",
-    "",
-    "",
-    "卢景和",
-    "邓伯安",
-  ][c.id];
+  const chancellor =
+    [
+      "",
+      "崔彦修",
+      "萧思谨",
+      "韩文恭",
+      "何承礼",
+      "顾延章",
+      "孙怀简",
+      "",
+      "",
+      "卢景和",
+      "邓伯安",
+    ][c.id] ??
+    ["杨守义", "安承志", "张行简", "石文安", "尉迟清", "南风"][c.id - 70] ??
+    "文臣联席";
   return [
     prince(c),
     chancellor,

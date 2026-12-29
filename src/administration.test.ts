@@ -1,3 +1,4 @@
+import { calendar } from "./era.ts";
 import { newRivals } from "./doctrine.ts";
 import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
@@ -242,7 +243,8 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
   const upgraded = (f: object) => ({ ...f, routes: [] });
   assert.deepEqual(s, {
     ...raw,
-    version: 59,
+    version: 60,
+    calendar: calendar(raw.side, raw.day),
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -307,17 +309,20 @@ test("V5 混编行军档原样升级，军饷只从下一日起计", () => {
     nextLegion: 1,
     guardLimit: 50000,
     autoGuard: false,
-    cities: raw.cities.map((c: object, i: number) => ({
-      wealth: fresh().cities[i].wealth,
-      rate: 20,
-      works: [0, 0, 0, 0],
-      taxOrder: "照常",
-      lastTax: -1,
-      ...c,
-      imperial: 0,
-      royal: 0,
-      guests: [],
-    })),
+    cities: [
+      ...raw.cities.map((c: object, i: number) => ({
+        wealth: fresh().cities[i].wealth,
+        rate: 20,
+        works: [0, 0, 0, 0],
+        taxOrder: "照常",
+        lastTax: -1,
+        ...c,
+        imperial: 0,
+        royal: 0,
+        guests: [],
+      })),
+      ...fresh().cities.slice(284),
+    ],
     arrears: 0,
     fronts: raw.fronts.map((f: object, i: number) => ({
       rival: ["杨业", "林仁肇"][i],

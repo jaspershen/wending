@@ -1,4 +1,4 @@
-import { slotCount } from "./schism-state.ts";
+import { isRebel } from "./frontier.ts";
 import type { Game } from "./game.ts";
 import { district, depot, type Zone } from "./regions.ts";
 
@@ -51,11 +51,11 @@ export function newAuthority() {
 export const clampMark = (n: number) => Math.max(0, Math.min(100, n));
 export function authority(s: Game) {
   // One breakaway realm per officer other than the sovereign, appended after the historical courts.
-  const rebelBase = s.wars.length - slotCount - s.officers.length + 1;
+
   return s.authority.enabled
     ? clampMark(
         100 -
-          25 * s.wars.slice(rebelBase, -slotCount).filter(Boolean).length -
+          25 * s.wars.filter((v, i) => v && isRebel(i)).length -
           Math.round(
             s.authority.marches.reduce(
               (n, m) => n + (100 - m.control) * 0.3,

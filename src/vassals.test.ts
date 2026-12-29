@@ -1,3 +1,4 @@
+import { withFrontier } from "./legacy-roster.ts";
 import { intervene } from "./schisms.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -95,13 +96,13 @@ test("V0.51 附庸迁档保留原期限、兵力、贡额与现金，不倒推�
   });
   old.truce[3] = old.day + 360;
   const s = reload(decode(JSON.stringify(old)));
-  assert.equal(s.version, 59);
+  assert.equal(s.version, 60);
   assert.equal(tribute(s, 3), 500);
   assert.deepEqual(ties(s), newTies());
   const restored = structuredClone(s);
   delete restored.embassy.pacts[0].ties;
   const { survey, rivals, arsenal, league, ...prior } = restored;
-  assert.deepEqual({ ...prior, version: 52 }, old);
+  assert.deepEqual({ ...prior, version: 52 }, withFrontier(old));
 });
 test("减贡实际改变月贡和预算预测，一月只收一次，拒绝重复调额", () => {
   const s = fresh();

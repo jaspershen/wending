@@ -1,4 +1,5 @@
-import { slotCount } from "./schism-state.ts";
+import { withFrontier } from "./legacy-roster.ts";
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -290,13 +291,12 @@ test("V0.48 自动迁移不补写历史，拒绝篡改的事件与未来国史�
   assert.deepEqual(
     {
       ...rest,
-      wars: rest.wars.slice(0, -slotCount),
-      truce: rest.truce.slice(0, -slotCount),
+
       version: 49,
     },
-    data,
+    withFrontier(data),
   );
-  assert.equal(version, 59);
+  assert.equal(version, 60);
   assert.equal(annals.records.length, 0);
   pass(g, 12);
   assert.equal(g.annals.pending?.key, "昭义密报");

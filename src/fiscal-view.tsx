@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Landmark } from "lucide-react";
-import { type Game, date, fmt, rations } from "./game.ts";
+import { type Game, fmt, rations } from "./game.ts";
 import {
   type Limits,
   type Line,
@@ -116,8 +117,9 @@ function Budget({ s, update }: Props) {
       <section className="watch-line">
         {o.shortfall > 0 && (
           <small className="caution">
-            {date(o.nextTax)} 收税前，军饷与到期本息预计还差 {fmt(o.shortfall)}{" "}
-            贯。{s.fiscal.locked ? "可先启用封存款。" : "请提前筹款。"}
+            {dual(s, o.nextTax)} 收税前，军饷与到期本息预计还差{" "}
+            {fmt(o.shortfall)} 贯。
+            {s.fiscal.locked ? "可先启用封存款。" : "请提前筹款。"}
           </small>
         )}
         <details>
@@ -263,10 +265,10 @@ function Debt({ s, b, update }: Props & { b: Bond }) {
   return (
     <section className={"watch-line" + (b.late ? " critical" : "")}>
       <b>
-        第 {b.id} 号 · {b.late ? "已逾期" : date(maturity(b)) + " 到期"}
+        第 {b.id} 号 · {b.late ? "已逾期" : dual(s, maturity(b)) + " 到期"}
       </b>
       <small>
-        {date(b.day)} 借 {fmt(b.principal)} 贯 · 全期 {b.rate}% · 已还{" "}
+        {dual(s, b.day)} 借 {fmt(b.principal)} 贯 · 全期 {b.rate}% · 已还{" "}
         {fmt(b.paid)} 贯
       </small>
       {row("尚欠本息", left)}
@@ -324,7 +326,7 @@ function Bonds({ s, update }: Props) {
         {n > 0 && (
           <>
             {row("全期利息 " + q.rate + "%", q.fee)}
-            {row(date(q.due) + " 应还", q.total)}
+            {row(dual(s, q.due) + " 应还", q.total)}
           </>
         )}
         <button
@@ -336,7 +338,7 @@ function Bonds({ s, update }: Props) {
                 "借入 " +
                   fmt(n) +
                   " 贯，" +
-                  date(q.due) +
+                  dual(s, q.due) +
                   " 须还 " +
                   fmt(q.total) +
                   " 贯。确认发行？",
@@ -459,7 +461,8 @@ function Books({ s }: { s: Game }) {
       </select>
       <section className="watch-line">
         <b>
-          {date(b.start)} 至 {date(closed ? nextYear(b.start) - 1 : s.day)}
+          {dual(s, b.start)} 至{" "}
+          {dual(s, closed ? nextYear(b.start) - 1 : s.day)}
         </b>
         {row("期初库钱", b.opening)}
         {row("收入", t.income)}
@@ -499,7 +502,7 @@ function Books({ s }: { s: Game }) {
           <strong>近期财政纪要</strong>
           {f.notes.map((e, i) => (
             <div key={i} className="career-note">
-              <small>{date(e.day)}</small>
+              <small>{dual(s, e.day)}</small>
               {e.text}
             </div>
           ))}

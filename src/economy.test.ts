@@ -59,7 +59,7 @@ test("V31 原存档保留未决朝议，无自动开支或迁徙", () => {
   const s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 59,
+    version: 60,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),

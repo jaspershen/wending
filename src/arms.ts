@@ -1,3 +1,4 @@
+import { frontier } from "./frontier.ts";
 import type { Equipment } from "./arsenal.ts";
 import { seats } from "./prefectures.ts";
 import {
@@ -114,7 +115,8 @@ const mountains = new Set(
 );
 export const landNames = ["平原", "山地", "江河", "关隘"];
 export function terrain(id: number) {
-  const [name, , x, y] = seats[id];
+  const [name, side, x, y] = seats[id];
+  if (frontier(side)) return frontier(side)!.land;
   if (passes.has(name)) return 3;
   if (rivers.has(name)) return 2;
   if (

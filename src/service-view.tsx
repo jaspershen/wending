@@ -1,6 +1,7 @@
+import { dual } from "./era.ts";
 import { useState } from "react";
 import { Award, Shield } from "lucide-react";
-import { type Game, type Front, type Legion, fmt, date } from "./game.ts";
+import { type Game, type Front, type Legion, fmt } from "./game.ts";
 import {
   profile,
   strength,
@@ -50,7 +51,7 @@ export function ServiceRoll({ s, a, update }: Props) {
         <header>
           <strong>{r.title ? "「" + r.title + "」" : k.name}</strong>
           <small>
-            {r.born === -1 ? "建军日期未载" : date(r.born) + "建军"} · 攻克{" "}
+            {r.born === -1 ? "建军日期未载" : dual(s, r.born) + "建军"} · 攻克{" "}
             {r.taken} 州次
           </small>
           <div>
@@ -218,7 +219,7 @@ export function ServiceRoll({ s, a, update }: Props) {
               </b>
               <span> · {e.chief}</span>
               <small>
-                {date(e.day)}　折损 {fmt(e.loss)} 人　经验{" "}
+                {dual(s, e.day)}　折损 {fmt(e.loss)} 人　经验{" "}
                 {e.gain >= 0 ? "+" : ""}
                 {+(e.gain / 100).toFixed(2)}
               </small>

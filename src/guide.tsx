@@ -1,4 +1,5 @@
-import { type Game, date, fmt, power, rations } from "./game.ts";
+import { dual } from "./era.ts";
+import { type Game, fmt, power, rations } from "./game.ts";
 import { at } from "./civil.ts";
 
 const key = "wd959-guide-v30";
@@ -62,7 +63,7 @@ export function Guide({
     [
       "推进与存档",
       "点右下角推进一旬，旁边箭头可改步长。要事会暂停时间。进度自动保存在本机，更换设备前请在菜单导出存档。",
-      "今日 " + date(s.day) + " · 下一旬 " + date(s.day + 10),
+      "今日 " + dual(s) + " · 下一旬 " + dual(s, s.day + 10),
       "查看存档菜单",
       "菜单",
     ],

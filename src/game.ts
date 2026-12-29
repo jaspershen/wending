@@ -1,3 +1,11 @@
+import { calendar, validCalendar, petitionDay, dual } from "./era.ts";
+import {
+  realmsOfFrontier,
+  oldOfficers,
+  frontier as outerRealm,
+  sites,
+  oldTowns,
+} from "./frontier.ts";
 import {
   newRivals,
   validRivals,
@@ -318,7 +326,10 @@ export const factions = [
   "南汉",
   "武平",
   ...rebelLeaders.map((n) => n + "军"),
-  ...breakawayNames,
+  ...breakawayNames.slice(0, 16),
+  ...realmsOfFrontier.map((r) => r.name),
+  ...roster.slice(oldOfficers).map((n) => n + "军"),
+  ...breakawayNames.slice(16),
 ];
 export function rebelColor(i: number, light: boolean) {
   const rgb = [0, 2, 4].map((j) =>
@@ -338,7 +349,13 @@ export const colors = [
   "#09546b",
   "#98501f",
   "#317282",
-  ...[...rebelLeaders, ...breakawayNames].map((_, i) => rebelColor(i, false)),
+  ...[...rebelLeaders, ...breakawayNames.slice(0, 16)].map((_, i) =>
+    rebelColor(i, false),
+  ),
+  ...realmsOfFrontier.map((r) => r.ink),
+  ...Array.from({ length: realmsOfFrontier.length * 4 }, (_, i) =>
+    rebelColor(i + 59, false),
+  ),
 ];
 // Preserve the initial balance and coordinates of the original fifteen cities.
 const original = [
@@ -490,7 +507,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 59;
+export const SAVE_VERSION = 60;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -504,6 +521,7 @@ export function fresh() {
     league: newLeague(),
     arsenal: newArsenal(),
     survey: newSurvey(),
+    calendar: calendar(),
     rivals: newRivals(),
     careers: newCareers(),
     patents: newPatents(),
@@ -569,7 +587,7 @@ export function fresh() {
     ending: "",
     wins: 0,
     cities: seats.map(([name, owner, lon, lat], i) => {
-      const cap = centers.has(name);
+      const cap = centers.has(name) || outerRealm(owner)?.seat === name;
       const seed = Array.from(name).reduce(
         (n, v) => n * 31 + v.charCodeAt(0),
         owner,
@@ -583,8 +601,8 @@ export function fresh() {
       return {
         id: name,
         name,
-        x,
-        y,
+        x: i < oldTowns ? x : Math.round((sites[i - oldTowns][5] + 390) / 13.5),
+        y: i < oldTowns ? y : Math.round(sites[i - oldTowns][6] / 10.4),
         owner,
         pop: original[i] ? pop : pop * 1000,
         wealth: cap
@@ -752,6 +770,7 @@ export function newCampaign(difficulty = normalDifficulty, seed?: number) {
   s.nextRaid += s.startDay;
   s.story = 3;
   s.side = 7;
+  s.calendar = calendar(7, s.day);
   s.path = "黄袍加身";
   s.fear = 0;
   for (const c of s.cities) if (c.owner === 0) c.owner = s.side;
@@ -2103,7 +2122,7 @@ export const power = (s: Game) =>
     ),
   );
 export function log(s: Game, msg: string) {
-  s.log.unshift(date(s.day) + "　" + msg);
+  s.log.unshift(dual(s) + "　" + msg);
   s.log.length = Math.min(90, s.log.length);
 }
 export function near(s: Game, id: number) {
@@ -2378,7 +2397,7 @@ function depart(s: Game, i: number) {
       .filter(
         (id) =>
           id !== s.side &&
-          id < rebelBase &&
+          (id < rebelBase || outerRealm(id)) &&
           s.truce[id] <= s.day &&
           !rulerHeld(s, id),
       )
@@ -2857,6 +2876,7 @@ export function advance(
     s.day++;
     arsenalDay(s);
     rivalMonth(s);
+    petitionDay(s);
     replenishGear(s);
     if (beginYear(s))
       log(
@@ -3394,6 +3414,8 @@ export function choose(s: Game, i: number) {
       for (const m of s.moves) returnUnits(s, m.units);
       s.moves = [];
       s.side = i === 1 ? 7 : 8;
+      s.calendar = calendar(s.side, s.day);
+      s.calendar.start = s.day;
       if (s.side === 7) log(s, "大宋立国，现可在「内政 → 发展经济」开放夜市。");
       s.cities.forEach((c, j) => {
         if (c.owner === 0 && (i === 1 || [0, 1, 13].includes(j)))
@@ -5983,6 +6005,7 @@ export function valid(obj: unknown): obj is Game {
     league,
     arsenal,
     survey,
+    calendar: eraCalendar,
     rivals: rivalStates,
     ...fixed
   } = base;
@@ -6044,7 +6067,8 @@ export function valid(obj: unknown): obj is Game {
     s.cities.some(
       (c) =>
         domestic(c.owner) &&
-        s.officers[c.owner - rebelBase + 1]?.honors.employer !== c.owner,
+        s.officers.find((_, i) => rebelRealm(i) === c.owner)?.honors
+          .employer !== c.owner,
     ) ||
     s.officers.some(
       (o, i) =>
@@ -6104,6 +6128,7 @@ export function valid(obj: unknown): obj is Game {
     !validArsenal(s) ||
     !validSurvey(s) ||
     !validRivals(s) ||
+    !validCalendar(s) ||
     !validEmbassy(s) ||
     !validDesk(s) ||
     !validRecords(s) ||

@@ -8388,3 +8388,102 @@ details.spy-letter summary small {
   color: #196058;
   font-weight: bold;
 }
+
+.date.ov-entry {
+  display: grid;
+  justify-items: start;
+  line-height: 1.15;
+  gap: 1px;
+}
+.date.ov-entry .era-current {
+  font-size: 13px;
+  white-space: nowrap;
+  color: #ffeeaf;
+}
+.era-link.wide {
+  margin: 4px 0 10px;
+  flex-wrap: wrap;
+}
+.era-link b {
+  color: #893821;
+}
+.era-desk .era-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  margin: 8px 0;
+  padding: 9px;
+  border-radius: 4px;
+  border: 1px solid #b9a476;
+  background: #faf0d6;
+  font-size: 15px;
+  color: #194a41;
+}
+.era-desk .era-option b {
+  font-size: 20px;
+  letter-spacing: 2px;
+  flex: none;
+  color: #963b22;
+}
+.era-desk .era-option[aria-pressed="true"] {
+  background: #dbeadb;
+  border: 2px solid #28645b;
+  padding: 8px;
+}
+.era-desk label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 700;
+  margin: 14px 0 8px;
+}
+.era-desk input {
+  min-width: 0;
+  flex: 1;
+  padding: 9px 6px;
+  background: #fffcf4;
+  color: #392712;
+  font-size: 16px;
+  border: 1px solid #b9a476;
+  border-radius: 4px;
+}
+.era-desk .wide {
+  white-space: normal;
+}
+.era-row {
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px solid #ccb989;
+}
+
+.map .north {
+  left: 9%;
+  top: 53%;
+  opacity: 0.67;
+  pointer-events: none;
+}
+.map .frontier-label {
+  letter-spacing: 0.06em;
+  text-indent: 0;
+  min-height: 24px;
+}
+.era-desk button.wide {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .map .realm-label {
+    font-size: 14px;
+    min-height: 22px;
+    letter-spacing: 0.08em;
+  }
+  .map .frontier-label {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .map .north {
+    left: 9%;
+    top: 54%;
+  }
+}

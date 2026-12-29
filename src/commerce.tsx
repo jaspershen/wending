@@ -1,8 +1,9 @@
+import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
 import { Sprout, Hammer, Store, Route } from "lucide-react";
-import { date, fmt, type Game } from "./game.ts";
-import { geo } from "./geography.ts";
+import { fmt, type Game } from "./game.ts";
+import { geo } from "./atlas-data.ts";
 import { daysToTax } from "./finance.ts";
 import {
   capacity,
@@ -380,7 +381,7 @@ export function Commerce({ s, local, report, back, update }: Props) {
                 <select value={month} onChange={(ev) => turn(+ev.target.value)}>
                   {e.reports.map((v, i) => (
                     <option key={v.day} value={i}>
-                      {date(v.day)}
+                      {dual(s, v.day)}
                     </option>
                   ))}
                 </select>

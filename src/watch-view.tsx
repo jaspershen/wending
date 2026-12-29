@@ -1,9 +1,9 @@
+import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { BattleGround } from "./arms-view.tsx";
 import { useState } from "react";
 import { ChevronRight, Flag, MapPin } from "lucide-react";
 import {
-  date,
   defendersLeft,
   fmt,
   stage,
@@ -234,7 +234,7 @@ export function WatchDesk({
     <section className="watch-desk">
       <div className="watch-banner">
         <div>
-          <span>{date(s.day)} · 在外进攻</span>
+          <span>{dual(s)} · 在外进攻</span>
           <b>
             {fronts.length} 路进军　{urgent} 路告急
           </b>
@@ -328,7 +328,7 @@ export function WatchDesk({
               <b>
                 {e.kind} · {e.city}
               </b>
-              　{date(e.day)}
+              　{dual(s, e.day)}
               <small>{e.unit}</small>
               <p>{e.text}</p>
             </div>
