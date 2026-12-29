@@ -1,3 +1,4 @@
+import { liaoMap, liaoRoutes } from "./liao.ts";
 // IDs 0–69, officers 0–43 and towns 0–283 are permanent in V0.61 saves.
 // Western coordinates are compressed for the atlas only. Travel uses lon/lat.
 // V0.62–65 assigned 70–75 to courts, 76–87 to their rebel generals
@@ -230,6 +231,7 @@ export const sites: [string, number, number, number, string, number, number][] =
     ["永丰", hetao, 107.78, 41.05, "河套/五原/临河/后套/巴彦淖尔", 276, 103],
     ["贺兰口", hetao, 105.99, 38.76, "河套/贺兰山/银川/西套", 236, 147],
     ["河曲营", hetao, 108.99, 39.59, "河套/鄂尔多斯/伊金霍洛旗/党项", 347, 134],
+    ...liaoMap,
   ];
 export const routesWest = [
   [0, 2],
@@ -295,4 +297,5 @@ export const routesWest = [
     [73, 317],
     [69, 318],
     [70, 312],
+    ...liaoRoutes,
   ]);

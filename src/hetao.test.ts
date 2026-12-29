@@ -121,7 +121,7 @@ test("已统一旧档不再出现敌国或额外兵力", () => {
     ending: "天下一统",
   };
   const migrated = decode(JSON.stringify(old));
-  assert.equal(held(migrated).length, 319);
+  assert.equal(held(migrated).length, 351);
   assert.equal(totalArmy(migrated), 280000);
   roundtrip(migrated);
 });

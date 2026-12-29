@@ -2,7 +2,7 @@ import { dual } from "./era.ts";
 import { useMemo, useState } from "react";
 import { Copy, Download, Share2 } from "lucide-react";
 import { type Game, factions, fmt, totalArmy } from "./game.ts";
-import { geo, west, span } from "./atlas-data.ts";
+import { geo, west, span, north, depth } from "./atlas-data.ts";
 import { fills } from "./realms.ts";
 import { difficulties } from "./opposition.ts";
 declare const GAME_URL: string, LINK_QR: string[];
@@ -70,10 +70,10 @@ function picture(s: Game, record: boolean) {
     "right",
     475,
   );
-  const scale = 0.61,
-    scaleX = (scale * 960) / span;
+  const scale = 635 / depth,
+    scaleX = (0.61 * 960) / span;
   ctx.save();
-  ctx.translate(34 + west * scaleX, 241);
+  ctx.translate(34 + west * scaleX, 241 + north * scale);
   ctx.scale(scaleX, scale);
   const land = new Path2D(geo.land);
   ctx.fillStyle = "#ddceae";
@@ -99,7 +99,7 @@ function picture(s: Game, record: boolean) {
   if (hq?.owner === s.side) {
     const [x, y] = geo.cities[s.hq],
       px = 34 + (x + west) * scaleX,
-      py = 241 + y * scale;
+      py = 241 + (y + north) * scale;
     ctx.beginPath();
     ctx.arc(px, py, 11, 0, Math.PI * 2);
     ctx.fillStyle = red;

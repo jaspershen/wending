@@ -136,6 +136,10 @@ export const needsRuling = (w: Conflict) =>
 
 // A heavy town icon survives conquest. Only the current seat houses the court.
 // During a campaign an escaped ruler stays in the recorded refuge.
+const primary = (s: Game, i: number, enemy: number) =>
+  s.cities[i].cap &&
+  seats[i][1] === enemy &&
+  (enemy !== 2 || s.cities[i].id === "临潢府");
 export function courtSeat(s: Game, enemy: number) {
   if (enemy === s.side) return s.cities.findIndex((c) => c.owner === s.side);
   const w = ongoing(s, enemy);
@@ -148,16 +152,16 @@ export function courtSeat(s: Game, enemy: number) {
   let best = -1;
   for (const [i, c] of s.cities.entries()) {
     if (c.owner !== enemy) continue;
-    if (c.cap && seats[i][1] === enemy) return i;
+    if (primary(s, i, enemy)) return i;
     if (best < 0 || c.pop > s.cities[best].pop) best = i;
   }
   return best;
 }
 export function seatTitle(s: Game, i: number) {
+  if (s.cities[i].owner === 2 && s.cities[i].id === "临潢府") return "上京";
   if (s.cities[i].owner === hetao) return "牙帐";
   if (domestic(s.cities[i].owner)) return "军府";
-  return s.cities[i].owner === s.side ||
-    (s.cities[i].cap && seats[i][1] === s.cities[i].owner)
+  return s.cities[i].owner === s.side || primary(s, i, s.cities[i].owner)
     ? "京师"
     : "行都";
 }
@@ -331,8 +335,7 @@ export function leverage(s: Game, w: Conflict) {
         (!s.side ||
           (w.court.at(-1)?.level ?? s.difficulty) !== 2 ||
           cities.length * 2 <= w.initial) &&
-        (w.court.length > 0 ||
-          w.gained.some((i) => s.cities[i].cap && seats[i][1] === w.enemy)) &&
+        (w.court.length > 0 || w.gained.some((i) => primary(s, i, w.enemy))) &&
         cities.length <= Math.ceil(w.initial / 2)));
   const surrender =
     territorial || (cities.length > 0 && courtPressure(s, w).capitulate);

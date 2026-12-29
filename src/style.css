@@ -5193,7 +5193,7 @@ details.edict-box summary b {
   box-shadow: inset 4px 0 #286452;
   border-color: #195954;
 }
-.chosen strong:before {
+.audience .court-option.chosen strong:before {
   content: "拟准";
   font-size: 13px;
   color: #fff1c8;

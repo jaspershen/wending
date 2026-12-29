@@ -1,3 +1,4 @@
+import { steppe } from "./liao.ts";
 import { terrain } from "./arms.ts";
 import { rankOf } from "./patents.ts";
 import { general } from "./ratings.ts";
@@ -26,7 +27,7 @@ import {
   Landmark,
 } from "lucide-react";
 import { seats } from "./prefectures.ts";
-import { geo, west, span } from "./atlas-data.ts";
+import { geo, west, span, north, depth } from "./atlas-data.ts";
 import {
   roads,
   fmt,
@@ -40,12 +41,12 @@ import { fills, inks, type Realm } from "./realms.ts";
 
 export const districts = geo.cities.map(([x, y]) => ({
   x: ((x + west) * 100) / span,
-  y: (y + 150) / 11.9,
+  y: ((y + north) * 100) / depth,
 }));
 const anchors = [
   ["汝州", 43, 31],
   ["汾州", 51, 20],
-  ["幽州", 64, 10.8],
+  ["临潢府", 62, -9],
   ["洪州", 66, 53],
   ["遂州", 23, 47],
   ["婺州", 85, 53],
@@ -96,11 +97,20 @@ export function TerritoryMap({
     <>
       <svg
         className="atlas"
-        viewBox={-west + " -150 " + span + " 1190"}
+        viewBox={[-west, -north, span, depth].join(" ")}
         preserveAspectRatio="none"
         aria-hidden="true"
       >
         <defs>
+          <pattern
+            id="pasture"
+            patternUnits="userSpaceOnUse"
+            width="21"
+            height="21"
+            patternTransform="rotate(32)"
+          >
+            <path d="M0 0 V21" stroke="#fff7dd" strokeWidth="5" opacity=".37" />
+          </pattern>
           <linearGradient id="terrain-blend">
             <stop stopColor="white" stopOpacity="0" />
             <stop offset=".13" stopColor="white" />
@@ -112,7 +122,7 @@ export function TerritoryMap({
             <path d={geo.land} />
           </clipPath>
         </defs>
-        <rect x={-west} y="-150" width="100%" height="100%" fill="#b9d9df" />
+        <rect x={-west} y={-north} width="100%" height="100%" fill="#b9d9df" />
         <path
           d={geo.land}
           className="coastal-shelf"
@@ -158,6 +168,21 @@ export function TerritoryMap({
           );
         })}
         <g className="cartography">
+          {!land &&
+            !defense &&
+            geo.districts.map((d, i) =>
+              steppe(i) && s.cities[i].owner === 2 ? (
+                <path
+                  key={i}
+                  d={d}
+                  fill="url(#pasture)"
+                  stroke="#674e42"
+                  strokeOpacity=".7"
+                  strokeDasharray="6 5"
+                  strokeWidth="1.5"
+                />
+              ) : null,
+            )}
           <image
             clipPath="url(#coast)"
             className="hills"
@@ -185,6 +210,17 @@ export function TerritoryMap({
               ))}
           </g>
           <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+            <path
+              d="M334 -218 Q378 -194 411 -193 T511 -213 Q554 -222 593 -204 T693 -230 M674 -2 Q700 -18 740 -8 T820 -13 Q860 -12 902 -23 Q928 -20 917 6 T890 71 L871 84 M944 19 Q932 28 937 49 T911 70"
+              stroke="#447f98"
+              className="tributary"
+            />
+            <path
+              d="M694 -216Q685 -237 707 -251 Q719 -222 694 -216Z"
+              fill="#91c5d6"
+              stroke="#518996"
+              className="lake"
+            />
             <path d={geo.r2} stroke="#347e983f" className="stream" />
             <path d={geo.r1} stroke="#448ea7a8" className="tributary" />
             <path d={geo.r0} stroke="#def4ee" className="shore" />
@@ -216,6 +252,18 @@ export function TerritoryMap({
               strokeLinejoin="round"
             >
               {[
+                [781, -207],
+                [795, -177],
+                [809, -146],
+                [816, -115],
+                [832, -91],
+                [659, -89],
+                [689, -76],
+                [625, -55],
+                [575, 46],
+                [617, 56],
+                [706, 57],
+                [952, 17],
                 [-303, 396],
                 [-242, 387],
                 [-134, 382],
@@ -254,6 +302,15 @@ export function TerritoryMap({
               letterSpacing="6"
               opacity=".8"
             >
+              <text x="297" y="-123" fontSize="30">
+                漠北
+              </text>
+              <text x="493" y="-48" fontSize="24">
+                漠南
+              </text>
+              <text x="715" y="-129" fontSize="21">
+                松漠
+              </text>
               <text x="345" y="25" fontSize="21">
                 阴山
               </text>
@@ -326,13 +383,13 @@ export function TerritoryMap({
           </g>
         </g>
       </svg>
-      <span className="sea" style={{ left: "94%", top: "34%" }}>
+      <span className="sea" style={{ left: "91%", top: "48%" }}>
         黄海
       </span>
-      <span className="sea" style={{ left: "94%", top: "61%" }}>
+      <span className="sea" style={{ left: "91%", top: "70%" }}>
         东海
       </span>
-      <span className="sea bohai" style={{ left: "83%", top: "17%" }}>
+      <span className="sea bohai" style={{ left: "81%", top: "41%" }}>
         渤海
       </span>
 
@@ -407,11 +464,14 @@ export function TerritoryMap({
                 ][frontierIndex(id)]
               : undefined;
           const { x, y } = offset
-            ? { x: offset[0], y: offset[1] }
+            ? {
+                x: (offset[0] * 1350) / span,
+                y: ((offset[1] * 11.9 - 150 + north) * 100) / depth,
+              }
             : home
               ? {
                   x: ((ax * 9.6 + west) * 100) / span,
-                  y: (ay * 10.4 + 150) / 11.9,
+                  y: ((ay * 10.4 + north) * 100) / depth,
                 }
               : districts[cities.find((i) => s.cities[i].cap) ?? cities[0]];
           return (
@@ -454,6 +514,7 @@ export function CitySearch({
     return [
       c.name,
       seats[i][4],
+      i === 5 ? "南京幽州" : "",
       realmName(s, c.owner),
       c.owner === 10 ? "湖南武平军" : c.owner === 2 ? "契丹" : "",
     ].some((t) => t.includes(query));
@@ -892,6 +953,24 @@ export function RealmProfile({
             国主被俘 · 余部仍据 {cities.length} 州
           </div>
         ))}
+      {id === 2 && (
+        <div className="neighbors liao-seats">
+          {(
+            [
+              ["上京", "临潢府"],
+              ["东京", "辽阳府"],
+              ["南京", "幽州"],
+            ] as const
+          ).map(([title, name]) => {
+            const i = cities.find((k) => s.cities[k].name === name);
+            return i === undefined || i === throne ? null : (
+              <button key={name} onClick={() => locate(i)}>
+                {title} · {name}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {mobile !== null && (
         <div className="mobile-army">
           <b>全国兵力 {fmt(guards + mobile + fieldArmy(s))}</b>
@@ -920,7 +999,11 @@ export function RealmProfile({
             ))
           : "暂无"}
       </div>
-      {id === 2 && <small>辽仅计剧本内的燕云、营平诸州。</small>}
+      {id === 2 && (
+        <small>
+          建隆元年以临潢府为上京，辽阳府为东京，幽州为南京。北部斜纹标示部族牧地与通道，按战略据点管理，边界为示意。
+        </small>
+      )}
       {id === 10 && <small>武平军 · 周行逢所据湖南诸州。</small>}
       {id === 3 && (
         <small>泉、漳二州由留从效掌握，剧本按名义归属列入南唐。</small>

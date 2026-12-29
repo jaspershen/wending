@@ -127,7 +127,7 @@ test("新设、调入、划出、迁营、合并可连续进行，各州恰属�
   );
   assert.equal(assigned(s, 1), undefined);
   assert.equal(bases(s).length, 13);
-  assert.equal(new Set(s.zones.flatMap((z) => z.cities)).size, 319);
+  assert.equal(new Set(s.zones.flatMap((z) => z.cities)).size, 351);
   assert.deepEqual(totals(s), totals(before));
   verify(s);
 });

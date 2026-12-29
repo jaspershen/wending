@@ -48,7 +48,7 @@ test("开局十六方统计，驻军与亲军、禁军分列，原档不变", ()
   assert.ok(all.every((r) => r.mine || r.mobile === null));
   assert.equal(
     all.reduce((n, r) => n + r.cities.length, 0),
-    319,
+    351,
   );
   assert.ok(
     all.every((r) =>
@@ -110,7 +110,7 @@ test("周末州府、同名州及陆海通路全图连通", () => {
     [
       118,
       10,
-      16,
+      48,
       21,
       46,
       13,

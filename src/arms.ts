@@ -1,3 +1,4 @@
+import { liaoSites, northStart } from "./liao.ts";
 import { frontier, hetao } from "./frontier.ts";
 import type { Equipment } from "./arsenal.ts";
 import { seats } from "./prefectures.ts";
@@ -116,6 +117,7 @@ const mountains = new Set(
 export const landNames = ["平原", "山地", "江河", "关隘"];
 export function terrain(id: number) {
   const [name, side, x, y] = seats[id];
+  if (id >= northStart) return liaoSites[id - northStart][4];
   if (side === hetao) {
     if (name === "贺兰口") return 3;
     if (name === "胜州故城") return 2;

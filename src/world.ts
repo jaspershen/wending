@@ -1,3 +1,4 @@
+import { northStart } from "./liao.ts";
 import { otherBattle } from "./coalition.ts";
 import { homePower, recordCommand } from "./doctrine.ts";
 import {
@@ -134,7 +135,20 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
   const power = new Map(
     states.map((id) => [
       id,
-      s.cities.reduce((n, c) => n + (c.owner === id ? c.guards : 0), 0),
+      // For diplomatic target selection count southern garrisons or a quarter of the whole realm, whichever is larger. Battles still draw real troops.
+      id === 2
+        ? Math.max(
+            s.cities
+              .slice(0, northStart)
+              .reduce((n, c) => n + (c.owner === id ? c.guards : 0), 0),
+            Math.floor(
+              s.cities.reduce(
+                (n, c) => n + (c.owner === id ? c.guards : 0),
+                0,
+              ) / 4,
+            ),
+          )
+        : s.cities.reduce((n, c) => n + (c.owner === id ? c.guards : 0), 0),
     ]),
   );
   const neighbors = new Map(states.map((id) => [id, new Set<number>()]));

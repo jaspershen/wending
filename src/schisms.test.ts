@@ -66,7 +66,7 @@ test("V0.50 旧档追加独立国别，原军令、条约、朝局和兵额逐�
     schisms,
     ...rest
   } = reload(decode(raw));
-  assert.equal(version, 69);
+  assert.equal(version, 70);
   assert.deepEqual(
     {
       ...rest,

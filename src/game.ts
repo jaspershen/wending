@@ -1,3 +1,4 @@
+import { liaoSites, northStart } from "./liao.ts";
 import {
   type Statecraft,
   validPolicies,
@@ -438,7 +439,7 @@ const original = [
   [10, 61, 52000, 4700],
 ];
 const centers = new Set(
-  "开封 太原 幽州 金陵 杭州 江陵 成都 广州 朗州".split(" "),
+  "开封 太原 幽州 临潢府 辽阳府 金陵 杭州 江陵 成都 广州 朗州".split(" "),
 );
 const major = new Set(
   "京兆 河中 镇州 扬州 秦州 凤翔 洪州 泉州 鄂州 润州 苏州 越州 福州 潭州 桂州 成都 广州 朗州 梓州 渝州 云州".split(
@@ -572,7 +573,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 69;
+export const SAVE_VERSION = 70;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -663,6 +664,7 @@ export function fresh() {
         (n, v) => n * 31 + v.charCodeAt(0),
         owner,
       );
+      const site = liaoSites[i - northStart];
       const [x, y, pop, guards] = original[i] ?? [
         Math.round(((lon - 100) * 100) / 24),
         Math.round(((43 - lat) * 100) / 26),
@@ -675,7 +677,7 @@ export function fresh() {
         x: i < oldTowns ? x : Math.round((sites[i - oldTowns][5] + 390) / 13.5),
         y: i < oldTowns ? y : Math.round(sites[i - oldTowns][6] / 10.4),
         owner,
-        pop: original[i] ? pop : pop * 1000,
+        pop: site ? site[5] * 1000 : original[i] ? pop : pop * 1000,
         wealth: cap
           ? 95
           : major.has(name) || pop >= 50000
@@ -689,7 +691,7 @@ export function fresh() {
         imperial: 0,
         royal: 0,
         guests: [] as Guest[],
-        guards: original[i] ? guards : guards * 100,
+        guards: site ? site[6] : original[i] ? guards : guards * 100,
         cap,
         refugees: i === 0 ? 3200 : 600 + (i % 15) * 100,
         love: 70 - (i % 5) * 4,

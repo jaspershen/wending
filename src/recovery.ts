@@ -98,7 +98,19 @@ export function requestOf(t: Town): { pact: Pact; story: string } {
       story:
         "沿河各部赶马赴市，渡口常因水草与船资起争执。牧户请立市约，划定牧道与饮马处。",
     };
-  if (["幽州", "云州"].includes(area))
+  if (["胪朐河", "阴山北麓"].includes(area))
+    return {
+      pact: "市约互保",
+      story:
+        "牧户逐水草迁营，部族首领请议冬夏牧场与马市通道，免使往来行旅惊扰畜群。",
+    };
+  if (["辽阳府", "锦州", "黄龙府"].includes(area))
+    return {
+      pact: "市约互保",
+      story:
+        "渤海、契丹与汉人商旅共用渡口，村老请定市约，置通译，恢复沿河贸易。",
+    };
+  if (["幽州", "云州", "临潢府", "奚王帐"].includes(area))
     return {
       pact: "市约互保",
       story: "汉、契丹与奚人商户同市，乡老请推举通译，让交易契据人人能懂。",

@@ -1,3 +1,4 @@
+import { steppe } from "./liao.ts";
 import { PolicyDesk } from "./policy-view.tsx";
 import { startEmpire } from "./statecraft.ts";
 import { nationalTasks } from "./overview.ts";
@@ -1625,9 +1626,15 @@ function App({
                   <span>{realmName(s, c.owner)} · </span>
                   {capitals.has(city)
                     ? seatTitle(s, city)
-                    : c.cap
-                      ? "重镇"
-                      : "州城"}
+                    : c.owner === 2 && c.name === "幽州"
+                      ? "南京"
+                      : c.owner === 2 && c.name === "辽阳府"
+                        ? "东京"
+                        : steppe(city)
+                          ? "部族牧地"
+                          : c.cap
+                            ? "重镇"
+                            : "州城"}
                 </small>
               </div>
               <button className="map-order" onClick={() => open("军令与驿路")}>
@@ -3149,7 +3156,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.90　{cache}</p>
+                  <p>陈桥风云　V0.91　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

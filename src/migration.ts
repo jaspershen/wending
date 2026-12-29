@@ -1,3 +1,4 @@
+import { northStart } from "./liao.ts";
 import { priorOfficers, priorFactions } from "./frontier.ts";
 import { calendar } from "./era.ts";
 import {
@@ -364,6 +365,7 @@ const migrations: Record<
   // War ceilings and replacement policies are opt-in, including for wars in progress.
   // The court register is created on first use. Never grant authority retroactively.
   // Incoming invitations are recorded only after the first letter arrives.
+  69: (old) => ({ ...old, version: 70 }),
   68: (old) => ({ ...old, version: 69 }),
   67: (old) => ({ ...old, version: 68 }),
   66: (old) => {
@@ -828,7 +830,9 @@ export function migrate(input: unknown): Game {
           ? oldTowns
           : input.version < 63
             ? townsBeforeHetao
-            : undefined,
+            : input.version < 70
+              ? northStart
+              : undefined,
       )
       .map((c) => c.id),
   );
@@ -1027,9 +1031,14 @@ export function migrate(input: unknown): Game {
             deputy: officer(z.deputy),
           };
         });
-  if (input.version < 63 && data.regional && zones.length) {
+  if (input.version < 70 && data.regional && zones.length) {
     const existing = new Set(zones.flatMap((z) => z.cities));
-    const first = input.version < 60 ? oldTowns : townsBeforeHetao;
+    const first =
+      input.version < 60
+        ? oldTowns
+        : input.version < 63
+          ? townsBeforeHetao
+          : northStart;
     let next = Math.max(...zones.map((z) => Number(z.id))) + 1;
     for (const zone of regions.filter(
       (z) => z.hub >= first && !existing.has(z.hub),
@@ -1120,9 +1129,14 @@ export function migrate(input: unknown): Game {
     return "host" in v ? { ...v, host: invasion(v.host) } : v;
   });
   // Preserve completed unification without granting additional troops.
-  const priorTowns = input.version < 60 ? oldTowns : townsBeforeHetao;
+  const priorTowns =
+    input.version < 60
+      ? oldTowns
+      : input.version < 63
+        ? townsBeforeHetao
+        : northStart;
   const unified =
-    input.version < 63 &&
+    input.version < 70 &&
     data.extended &&
     (data.ending === "天下一统" ||
       data.ending === "四海安宁" ||
@@ -1130,6 +1144,16 @@ export function migrate(input: unknown): Game {
     typeof data.side === "number" &&
     Array.isArray(data.cities) &&
     data.cities.every((c) => record(c) && c.owner === data.side);
+  // If Liao fell before the expansion, follow the holder of its old seat.
+  // No new troops for an annexation or a completed campaign.
+  const oldSeat = cities.rows[5];
+  if (!("owner" in oldSeat)) invalid();
+  const former = oldSeat.owner;
+  const annexed =
+    input.version < 70 &&
+    !cities.rows
+      .slice(0, northStart)
+      .some((c) => "owner" in c && c.owner === 2);
   const result = {
     ...data,
     rivals,
@@ -1146,6 +1170,7 @@ export function migrate(input: unknown): Game {
     hq: cities.index(data.hq),
     cities: cities.rows.map((c, i) => ({
       ...c,
+      ...(annexed && i >= northStart ? { owner: former, guards: 0 } : {}),
       ...(unified && i >= priorTowns ? { owner: data.side, guards: 0 } : {}),
       guests: guests("guests" in c ? c.guests : undefined),
     })),

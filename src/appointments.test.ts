@@ -97,7 +97,7 @@ test("旧档保留任命及空缺，按预览补任，过期名单不可重复�
   );
   const s = decode(data),
     before = JSON.parse(data);
-  assert.deepEqual(s.zones, before.zones);
+  assert.deepEqual(s.zones.slice(0,before.zones.length), before.zones);
   assert.equal(s.money, before.money);
   assert.equal(s.grain, before.grain);
   assert.deepEqual(s.officers.slice(0, priorOfficers), before.officers);

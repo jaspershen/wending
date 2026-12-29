@@ -1,3 +1,4 @@
+import { northStart } from "./liao.ts";
 import { realmsOfFrontier } from "./frontier.ts";
 import { seats } from "./prefectures.ts";
 import type { Game } from "./game.ts";
@@ -34,6 +35,13 @@ const anchors = [
   ["琼崖", "琼州"],
   ["湖南", "潭州"],
   ...realmsOfFrontier.map((r) => [r.region, r.seat]),
+  ["临潢", "临潢府"],
+  ["漠北", "胪朐河"],
+  ["漠南", "阴山北麓"],
+  ["奚地", "奚王帐"],
+  ["辽西", "锦州"],
+  ["辽东", "辽阳府"],
+  ["黄龙", "黄龙府"],
 ];
 export function distance(i: number, j: number) {
   const a = seats[i],
@@ -58,7 +66,10 @@ export const regions: Zone[] = anchors.map(([name, seat], id) => ({
 }));
 const byCity = seats.map(([, side], i) => {
   const region = regions
-    .filter((r) => seats[r.hub][1] === side)
+    .filter(
+      (r) =>
+        seats[r.hub][1] === side && i >= northStart === r.hub >= northStart,
+    )
     .reduce((a, b) => (distance(i, a.hub) <= distance(i, b.hub) ? a : b));
   region.cities.push(i);
   return region;
