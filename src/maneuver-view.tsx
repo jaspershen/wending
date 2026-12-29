@@ -1,3 +1,4 @@
+import { Ratings, shortStats } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
 import { OrdersHint } from "./doctrine-view.tsx";
 import { realmName } from "./foreign.ts";
@@ -7,6 +8,7 @@ import {
   available,
   fmt,
   intercept,
+  musterPlan,
   recallSortie,
   strength,
 } from "./game.ts";
@@ -116,7 +118,7 @@ function Orders({ s, r, update }: { r: Invasion } & Props) {
               {candidates.map((i) => (
                 <option key={i} value={i}>
                   {s.officers[i].name}
-                  {i === 0 ? "（亲征）" : ""} · 统率 {s.officers[i].skill}
+                  {i === 0 ? "（亲征）" : ""} · {shortStats(s, i)}
                 </option>
               ))}
             </select>
@@ -202,6 +204,16 @@ function Orders({ s, r, update }: { r: Invasion } & Props) {
           集结 {plan.muster - s.day} 日 · 距敌抵城还余 {r.arrival - plan.met} 日
           <br />
           合兵 {fmt(plan.count)} 人 · 行军粮 {fmt(plan.cost)} 石
+          {legion ? (
+            <Ratings s={s} a={legion} />
+          ) : (
+            <Ratings
+              s={s}
+              staff={{ leader: general, deputies: [], generals: [] }}
+              counts={musterPlan(s, target, rows, 1000, true).counts}
+              title="截击预估"
+            />
+          )}
         </div>
       )}
       <button
@@ -256,6 +268,14 @@ function Road({ s, r, update }: Props & { r: Invasion }) {
         {m.cut ? " · 粮道已断" : ""}
         {m.cleared ? " · 已清野" : ""}
       </small>
+      {info.exact &&
+        s.officers.map((o, i) =>
+          o.id === r.leader ? (
+            <small key={i}>
+              敌将 {o.name} · {shortStats(s, i)}
+            </small>
+          ) : null,
+        )}
       <OrdersHint s={s} r={r} />
       <div className="field-actions">
         {!info.exact && (
@@ -291,6 +311,7 @@ function Road({ s, r, update }: Props & { r: Invasion }) {
             <br />
             {dual(s, f.arrival)} 预计交锋
           </p>
+          <Ratings s={s} a={f} />
           <button
             className="wide"
             onClick={() => {

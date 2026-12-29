@@ -8487,3 +8487,167 @@ details.spy-letter summary small {
     top: 54%;
   }
 }
+
+/* 临阵选将与诸军实力 */
+.general-sort {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #215b51;
+}
+.general-sort select {
+  flex: 1;
+  width: 0;
+  border: 1px solid #b59a6b;
+  border-radius: 4px;
+  padding: 7px;
+  font-size: 16px;
+  background: #fffaf0;
+  color: #493621;
+}
+.general-stats,
+.score-values {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+}
+.general-stats {
+  margin: 6px 0;
+  color: #4b432f;
+  container-type: inline-size;
+}
+.general-stats b {
+  font-size: 15px;
+  color: #164f47;
+}
+.general-stats > div > i,
+.spirit-track {
+  display: block;
+  height: 4px;
+  background: #d9c9a7;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.general-stats i i,
+.spirit-track div {
+  display: block;
+  height: 100%;
+  background: #26695d;
+}
+.general-stats > div:first-child i i {
+  background: #a44c2b;
+}
+.general-stats > div:nth-child(3) i i {
+  background: #bc832b;
+}
+.general-stats .danger b,
+.army-table .caution {
+  color: #982e19;
+}
+.general-stats .danger i i,
+.broken .spirit-track div {
+  background: #a32d17;
+}
+@container (max-width:228px) {
+  .general-stats b {
+    display: block;
+  }
+}
+.age-effect {
+  font-size: 14px;
+  color: #27544b;
+}
+.age-effect p {
+  margin: 5px 0;
+  font-size: 13px;
+  color: #67513a;
+}
+.force-score {
+  background: #fff9e9;
+  padding: 9px;
+  border: 1px solid #d0bb8e;
+  border-radius: 5px;
+  color: #594328;
+  font-size: 13px;
+  text-align: left;
+  min-width: 0;
+  line-height: 1.5;
+}
+.score-title {
+  color: #7e3822;
+  font-weight: 600;
+  padding-bottom: 5px;
+}
+.score-values {
+  grid-template-columns: 1.2fr 0.8fr 1.35fr 0.72fr;
+  gap: 3px;
+}
+.force-score .score-values b {
+  display: block;
+  font-size: clamp(14px, 4vw, 17px);
+  color: #144f46;
+  overflow-wrap: anywhere;
+}
+.force-score .score-values > div:nth-child(3) b {
+  color: #963716;
+}
+.spirit-track {
+  margin: 5px 0 2px;
+}
+.force-score summary,
+.front-card .force-score summary {
+  color: #235b51;
+  letter-spacing: 0;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 0 1px;
+}
+.force-score details[open] > div {
+  margin: 6px 0 0;
+}
+.army-table {
+  font-size: 13px;
+  border: 1px solid #bca579;
+  background: #fff9ea;
+  border-radius: 5px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.army-table > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 2.6em auto;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  text-align: right;
+  color: #264c43;
+  border-top: 1px solid #deceab;
+}
+.army-table > div:first-child {
+  background: #20554c;
+  color: #ffefc4;
+  border-top: none;
+}
+.army-table > div > :first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.army-table > div > :nth-child(2) {
+  width: 4.25em;
+}
+.army-table > div > :last-child {
+  width: 4.8em;
+  font-weight: bold;
+}
+.army-table small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #745b40;
+}

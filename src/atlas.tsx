@@ -1,3 +1,5 @@
+import { general } from "./ratings.ts";
+import { GeneralStats, shortStats } from "./ratings-view.tsx";
 import { frontier, oldFactions } from "./frontier.ts";
 import { realmName } from "./foreign.ts";
 import { rulerBio } from "./dynasty.ts";
@@ -614,7 +616,8 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
       </div>
       {founder && (
         <p>
-          亲自领军 · 统率 {founder.skill} · 战功 {founder.merit}
+          亲自领军 · {shortStats(s, s.officers.indexOf(founder))} · 统率{" "}
+          {founder.skill} · 战功 {founder.merit}
         </p>
       )}
       {names.length > 0 && (
@@ -649,13 +652,12 @@ function RealmFigures({ s, id }: { s: Game; id: number }) {
                 <p>
                   <b>{role}</b>　{text}
                 </p>
+                {o && <GeneralStats s={s} i={index} />}
                 {o && (
                   <small>
                     本局 · {realm >= 0 ? realmName(s, realm) + " · " : ""}
-                    {post || "在野"}
-                    　统率 {o.skill}
-                    {o.hired || realm >= 0 ? " · 忠诚 " + o.loyal : ""} · 战功{" "}
-                    {o.merit}
+                    {post || "在野"}　{general(s, index).age} 岁 · 统率{" "}
+                    {o.skill}· 战功 {o.merit}
                   </small>
                 )}
               </div>

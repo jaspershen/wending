@@ -1,3 +1,4 @@
+import { forceRatings } from "./ratings.ts";
 import { settleCorps } from "./service-roll.ts";
 import {
   type Table,
@@ -16,7 +17,6 @@ import {
   assemble,
   available,
   clamp,
-  combatRating,
   declareWar,
   defendersLeft,
   fieldCounts,
@@ -509,19 +509,17 @@ export function flank(s: Game, b: Battle) {
   if (!isFront(b) || !b.allied) return;
   const units = wings(s, b).filter((a) => a.wing!.joined);
   const size = b.allied;
+  const ratings = units.map((a) => forceRatings(s, a));
   const quality =
-    sum(
-      units.map(
-        (a) =>
-          count(a) *
-          combatRating(fieldCounts(a)) *
-          (0.6 + s.officers[a.leader].skill / 200) *
-          (0.6 + a.morale / 200),
-      ),
-    ) /
-    size /
-    100;
-  return { units, size, quality, cut: Math.min(60, units.length * 25) };
+    sum(ratings.map((r) => r.size * r.quality * r.multiplier)) / size;
+  const protection = sum(ratings.map((r) => r.size * r.protection)) / size;
+  return {
+    units,
+    size,
+    quality,
+    protection,
+    cut: Math.min(60, units.length * 25),
+  };
 }
 export function wingDamage(s: Game, b: Front, units: Legion[], n: number) {
   if (!b.allied || !n) return;

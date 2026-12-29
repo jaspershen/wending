@@ -1,3 +1,4 @@
+import { invasionEstimate } from "./ratings.ts";
 import { dual } from "./era.ts";
 import { OrdersHint } from "./doctrine-view.tsx";
 import { realmName } from "./foreign.ts";
@@ -59,6 +60,7 @@ export function EnemyOrders({
       )}
       {rows.map((r) => {
         const intel = brief(s, r);
+        const rating = intel.exact ? invasionEstimate(s, r) : null;
         const selected = !!pick && current === r;
         const target = s.cities[r.target].name,
           f = rescueFor(s, r);
@@ -90,6 +92,12 @@ export function EnemyOrders({
                 )
               )}
             </div>
+            {rating && (
+              <small>
+                {rating.formation} · 士气 {rating.will} · 预计战斗力{" "}
+                {fmt(rating.power)}
+              </small>
+            )}
             <OrdersHint s={s} r={r} />
             {r.siege && (
               <small>

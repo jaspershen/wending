@@ -1,3 +1,11 @@
+import {
+  Ratings,
+  GeneralStats,
+  shortStats,
+  OverviewForces,
+  PowerLine,
+} from "./ratings-view.tsx";
+import { type StaffPlan } from "./ratings.ts";
 import { dual } from "./era.ts";
 import { ServiceRoll } from "./service-view.tsx";
 import { profile } from "./service-roll.ts";
@@ -158,7 +166,7 @@ function options(s: Game, ids: number[]) {
     const o = s.officers[i];
     return (
       <option value={i} key={i}>
-        {o.name} · {styles[o.style]} {o.skill}
+        {o.name} · {shortStats(s, i)} · {styles[o.style]} 统{o.skill}
       </option>
     );
   });
@@ -824,6 +832,7 @@ function StaffControls({
           {options(s, choices)}
         </select>
       </div>
+      <GeneralStats s={s} i={leader} />
       {choices.includes(0) ? (
         <button
           className={"wide " + (leader === 0 ? "teal" : "")}
@@ -852,7 +861,7 @@ function StaffControls({
           .map((i) => (
             <div className="staff-line" key={i}>
               <span>
-                {s.officers[i].name} <small>统 {s.officers[i].skill}</small>
+                {s.officers[i].name} <small>{shortStats(s, i)}</small>
               </span>
               {(["deputies", "generals"] as const).map((key) => {
                 const active = staff[key].includes(i),
@@ -929,6 +938,14 @@ function ReliefDraft({ s, a, update }: Props & { a?: Legion }) {
         />
       )}
       <StaffControls s={s} value={v} label="救援" />
+      {a && (
+        <Ratings
+          s={s}
+          a={a}
+          staff={{ leader: v.leader, ...v.staff }}
+          title="驰援预估"
+        />
+      )}
       <div className="tabs plan">
         {modes.map((m, i) => (
           <button
@@ -959,6 +976,7 @@ function ReliefDraft({ s, a, update }: Props & { a?: Legion }) {
           s={s}
           target={s.ambush}
           variant="relief"
+          planStaff={{ leader: v.leader, ...v.staff }}
           mode={mode}
           disabled={v.leader < 0}
           submit={apply}
@@ -1019,6 +1037,12 @@ function RosterEditor({ s, a, update }: Props & { a: FieldUnit }) {
   return (
     <>
       <StaffControls s={s} label={k.name + "整编"} value={v} />
+      <Ratings
+        s={s}
+        a={a}
+        staff={{ leader: v.leader, ...v.staff }}
+        title="整编预估"
+      />
       <small>
         {v.leader === 0
           ? "亲征期间由你担任主将，不能同时坐镇后方或领另一军。"
@@ -1202,6 +1226,7 @@ function Muster({
   s,
   target,
   aid,
+  planStaff,
   variant,
   rally,
   strategic = false,
@@ -1212,6 +1237,7 @@ function Muster({
   s: Game;
   target: number;
   aid?: Front;
+  planStaff?: StaffPlan;
   variant?: "relief" | "station" | "front";
   rally?: number;
   strategic?: boolean;
@@ -1575,6 +1601,14 @@ function Muster({
             {early ? "全军 " + fmt(total) + " 人 · " : ""}
             {formation(counts)}
           </span>
+          {planStaff && planStaff.leader >= 0 && (
+            <Ratings
+              s={s}
+              counts={firstCounts}
+              staff={planStaff}
+              title={early ? "先锋预估" : "成军预估"}
+            />
+          )}
           {(!variant || relief) && rally === undefined && !aid && !error && (
             <Recon
               s={s}
@@ -2013,6 +2047,8 @@ export function Deployment({
       <small>
         从{s.cities[a.city].name}出发 · {fmt(sum(fieldCounts(a)))} 人 ·{" "}
         {routeDays(s, a, city)} 日 · 拨粮 {fmt(issue(sum(fieldCounts(a))))} 石
+        <br />
+        士气 {a.morale} · <PowerLine s={s} a={a} />
       </small>
     </button>
   ));
@@ -2164,6 +2200,7 @@ export function Deployment({
             )}
           </select>
         </div>
+        <GeneralStats s={s} i={leader} />
         {strategic && !officer.hired && (
           <button
             className="wide teal"
@@ -2199,7 +2236,7 @@ export function Deployment({
             .map((i) => (
               <div className="staff-line" key={i}>
                 <span>
-                  {s.officers[i].name} <small>统 {s.officers[i].skill}</small>
+                  {s.officers[i].name} <small>{shortStats(s, i)}</small>
                 </span>
                 {["副将", "随军"].map((role) => (
                   <button
@@ -2244,6 +2281,7 @@ export function Deployment({
       <Muster
         s={s}
         key={strategic ? site : "manual"}
+        planStaff={{ leader, ...staff }}
         strategic={strategic}
         target={staging ? site : city}
         mode={mode}
@@ -2697,6 +2735,8 @@ export function FieldCard({
           {a.wing.joined ? "已合围" : "还有 " + (a.ready - s.day) + " 日抵达"}
         </p>
         <ServiceRoll s={s} a={a} update={update} />
+        <Ratings s={s} a={a} />
+        <small>{formation(fieldCounts(a))}</small>
         <small>随主攻军团同进退，可在战区查看军报。</small>
       </section>
     );
@@ -2750,14 +2790,7 @@ export function FieldCard({
         </b>
       </div>
       <StaffList s={s} a={a} />
-      <div className="combatants">
-        <span>
-          兵力 <b>{fmt(count)}</b>
-        </span>
-        <span>
-          士气 <b>{a.morale}</b>
-        </span>
-      </div>
+      <Ratings s={s} a={a} />
       {count > 0 && (
         <>
           <small>{formation(fieldCounts(a))}</small>
@@ -2877,24 +2910,14 @@ export function FrontCard({
         s={s}
         rows={s.moves.filter((m) => isAid(m) && m.target === b.target)}
       />
-      <div className="combatants">
-        <span>
-          {b.allied
-            ? "主攻"
-            : b.pending.length
-              ? b.arrival > s.day
-                ? "先锋"
-                : "在战"
-              : "我军"}{" "}
-          <b>{fmt(sum(b.ours))}</b>
-        </span>
-        <span>
-          士气 <b>{b.morale}</b>
-        </span>
-        <span>
-          敌军 <b>{fmt(defendersLeft(b))}</b>
-        </span>
-      </div>
+      <Ratings
+        s={s}
+        a={b}
+        title={b.pending.length ? "先锋" : b.allied ? "主攻" : undefined}
+      />
+      <small>
+        敌军 {fmt(defendersLeft(b))} 人 · 士气 {Math.max(0, b.will)}
+      </small>
       <div className="field-bar">
         <i style={{ width: (sum(b.ours) * 100) / b.start + "%" }} />
       </div>
@@ -3058,7 +3081,11 @@ export function Command({
       </div>
       <div className="tabs military-tabs">
         {[
-          "军团 " + (s.fronts.length + s.legions.length),
+          "军团 " +
+            (s.fronts.length +
+              s.legions.length +
+              s.rescues.length +
+              s.defenses.length),
           "组军",
           "军报" + (s.unread ? " " + s.unread : ""),
           "调防",
@@ -3084,6 +3111,7 @@ export function Command({
           </button>
         ))}
       </div>
+      {tab === 0 && <OverviewForces s={s} />}
       <button className="wide watch-link" onClick={rivals}>
         <b>敌情研判</b>
         <span>

@@ -1,3 +1,4 @@
+import { Ratings, PowerLine, shortStats } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
 import { warning } from "./patronage.ts";
 import { realmName } from "./foreign.ts";
@@ -318,7 +319,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
                           (v, j) => j !== i && !v.key && v.leader === k,
                         )}
                       >
-                        {s.officers[k].name} {s.officers[k].skill}
+                        {s.officers[k].name} · {shortStats(s, k)}
                       </option>
                     ))}
                   </select>
@@ -356,6 +357,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
             }
             change={(kit) => patch(i, { kit: kit ?? -1 })}
           />
+          {corps[i] && <Ratings s={draft.g} a={corps[i]} />}
           {corps[i] && (
             <small>
               {fieldCounts(corps[i])
@@ -567,6 +569,9 @@ function Card({
                 <span>
                   {s.officers[a.leader]?.name ?? "待任"} · {where}
                 </span>
+                <small>
+                  士气 {a.morale} · <PowerLine s={s} a={a} />
+                </small>
                 {i > 0 && !wing && a.leader > 0 && (
                   <details>
                     <summary>临时调令</summary>

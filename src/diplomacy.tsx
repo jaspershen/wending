@@ -1,3 +1,4 @@
+import { shortStats } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
 import { LeagueLink, LeagueDesk } from "./league-view.tsx";
 import { warning } from "./patronage.ts";
@@ -215,6 +216,8 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
         </b>
       </div>
       <small>
+        {shortStats(s, p.id)}
+        <br />
         {dual(s, p.day)} · {s.cities[p.city].name}之战 · {realmName(s, w.enemy)}
         {p.method ? "" : "扣押中"}
         {p.paid > 0
@@ -412,6 +415,7 @@ function Captives({ s, w, update }: Props & { w: Conflict }) {
                   </b>
                   <small>统率 {o.skill}</small>
                 </div>
+                <small>{shortStats(s, g.id)}</small>
                 {g.action === "待处置" ? (
                   <>
                     <small>

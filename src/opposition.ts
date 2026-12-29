@@ -95,18 +95,20 @@ export function enemyRelief(
   }
   return { total, sources: sources.filter((r) => r.count > 0) };
 }
+export function commandPressure(level: number, skill: number) {
+  return difficulties[level].pressure * (1 + (skill - 80) / (level ? 80 : 320));
+}
 export function opposition(s: Game, b: Battle, skill: number) {
   const level = b.difficulty ?? 0;
   const rules = difficulties[level];
   const seat =
     !b.defense && b.target === courtSeat(s, s.cities[b.target].owner);
-  const command = 1 + (skill - 80) / (level ? 80 : 320);
+
   return {
     pressure:
       (!b.defense && disrupted(s, b.target) ? 0.8 : 1) *
-      command *
+      commandPressure(level, skill) *
       enemyPower(s, b) *
-      rules.pressure *
       (level && seat ? 1.25 : 1),
     breach: rules.breach,
     frontage: rules.frontage,

@@ -1,3 +1,5 @@
+import { unit } from "./theaters.ts";
+import { PowerLine } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { ConvoyMap } from "./supply-view.tsx";
@@ -512,75 +514,86 @@ export function SituationDetail({
               <h4>
                 {title} · {list.length}
               </h4>
-              {list.map((d, i) => (
-                <div className={"army-row " + side(s, d)} key={i}>
-                  <div>
-                    <strong>{d.name}</strong>
-                    <b>{d.estimate ?? fmt(d.count)} 人</b>
-                  </div>
-                  <small>
-                    {d.status}
-                    {d.commander
-                      ? " · " +
-                        (d.route && d.kind === "军团" ? "军团将领 " : "") +
-                        d.commander
-                      : ""}
-                    {d.ready && d.ready > s.day
-                      ? " · " + dual(s, d.ready) + "待命"
-                      : ""}
-                  </small>
-                  {d.kind === "驻军" &&
-                    !mine &&
-                    d.owner === city.owner &&
-                    !d.commander &&
-                    staff.length > 0 && (
-                      <small>
-                        {district(target).name} ·{" "}
-                        {staff
-                          .map((p) => p.role + s.officers[p.id].name)
-                          .join("、")}
-                      </small>
-                    )}
-                  {d.corpsId !== undefined && d.owner === s.side && (
-                    <button
-                      className="ov-command"
-                      onClick={() => dispatchUnit(d.corpsId!)}
-                    >
-                      调度{d.name}
-                      <ChevronRight size={16} />
-                    </button>
-                  )}
-                  {d.counts && (
+              {list.map((d, i) => {
+                const a =
+                  d.corpsId === undefined ? undefined : unit(s, d.corpsId);
+                return (
+                  <div className={"army-row " + side(s, d)} key={i}>
+                    <div>
+                      <strong>{d.name}</strong>
+                      <b>{d.estimate ?? fmt(d.count)} 人</b>
+                    </div>
                     <small>
-                      {corps
-                        .map((c, k) =>
-                          d.counts![k] ? c.name + " " + fmt(d.counts![k]) : "",
-                        )
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {d.status}
+                      {d.commander
+                        ? " · " +
+                          (d.route && d.kind === "军团" ? "军团将领 " : "") +
+                          d.commander
+                        : ""}
+                      {d.ready && d.ready > s.day
+                        ? " · " + dual(s, d.ready) + "待命"
+                        : ""}
                     </small>
-                  )}
-                  {d.route && (
-                    <>
-                      <button onClick={() => jump(d)}>
-                        <MapPin size={15} />
-                        {routeText(s, d)}
-                        <ChevronRight size={15} />
-                      </button>
-                      <small>
-                        {dual(s, d.route.arrival)}
-                        {d.kind === "来袭" ? "预计" : " "}抵达 · 余{" "}
-                        {d.route.arrival - s.day} 日
-                      </small>
-                      {d.status === "预计来袭" && (
+                    {d.kind === "驻军" &&
+                      !mine &&
+                      d.owner === city.owner &&
+                      !d.commander &&
+                      staff.length > 0 && (
                         <small>
-                          斥候推测，来路、将领和目标可能随战局改变。
+                          {district(target).name} ·{" "}
+                          {staff
+                            .map((p) => p.role + s.officers[p.id].name)
+                            .join("、")}
                         </small>
                       )}
-                    </>
-                  )}
-                </div>
-              ))}
+                    {a && (
+                      <small>
+                        本阵士气 {a.morale} · <PowerLine s={s} a={a} />
+                      </small>
+                    )}
+                    {d.corpsId !== undefined && d.owner === s.side && (
+                      <button
+                        className="ov-command"
+                        onClick={() => dispatchUnit(d.corpsId!)}
+                      >
+                        调度{d.name}
+                        <ChevronRight size={16} />
+                      </button>
+                    )}
+                    {d.counts && (
+                      <small>
+                        {corps
+                          .map((c, k) =>
+                            d.counts![k]
+                              ? c.name + " " + fmt(d.counts![k])
+                              : "",
+                          )
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    )}
+                    {d.route && (
+                      <>
+                        <button onClick={() => jump(d)}>
+                          <MapPin size={15} />
+                          {routeText(s, d)}
+                          <ChevronRight size={15} />
+                        </button>
+                        <small>
+                          {dual(s, d.route.arrival)}
+                          {d.kind === "来袭" ? "预计" : " "}抵达 · 余{" "}
+                          {d.route.arrival - s.day} 日
+                        </small>
+                        {d.status === "预计来袭" && (
+                          <small>
+                            斥候推测，来路、将领和目标可能随战局改变。
+                          </small>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </section>
           ),
       )}

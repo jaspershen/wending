@@ -1,3 +1,9 @@
+import {
+  readiness,
+  forceRatings,
+  enemyRatings,
+  invasionSpirit,
+} from "./ratings.ts";
 import { calendar, validCalendar, petitionDay, dual } from "./era.ts";
 import {
   realmsOfFrontier,
@@ -1153,9 +1159,7 @@ export function assemble(
     ready,
     departed: s.day,
     routes: plan.routes,
-    morale: clamp(
-      Math.round(45 + s.trust * 0.45 + s.officers[leader].loyal * 0.12),
-    ),
+    morale: readiness(s, { leader, ...staff }, plan.counts).spirit,
   });
   report(
     s,
@@ -2031,7 +2035,7 @@ export function formation(counts: number[]) {
       .map((n, i) => (n ? corps[i].name + " " + fmt(n) : ""))
       .filter(Boolean)
       .join(" · ") +
-    "　战力 " +
+    "　兵种倍率 " +
     Math.round(combatRating(counts)) +
     "%"
   );
@@ -2611,6 +2615,7 @@ export function intercept(
       pursued: 0,
     },
   };
+  if (!a) f.morale = forceRatings(s, f).spirit;
   setForage(s, f);
   s.grain -= plan.cost;
   theater(s, r.owner).spent += plan.cost;
@@ -2831,6 +2836,7 @@ function sendEnemy(s: Game, orders: Invasion[]) {
   for (const i of partners) if (!s.wars[i]) declareWar(s, i, false);
   for (const r of orders) {
     r.march = newMarch(r, s.world.seed, s.day);
+    r.march.will = invasionSpirit(s, r);
     const intel = brief(s, r);
     report(
       s,
@@ -2952,7 +2958,10 @@ export function advance(
     if (s.autoGuard && s.day % 10 === 0) replenish(s);
     for (const a of s.legions) {
       if (a.wing) continue;
-      if (!a.routes.length) a.morale = clamp(a.morale + 3);
+      if (!a.routes.length && a.morale < 100) {
+        const { spirit } = forceRatings(s, a);
+        a.morale = clamp(a.morale + (spirit >= 88 ? 4 : spirit >= 75 ? 3 : 2));
+      }
       if (a.ready === s.day) {
         a.routes = [];
         if (a.retreat) {
@@ -3721,9 +3730,7 @@ function makeBattle(
     enemy: split(defense ? foes : Math.floor(foes * 0.55)),
     start: count,
     foes,
-    morale: clamp(
-      Math.round(45 + s.trust * 0.45 + s.officers[leader].loyal * 0.12),
-    ),
+    morale: 0, // Set after the opening units and staff have been assigned.
     will: 80,
     order: [0, 0, 0],
     auto: [0, 0, 0],
@@ -3905,6 +3912,7 @@ export function relieve(
   if (s.wars[s.raidOwner]) theater(s, s.raidOwner);
   if (r?.march) f.will = r.march.will;
   if (a) f.arms = outfit(s, f.arms!.enemy, a.banner.kit);
+  if (!a) f.morale = forceRatings(s, f).spirit;
   setForage(s, f);
   if (r && eta > s.day) {
     delete f.assault;
@@ -4111,6 +4119,7 @@ export function start(
     }
     if (legion && front.banner) delete front.banner.mission;
     if (legion) front.arms = outfit(s, c.owner, legion.banner.kit);
+    if (!legion) front.morale = forceRatings(s, front).spirit;
     setForage(s, front);
     beginWatch(s, front, s.desk.defaults);
     s.fronts.push(front);
@@ -4140,6 +4149,7 @@ export function start(
     if (source !== id) battle.defenseBase = source;
     battle.garrison = true;
   }
+  battle.morale = forceRatings(s, battle).spirit;
   setForage(s, battle);
   if (s.wars[s.raidOwner]) theater(s, s.raidOwner);
   s.battle = battle;
@@ -4484,25 +4494,23 @@ export function tick(s: Game, b: Battle = s.battle!) {
   }
   const main = sum(b.ours),
     combined = main + (joint?.size ?? 0);
+  // Weight each corps by its own commander and morale exactly once.
+  const ours = forceRatings(s, b),
+    rival = enemyRatings(s, b);
   const quality =
-    (joint
-      ? ((main * combatRating(battleCounts(s, b))) / 100 +
-          joint.size * joint.quality) /
-        Math.max(1, combined)
-      : combatRating(battleCounts(s, b)) / 100) * (train && !fed ? 0.65 : 1);
+    ((main * ours.quality * ours.multiplier +
+      (joint ? joint.size * joint.quality : 0)) /
+      Math.max(1, combined)) *
+    (train && !fed ? 0.65 : 1);
+  const protection =
+    (main * ours.protection + (joint ? joint.size * joint.protection : 0)) /
+    Math.max(1, combined);
   const scale = combined / Math.max(1, main);
   let flankLoss = 0;
   // Command modifies enemy damage around a baseline of 80. Unnamed
   // captains fight at 60 when all regular staff are deployed or captured.
-  const enemySkill =
-    (s.officers.find((other) => other.id === b.rival)?.skill ?? 60) +
-    (b.assault?.deputy
-      ? Math.round(
-          (s.officers.find((o) => o.id === b.assault!.deputy)?.skill ?? 0) / 10,
-        )
-      : 0);
   const closed = b.phase && b.wall > 0;
-  const enemy = opposition(s, b, enemySkill);
+  const enemy = opposition(s, b, rival.attack);
   if (b.duration === 1 && b.assault?.plan) {
     const r = b.assault,
       p = r.plan!;
@@ -4588,27 +4596,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
           b.defense
             ? (b.assault?.owner ?? s.raidOwner)
             : s.cities[b.target].owner,
-        )) *
-      (0.47 +
-        s.drill / 180 +
-        o.skill / 390 +
-        (b.deputy >= 0 ? s.officers[b.deputy].skill / 1000 : 0) +
-        (isFront(b) && (b.banner || b.reliefDeputies)
-          ? Math.min(
-              0.15,
-              sum(
-                b.support.map(
-                  (j) =>
-                    s.officers[j].skill /
-                    ((b.banner?.deputies ?? b.reliefDeputies!).includes(j)
-                      ? 2000
-                      : 5000),
-                ),
-              ),
-            )
-          : 0)) *
-      (0.62 + b.morale / 200) *
-      (0.75 + o.loyal / 400);
+        ));
     const attack = [
       1,
       1.43,
@@ -4637,7 +4625,8 @@ export function tick(s: Game, b: Battle = s.battle!) {
       wave *
       efficiency *
       (1 + team.attack / 100) *
-      (1 + veteran / 100);
+      (1 + veteran / 100) *
+      (1 - rival.protection / 100);
     if (closed) {
       hit *= frontage;
       b.wall = Math.max(
@@ -4662,6 +4651,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
     const hurt =
       (pressure *
         enemy.pressure *
+        (1 - protection / 100) *
         (1 - team.protection / 100) *
         (1 - equipment.protection / 100) *
         ((field?.pressure ?? 100) / 100) *
@@ -4693,7 +4683,9 @@ export function tick(s: Game, b: Battle = s.battle!) {
     b.order = b.order.map((k) => (k === 5 ? 1 : k));
     note(b, "城门已破，冲车队转为突击！");
   }
-  b.morale -= Math.ceil(((sum(a) - sum(b.ours)) * 88) / b.start);
+  b.morale -= Math.ceil(
+    ((sum(a) - sum(b.ours)) * clamp(167 - ours.spirit, 76, 112)) / b.start,
+  );
   b.will -= Math.ceil(((sum(e) - sum(b.enemy)) * 100) / b.foes);
   if (b.tick % 6 === 0)
     note(

@@ -90,15 +90,17 @@ export function inService(s: Game, i: number) {
 const ages = [
   32, 31, 34, 20, 37, 33, 41, 38, 49, 39, 28, 34, 40, 32, 35, 46, 36, 51, 37,
   29, 42, 35, 38, 32, 40, 26, 38, 32, 30, 40, 48, 43, 38, 37, 36, 33, 42, 52,
-  43, 39, 36, 45,
+  43, 39, 36, 45, 42, 36, 39, 28, 44, 35, 31, 51, 26, 38, 34, 45, 27, 41,
 ];
 export function biography(s: Game, i: number) {
   const o = s.officers[i],
     p = file(s, i),
     seed = roster.indexOf(o.id);
   const age =
-    (ages[seed] ?? 32) +
-    Math.floor((p.status === "辞世" ? p.history[0].day : s.day) / 360);
+    i === 0
+      ? Math.floor((s.day - s.house.birth) / 360)
+      : (ages[seed] ?? 32) +
+        Math.floor((p.status === "辞世" ? p.history[0].day : s.day) / 360);
   const nature = [0, 0, 2, 4, 3, 1, 2, 1, 0, 4, 2, 1][seed] ?? (seed * 7) % 5;
   const level = Math.floor(p.xp / 50);
   const [command, cavalry, navy, siege, guard, politics] =

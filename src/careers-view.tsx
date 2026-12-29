@@ -1,3 +1,4 @@
+import { GeneralStats } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
 import { useState } from "react";
@@ -67,7 +68,7 @@ export function CareerBrief({
           ? p.status
           : p.injury > s.day
             ? "负伤"
-            : bio.age + " 岁 · " + (p.wins + p.losses) + " 战"}
+            : p.wins + " 胜 " + p.losses + " 负"}
       </span>
       <ChevronRight size={15} />
     </button>
@@ -272,7 +273,7 @@ export function Careers({
               </span>
             </div>
             <div>
-              {status}　
+              {status} ·{" "}
               {p.injury > s.day
                 ? "负伤至" + dual(s, p.injury)
                 : p.status === "在世"
@@ -289,6 +290,7 @@ export function Careers({
               ))}
             </section>
           </div>
+          <GeneralStats s={s} i={id} explain />
           <div className="career-count">
             <span>
               参战 <b>{p.wins + p.losses}</b>

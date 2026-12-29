@@ -1,3 +1,5 @@
+import { GeneralStats, PowerLine } from "./ratings-view.tsx";
+import { general } from "./ratings.ts";
 import { EraLink, EraDesk } from "./era-view.tsx";
 import { reign, dual } from "./era.ts";
 import { RivalDesk } from "./doctrine-view.tsx";
@@ -455,6 +457,7 @@ function App({
   const [speed, run] = useState(initial.battle?.mode === 2 ? 20 : 0),
     [lane, pick] = useState(1),
     [officerTab, filter] = useState(0),
+    [orderBy, sortOfficers] = useState(0),
     [officialName, focusOfficial] = useState(""),
     [careerId, readCareer] = useState(1),
     [panel, show] = useState(true);
@@ -2048,6 +2051,14 @@ function App({
                   <p>
                     在「将领」中点将录，查看各国将领的专长、性格、师承和近事。战斗增长历练，同阵结交或结怨。师徒每十日均空闲且无伤时传授主修。可赐宴、调解、准许结义或延医治伤。致仕后仍可从将录起复，已辞世者只留生平。
                   </p>
+                  <h3>将领与军团战力</h3>
+                  <p>
+                    将领可按攻防、鼓舞、忠诚或年龄排序。年龄随游戏时间增长，战力影响杀伤，防守影响伤亡，鼓舞影响士气。于「军务
+                    → 军团」查看诸军兵力与战力明细，编军、换将时可预估结果。
+                  </p>
+                  <p>
+                    军团战斗力按基准城防军人数折算，防守另列。三军比例、将领、士气、训练和老兵经验共同决定攻势。先到先战只计本阵。侦察核实后可估算来袭敌军战斗力，已计难度、将领、士气与当地兵种适应性，未计伏兵与联军等临战加成。
+                  </p>
                   <h3>常备军团</h3>
                   <p>
                     进入「军务 → 组军 →
@@ -2577,112 +2588,153 @@ function App({
                       俘虏」招降。
                     </small>
                   )}
-                  {s.officers.map(
-                    (o, i) =>
-                      listed(officerTab, i) && (
-                        <div className="row" key={i}>
-                          <div
-                            className="officer-entry"
-                            style={
-                              roster && !captor(s, i)
-                                ? { width: "100%" }
-                                : undefined
-                            }
-                          >
-                            <b>{o.name}</b>　{styles[o.style]} · 统率 {o.skill}
-                            <small>
-                              {captor(s, i) && <b>{posting(s, i)} · </b>}
-                              {civilOffice(s, o.id) &&
-                                civilOffice(s, o.id) + " · "}
-                              {assigned(s, i) &&
-                                assigned(s, i)!.name +
-                                  (assigned(s, i)!.chief === i
-                                    ? "主将"
-                                    : "副将") +
-                                  " · "}
-                              {s.legions
-                                .filter((a) => leaders(a).includes(i))
-                                .map((a) => a.banner.name + " · ")}
-                              {s.fronts
-                                .filter((f) => leaders(f).includes(i))
-                                .map(
-                                  (f) => s.cities[f.target].name + "出征中 · ",
-                                )}
-                              {s.moves
-                                .filter((m) => m.officers.includes(i))
-                                .map((m) => m.kind + "中 · ")}
-                              {officerTab === 2 ? (
-                                <b>
-                                  {realmName(s, defectorRealm(s, i)!)} ·{" "}
-                                  {posting(s, i)} · 忠诚 {o.loyal}
-                                </b>
-                              ) : roster ? (
-                                "忠诚 " + o.loyal + "　战功 " + o.merit
-                              ) : (
-                                "需声望 " + (o.skill - 28)
+                  <label className="general-sort">
+                    将领排序
+                    <select
+                      value={orderBy}
+                      onChange={(e) => sortOfficers(+e.target.value)}
+                    >
+                      {[
+                        "原有次序",
+                        "战力最高",
+                        "防守最高",
+                        "鼓舞最高",
+                        "忠诚最低",
+                        "年龄最小",
+                        "年龄最大",
+                        "统率最高",
+                      ].map((name, k) => (
+                        <option key={k} value={k}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {s.officers
+                    .flatMap((o, i) => {
+                      if (!listed(officerTab, i)) return [];
+                      const g = general(s, i);
+                      return [
+                        {
+                          o,
+                          i,
+                          score: [
+                            -i,
+                            g.attack,
+                            g.defense,
+                            g.inspiration,
+                            -g.loyal,
+                            -g.age,
+                            g.age,
+                            g.command,
+                          ][orderBy],
+                          age: g.age,
+                        },
+                      ];
+                    })
+                    .sort((a, b) => b.score - a.score)
+                    .map(({ o, i, age }) => (
+                      <div className="row" key={i}>
+                        <div
+                          className="officer-entry"
+                          style={
+                            roster && !captor(s, i)
+                              ? { width: "100%" }
+                              : undefined
+                          }
+                        >
+                          <b>{o.name}</b>　{age} 岁 · {styles[o.style]} · 统率{" "}
+                          {o.skill}
+                          <GeneralStats s={s} i={i} />
+                          <small>
+                            {captor(s, i) && <b>{posting(s, i)} · </b>}
+                            {civilOffice(s, o.id) &&
+                              civilOffice(s, o.id) + " · "}
+                            {assigned(s, i) &&
+                              assigned(s, i)!.name +
+                                (assigned(s, i)!.chief === i
+                                  ? "主将"
+                                  : "副将") +
+                                " · "}
+                            {s.legions
+                              .filter((a) => leaders(a).includes(i))
+                              .map((a) => a.banner.name + " · ")}
+                            {s.fronts
+                              .filter((f) => leaders(f).includes(i))
+                              .map(
+                                (f) => s.cities[f.target].name + "出征中 · ",
                               )}
-                            </small>
-                            {i > 0 && (
-                              <CareerBrief
-                                s={s}
-                                i={i}
-                                open={() => {
-                                  readCareer(i);
-                                  open("将录与交游");
-                                }}
-                              />
+                            {s.moves
+                              .filter((m) => m.officers.includes(i))
+                              .map((m) => m.kind + "中 · ")}
+                            {officerTab === 2 ? (
+                              <b>
+                                {realmName(s, defectorRealm(s, i)!)} ·{" "}
+                                {posting(s, i)}
+                              </b>
+                            ) : roster ? (
+                              "战功 " + o.merit
+                            ) : (
+                              "需声望 " + (o.skill - 28)
                             )}
-                            <details className="officer-bio">
-                              <summary aria-label={o.name + "小传"}>
-                                人物小传
-                              </summary>
-                              <p>{people[o.name]?.[1] ?? rulerBio(s)}</p>
-                            </details>
-                            {roster && i > 0 && !captor(s, i) && (
-                              <Honors
-                                manage={() => patents(s.officers[i].id)}
-                                s={s}
-                                i={i}
-                                grant={(kind) =>
-                                  update(
-                                    (g) => council(g, kind, i),
-                                    o.name + kind + "成功",
-                                  )
-                                }
-                              />
-                            )}
-                          </div>
-                          {officerTab === 2 ? (
-                            s.cities.some(
-                              (c) => c.owner === defectorRealm(s, i),
-                            ) ? (
-                              <button
-                                onClick={() => inspect(defectorRealm(s, i)!)}
-                              >
-                                查势力
-                              </button>
-                            ) : null
-                          ) : captor(s, i) ? (
-                            <button onClick={() => open("营救将领")}>
-                              去营救
-                            </button>
-                          ) : (
-                            !roster && (
-                              <button
-                                onClick={() =>
-                                  update(
-                                    (g) => council(g, "招揽", i),
-                                    "招揽成功",
-                                  )
-                                }
-                              >
-                                招揽 1500
-                              </button>
-                            )
+                          </small>
+                          {i > 0 && (
+                            <CareerBrief
+                              s={s}
+                              i={i}
+                              open={() => {
+                                readCareer(i);
+                                open("将录与交游");
+                              }}
+                            />
+                          )}
+                          <details className="officer-bio">
+                            <summary aria-label={o.name + "小传"}>
+                              人物小传
+                            </summary>
+                            <p>{people[o.name]?.[1] ?? rulerBio(s)}</p>
+                          </details>
+                          {roster && i > 0 && !captor(s, i) && (
+                            <Honors
+                              manage={() => patents(s.officers[i].id)}
+                              s={s}
+                              i={i}
+                              grant={(kind) =>
+                                update(
+                                  (g) => council(g, kind, i),
+                                  o.name + kind + "成功",
+                                )
+                              }
+                            />
                           )}
                         </div>
-                      ),
-                  )}
+                        {officerTab === 2 ? (
+                          s.cities.some(
+                            (c) => c.owner === defectorRealm(s, i),
+                          ) ? (
+                            <button
+                              onClick={() => inspect(defectorRealm(s, i)!)}
+                            >
+                              查势力
+                            </button>
+                          ) : null
+                        ) : captor(s, i) ? (
+                          <button onClick={() => open("营救将领")}>
+                            去营救
+                          </button>
+                        ) : (
+                          !roster && (
+                            <button
+                              onClick={() =>
+                                update((g) => council(g, "招揽", i), "招揽成功")
+                              }
+                            >
+                              招揽 1500
+                            </button>
+                          )
+                        )}
+                      </div>
+                    ))}
                 </>
               )}
               {scene === "削藩与集权" && (
@@ -2865,7 +2917,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.62　{cache}</p>
+                  <p>陈桥风云　V0.63　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
@@ -3318,7 +3370,10 @@ function App({
                           {b.assault.deputy && " · 副将 " + b.assault.deputy}
                         </small>
                       )}
-                      <small>{formation(battleCounts(s, b))}</small>
+                      <small>
+                        {formation(battleCounts(s, b))} ·{" "}
+                        <PowerLine s={s} a={b} />
+                      </small>
                       {isFront(b) && b.support.length > 0 && (
                         <small>
                           参战将领 ·{" "}

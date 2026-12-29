@@ -1,3 +1,4 @@
+import { shortStats } from "./ratings-view.tsx";
 import { marchFor, musterState } from "./authority.ts";
 import { useState } from "react";
 import {
@@ -345,7 +346,7 @@ export function ZonePanel({
               <b>{s.officers[i]?.name ?? "待任命"}</b>
               {i >= 0 && (
                 <small>
-                  统率 {s.officers[i].skill} · 忠诚 {s.officers[i].loyal}
+                  统率 {s.officers[i].skill} · {shortStats(s, i)}
                 </small>
               )}
             </div>
@@ -537,7 +538,8 @@ export function ZonePanel({
               .filter((i) => !k || i !== chief)
               .map((i) => (
                 <option key={i} value={i}>
-                  {s.officers[i].name} · 统率 {s.officers[i].skill}
+                  {s.officers[i].name} · {shortStats(s, i)} · 统
+                  {s.officers[i].skill}
                 </option>
               ))}
           </select>
