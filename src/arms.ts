@@ -1,4 +1,4 @@
-import { frontier } from "./frontier.ts";
+import { frontier, hetao } from "./frontier.ts";
 import type { Equipment } from "./arsenal.ts";
 import { seats } from "./prefectures.ts";
 import {
@@ -116,6 +116,10 @@ const mountains = new Set(
 export const landNames = ["平原", "山地", "江河", "关隘"];
 export function terrain(id: number) {
   const [name, side, x, y] = seats[id];
+  if (side === hetao) {
+    if (name === "贺兰口") return 3;
+    if (name === "胜州故城") return 2;
+  }
   if (frontier(side)) return frontier(side)!.land;
   if (passes.has(name)) return 3;
   if (rivers.has(name)) return 2;
@@ -158,6 +162,8 @@ export function sky(id: number, day: number) {
   };
 }
 export function doctrine(enemy: number) {
+  if (enemy === hetao)
+    return { name: "河套骑军", row: [13, 9, 35, 23, 15, 0, 5] };
   return enemy === 2
     ? { name: "辽骑", row: [10, 8, 33, 30, 14, 0, 5] }
     : [3, 5, 6, 9].includes(enemy)

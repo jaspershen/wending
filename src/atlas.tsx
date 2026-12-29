@@ -1,6 +1,6 @@
 import { general } from "./ratings.ts";
 import { GeneralStats, shortStats } from "./ratings-view.tsx";
-import { frontier, oldFactions } from "./frontier.ts";
+import { frontier, frontierIndex, hetao } from "./frontier.ts";
 import { realmName } from "./foreign.ts";
 import { rulerBio } from "./dynasty.ts";
 import { ForeignTies } from "./world-view.tsx";
@@ -248,6 +248,9 @@ export function TerritoryMap({
               letterSpacing="6"
               opacity=".8"
             >
+              <text x="345" y="25" fontSize="21">
+                阴山
+              </text>
               <text x="-193" y="341">
                 昆仑山
               </text>
@@ -377,7 +380,8 @@ export function TerritoryMap({
                   [13, 19],
                   [7, 32],
                   [89, 82],
-                ][id - oldFactions]
+                  [53.2, 20.8],
+                ][frontierIndex(id)]
               : undefined;
           const { x, y } = offset
             ? { x: offset[0], y: offset[1] }
@@ -725,7 +729,8 @@ export function RealmProfile({
       </div>
       {frontier(id) && (
         <div className="realm-summary">
-          {frontier(id)!.region} · {id === 75 ? "架空联盟" : "边地势力"} ·{" "}
+          {frontier(id)!.region} ·{" "}
+          {id === 75 || id === hetao ? "架空联盟" : "边地势力"} ·{" "}
           {frontier(id)!.army}
         </div>
       )}
@@ -749,6 +754,11 @@ export function RealmProfile({
       <div className="realm-summary">
         平均城防 {defense}　平均民心 {love}　流民 {fmt(refugees)}
       </div>
+      {id === hetao && (
+        <small>
+          河套骑军以骑兵为主，擅长平原突击。贺兰口为关隘，胜州故城临黄河，宜据险阻击。
+        </small>
+      )}
       <ForeignTies s={s} id={id} />
       {mobile === null && enemyField(s, id) > 0 && (
         <>
@@ -767,7 +777,13 @@ export function RealmProfile({
           >
             <Castle size={17} /> {seatTitle(s, throne)} ·{" "}
             {s.cities[throne].name}{" "}
-            <small>{domestic(id) ? "军府所在" : "国主驻跸"}</small>
+            <small>
+              {id === hetao
+                ? "盟首驻地"
+                : domestic(id)
+                  ? "军府所在"
+                  : "国主驻跸"}
+            </small>
             <ChevronRight size={16} />
           </button>
         ) : (

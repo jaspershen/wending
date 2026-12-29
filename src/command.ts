@@ -1,7 +1,8 @@
 import {
   realmsOfFrontier,
   oldOfficers,
-  oldFactions,
+  frontierId,
+  frontierSlots,
   isRebel,
   rebelId,
 } from "./frontier.ts";
@@ -43,7 +44,7 @@ export const historical = [
 // Stable roster IDs are shared by biographies, orders and the prisoner ledger.
 // The two alternate player courts share retainers with Zhou, never clones.
 for (const [i, r] of realmsOfFrontier.entries())
-  historical[oldFactions + i] = r.staff.join(" ");
+  historical[frontierId(i)] = r.staff.join(" ");
 const natives = historical.map((row) => row.split(" "));
 export const additions =
   "范质 萧思温 王昭远 赵崇韬 沈承礼 孙承祐 梁延嗣 孙光宪 潘崇彻 龚澄枢 张文表 李观象".split(
@@ -72,9 +73,11 @@ export const sovereigns = [
   ...courts,
   ...rebelLeaders,
   ...branches.slice(0, 8).flatMap((r) => r.slice(2)),
-  ...realmsOfFrontier.map((r) => r.ruler),
-  ...roster.slice(oldOfficers),
-  ...branches.slice(8).flatMap((r) => r.slice(2)),
+  ...frontierSlots(
+    realmsOfFrontier.map((r) => r.ruler),
+    roster.slice(oldOfficers),
+    branches.slice(8).flatMap((r) => r.slice(2)),
+  ),
 ];
 export const detained = (s: Game, id: number) =>
   s.conflicts.some((w) =>

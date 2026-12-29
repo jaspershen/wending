@@ -1,5 +1,10 @@
 // IDs 0–69, officers 0–43 and towns 0–283 are permanent in V0.61 saves.
 // Western coordinates are compressed for the atlas only. Travel uses lon/lat.
+// V0.62–65 assigned 70–75 to courts, 76–87 to their rebel generals
+// and 88–99 to civil wars. Append subsequent realms in blocks of five.
+export const hetao = 100;
+export const townsBeforeHetao = 312,
+  officersBeforeHetao = 56;
 export const realmsOfFrontier = [
   {
     name: "大理",
@@ -97,23 +102,70 @@ export const realmsOfFrontier = [
     houses: "海林石",
     branch: ["北岸诸社", "南岸诸社", "远潮", "南石"],
   },
+  {
+    name: "河套诸部",
+    region: "河套",
+    ruler: "王甲",
+    seat: "丰州",
+    bio: "王甲是藏才族首领，史载开宝二年归宋。剧本设想他在建隆元年与沿河各部结盟，以丰州为牙帐，扼守黄河渡口。联盟、辖界和据点建制均为架空。",
+    staff: ["王承美", "贺兰朔"],
+    army: "河套骑军",
+    land: 0,
+    order: [0, 1, 2],
+    color: "#e0a575",
+    ink: "#77370f",
+    titles: "套丰",
+    houses: "王贺拓",
+    branch: ["丰州府", "阴山军", "王景元", "贺兰川"],
+  },
 ];
 export const oldTowns = 284,
   oldOfficers = 44,
   oldFactions = 70,
   oldSplit = 54;
-export const newRebels = oldFactions + realmsOfFrontier.length;
-export const newSplits = newRebels + realmsOfFrontier.length * 2;
-export const frontier = (id: number) => realmsOfFrontier[id - oldFactions];
+export const frontierId = (i: number) =>
+  i < 6 ? oldFactions + i : hetao + (i - 6) * 5;
+export const frontierIndex = (id: number) =>
+  id < 76 ? id - oldFactions : id < hetao ? -1 : 6 + (id - hetao) / 5;
+export const frontier = (id: number) => realmsOfFrontier[frontierIndex(id)];
+// Keep the parallel tables for names, rulers, map fills and inks in save order.
+export function frontierSlots<T>(realms: T[], rebels: T[], splits: T[]) {
+  return [
+    ...realms.slice(0, 6),
+    ...rebels.slice(0, 12),
+    ...splits.slice(0, 12),
+    ...realms
+      .slice(6)
+      .flatMap((r, i) => [
+        r,
+        ...rebels.slice(12 + 2 * i, 14 + 2 * i),
+        ...splits.slice(12 + 2 * i, 14 + 2 * i),
+      ]),
+  ];
+}
 export const rebelId = (index: number) =>
-  index < oldOfficers ? 11 + index - 1 : newRebels + index - oldOfficers;
+  index < oldOfficers
+    ? 11 + index - 1
+    : index < officersBeforeHetao
+      ? 76 + index - oldOfficers
+      : hetao +
+        5 * Math.floor((index - officersBeforeHetao) / 2) +
+        1 +
+        ((index - officersBeforeHetao) % 2);
+export const splitId = (k: number) =>
+  k < 8 ? oldSplit + 2 * k : k < 14 ? 88 + 2 * (k - 8) : frontierId(k - 8) + 3;
+const additionalSlot = (id: number) =>
+  id >= hetao && id < frontierId(realmsOfFrontier.length)
+    ? (id - hetao) % 5
+    : -1;
 export const isRebel = (id: number) =>
-  (id >= 11 && id < oldSplit) || (id >= newRebels && id < newSplits);
+  (id >= 11 && id < oldSplit) ||
+  (id >= 76 && id < 88) ||
+  [1, 2].includes(additionalSlot(id));
 export const isSplit = (id: number) =>
   (id >= oldSplit && id < oldFactions) ||
-  (id >= newSplits && id < newSplits + realmsOfFrontier.length * 2);
-export const splitId = (k: number) =>
-  k < 8 ? oldSplit + 2 * k : newSplits + 2 * (k - 8);
+  (id >= 88 && id < hetao) ||
+  additionalSlot(id) >= 3;
 export const sites: [string, number, number, number, string, number, number][] =
   [
     ["羊苴咩", 70, 100.16, 25.69, "大理/云南/洱海", 7, 692],
@@ -144,6 +196,29 @@ export const sites: [string, number, number, number, string, number, number][] =
     ["中部海岸", 75, 120.59, 24.14, "台湾/臺灣/台中", 831, 753],
     ["西南平原", 75, 120.2, 23, "台湾/臺灣/台南", 816, 801],
     ["东岸纵谷", 75, 121.17, 23.1, "台湾/臺灣/花东", 847, 795],
+    [
+      "丰州",
+      hetao,
+      110.44,
+      39.22,
+      "河套/藏才部/王甲/鄂尔多斯/准格尔旗",
+      407,
+      120,
+    ],
+    ["胜州故城", hetao, 111.36, 40.17, "河套/胜州/黄河渡口/准格尔旗", 448, 94],
+    ["九原", hetao, 109.87, 40.62, "河套/包头/阴山/前套", 390, 71],
+    [
+      "天德故城",
+      hetao,
+      108.81,
+      40.98,
+      "河套/天德军/乌梁素海/乌拉特前旗",
+      330,
+      84,
+    ],
+    ["永丰", hetao, 107.78, 41.05, "河套/五原/临河/后套/巴彦淖尔", 276, 103],
+    ["贺兰口", hetao, 105.99, 38.76, "河套/贺兰山/银川/西套", 236, 147],
+    ["河曲营", hetao, 108.99, 39.59, "河套/鄂尔多斯/伊金霍洛旗/党项", 347, 134],
   ];
 export const routesWest = [
   [0, 2],
@@ -182,6 +257,17 @@ export const routesWest = [
   [25, 26],
   [25, 27],
   [26, 27],
+  [28, 29],
+  [28, 30],
+  [28, 34],
+  [29, 30],
+  [30, 31],
+  [30, 34],
+  [31, 32],
+  [31, 34],
+  [32, 33],
+  [32, 34],
+  [33, 34],
 ]
   .map(([a, b]) => [a + oldTowns, b + oldTowns])
   .concat([
@@ -192,4 +278,10 @@ export const routesWest = [
     [251, 288],
     [167, 309],
     [213, 308],
+    [107, 312],
+    [130, 312],
+    [140, 313],
+    [73, 317],
+    [69, 318],
+    [70, 312],
   ]);

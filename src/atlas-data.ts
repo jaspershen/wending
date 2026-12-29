@@ -103,6 +103,52 @@ partition(8, 24, [
   [-382, 260],
 ]);
 partition(24, 28, island);
+// Trace the shared edge of the old northern districts so new territory
+// does not cover any existing city, including those in migrated campaigns.
+const rim: Point[] = [];
+const hetaoStart = oldTowns + 28;
+function northernEdge(a: number, east: string, west: string) {
+  const ring = base.districts[a].slice(1, -1).split(" ");
+  const side = ring
+    .slice(ring.indexOf(east), ring.indexOf(west) + 1)
+    .map((v) => v.split(",").map(Number) as Point);
+  rim.push(...side.slice(rim.length ? 1 : 0));
+  let last = -1;
+  for (let i = 1; i < side.length; i++) {
+    const p = side[i - 1],
+      q = side[i];
+    const dist = ([x, y]: number[]) =>
+      (p[0] + q[0] - 2 * x) ** 2 + (p[1] + q[1] - 2 * y) ** 2;
+    let b = hetaoStart;
+    for (let j = b + 1; j < cities.length; j++)
+      if (dist(cities[j]) < dist(cities[b])) b = j;
+    if (b !== last) borders.push({ a, b, d: path([p, q]) });
+    else borders[borders.length - 1].d += " " + q.join(",");
+    last = b;
+  }
+}
+northernEdge(140, "483,114.9", "471.9,125.8");
+northernEdge(107, "471.9,125.8", "385,144.5");
+northernEdge(70, "385,144.5", "379.2,149.7");
+northernEdge(69, "379.2,149.7", "332.5,175.2");
+northernEdge(72, "332.5,175.2", "303.3,181.4");
+northernEdge(74, "303.3,181.4", "288.6,180.2");
+northernEdge(73, "288.6,180.2", "224,172");
+partition(28, 35, [
+  ...rim,
+  [209, 164],
+  [206, 139],
+  [224, 127],
+  [235, 101],
+  [261, 79],
+  [306, 54],
+  [350, 51],
+  [380, 42],
+  [419, 53],
+  [452, 66],
+  [471, 82],
+]);
+
 export const geo = {
   ...base,
   cities,

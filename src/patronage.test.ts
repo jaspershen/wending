@@ -31,8 +31,8 @@ function pass(s: Game, n: number) {
     assert.ok(valid(s), "day " + s.day);
   }
 }
-function scene() {
-  const s = newCampaign(1, 959);
+function scene(seed = 959) {
+  const s = newCampaign(1, seed);
   s.nextRaid = 90000;
   s.extended = true;
   s.money = 50000;
@@ -63,7 +63,8 @@ test("V0.52 升级不追溯列国关系，首次议约后重读不改变局势",
   assert.deepEqual(s, copy);
 });
 test("进贡修城、实兵出援、伤亡入册，同月不重复结算", () => {
-  const s = scene(),
+  // With Hetao on the map, this seed gives Jingnan a defensive battle on day 240.
+  const s = scene(960),
     p = patron(s, 6)!;
   const seat = s.cities[courtSeat(s, 4)];
   seat.wall = 40;

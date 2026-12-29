@@ -1,3 +1,4 @@
+import { hetao } from "./frontier.ts";
 import { type Batch, registerCaptives, validBatches } from "./prisoners.ts";
 import { modifiers } from "./foreign-state.ts";
 import { enemyField } from "./invasions.ts";
@@ -150,6 +151,7 @@ export function courtSeat(s: Game, enemy: number) {
   return best;
 }
 export function seatTitle(s: Game, i: number) {
+  if (s.cities[i].owner === hetao) return "牙帐";
   if (domestic(s.cities[i].owner)) return "军府";
   return s.cities[i].owner === s.side ||
     (s.cities[i].cap && seats[i][1] === s.cities[i].owner)

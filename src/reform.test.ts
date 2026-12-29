@@ -1,3 +1,4 @@
+import { frontier } from "./frontier.ts";
 import { heirs } from "./annals.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -172,7 +173,7 @@ test("所有势力有领袖与臣将小传，原有将领均可查阅，建宋�
     before = structuredClone(s);
   const found = new Set<string>();
   for (const id of factions.flatMap((_, i) =>
-    i < 11 || (i >= 70 && i < 76) ? [i] : [],
+    i < 11 || frontier(i) ? [i] : [],
   )) {
     const { ruler, names } = courtPeople(s, id);
     assert.ok(names.length >= 2);

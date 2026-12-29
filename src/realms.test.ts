@@ -30,11 +30,11 @@ test("剧本每城对应一块疆域，各势力颜色互异", () => {
     ),
   );
 });
-test("开局十五方统计，驻军与亲军、禁军分列，原档不变", () => {
+test("开局十六方统计，驻军与亲军、禁军分列，原档不变", () => {
   const s = fresh(),
     before = structuredClone(s);
   const all = realms(s);
-  assert.equal(all.length, 15);
+  assert.equal(all.length, 16);
   const zhou = all.find((r) => r.id === 0)!;
   assert.equal(
     zhou.guards,
@@ -48,7 +48,7 @@ test("开局十五方统计，驻军与亲军、禁军分列，原档不变", ()
   assert.ok(all.every((r) => r.mine || r.mobile === null));
   assert.equal(
     all.reduce((n, r) => n + r.cities.length, 0),
-    312,
+    319,
   );
   assert.ok(
     all.every((r) =>
@@ -126,7 +126,12 @@ test("周末州府、同名州及陆海通路全图连通", () => {
       5,
       4,
       4,
-      ...factions.slice(76).map(() => 0),
+      ...factions.slice(76, 100).map(() => 0),
+      7,
+      0,
+      0,
+      0,
+      0,
     ],
   );
   assert.equal(new Set(s.cities.map((c) => c.id)).size, seats.length);

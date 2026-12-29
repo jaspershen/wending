@@ -238,6 +238,10 @@ for (const r of realmsOfFrontier) {
       ]),
   );
 }
+people["王承美"] = [
+  "河套骑军主将",
+  "王甲之子，后随父归宋，领兵守丰州，曾率军追击契丹。剧本将其领兵时间提前。",
+];
 export function courtPeople(s: Game, id: number) {
   const ruler =
     id === s.side && id !== 0

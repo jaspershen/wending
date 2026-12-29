@@ -22,6 +22,8 @@ import {
 import { calendar, validCalendar, petitionDay, dual } from "./era.ts";
 import {
   realmsOfFrontier,
+  frontierSlots,
+  oldFactions,
   oldOfficers,
   frontier as outerRealm,
   sites,
@@ -352,9 +354,11 @@ export const factions = [
   "武平",
   ...rebelLeaders.map((n) => n + "军"),
   ...breakawayNames.slice(0, 16),
-  ...realmsOfFrontier.map((r) => r.name),
-  ...roster.slice(oldOfficers).map((n) => n + "军"),
-  ...breakawayNames.slice(16),
+  ...frontierSlots(
+    realmsOfFrontier.map((r) => r.name),
+    roster.slice(oldOfficers).map((n) => n + "军"),
+    breakawayNames.slice(16),
+  ),
 ];
 export function rebelColor(i: number, light: boolean) {
   const rgb = [0, 2, 4].map((j) =>
@@ -377,9 +381,9 @@ export const colors = [
   ...[...rebelLeaders, ...breakawayNames.slice(0, 16)].map((_, i) =>
     rebelColor(i, false),
   ),
-  ...realmsOfFrontier.map((r) => r.ink),
-  ...Array.from({ length: realmsOfFrontier.length * 4 }, (_, i) =>
-    rebelColor(i + 59, false),
+  ...Array.from(
+    { length: factions.length - oldFactions },
+    (_, i) => outerRealm(i + oldFactions)?.ink ?? rebelColor(i + 53, false),
   ),
 ];
 // Preserve the initial balance and coordinates of the original fifteen cities.
@@ -534,7 +538,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 62;
+export const SAVE_VERSION = 63;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;

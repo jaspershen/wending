@@ -1,6 +1,6 @@
 import {
   realmsOfFrontier,
-  oldFactions,
+  frontierId,
   isSplit,
   splitId,
   isRebel,
@@ -17,7 +17,7 @@ export const origins = [
   6,
   9,
   10,
-  ...realmsOfFrontier.map((_, i) => oldFactions + i),
+  ...realmsOfFrontier.map((_, i) => frontierId(i)),
 ];
 export const branches = [
   ["晋阳府", "河东军", "刘承恭", "薛延武"],

@@ -1,4 +1,4 @@
-import { realmsOfFrontier, oldFactions } from "./frontier.ts";
+import { realmsOfFrontier, frontierId } from "./frontier.ts";
 import type { Game } from "./game.ts";
 import { successor, unsettled } from "./annals.ts";
 
@@ -28,7 +28,7 @@ const profiles = [
   [6, 43, 29, 28],
   [9, 26, 44, 30],
   [10, 31, 25, 44],
-  ...realmsOfFrontier.map((_, i) => [oldFactions + i, 33, 30 + i, 37 - i]),
+  ...realmsOfFrontier.map((_, i) => [frontierId(i), 33, 30 + i, 37 - i]),
 ];
 export function newForeign() {
   return {
@@ -137,8 +137,8 @@ const houses = [
   "周黄唐",
 ];
 realmsOfFrontier.forEach((r, i) => {
-  titles[oldFactions + i] = r.titles;
-  houses[oldFactions + i] = r.houses;
+  titles[frontierId(i)] = r.titles;
+  houses[frontierId(i)] = r.houses;
 });
 // Fictional regnal names, distinct from the recruitable officer roster.
 export function prince(c: Court, newHouse = false, next = true) {

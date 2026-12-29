@@ -62,7 +62,7 @@ test("V0.59 的在库、随军、赐号与常备编制原样保留，御览台�
   );
   const { survey, rivals, version, ...rest } = reload(decode(raw));
   assert.deepEqual(survey, newSurvey());
-  assert.equal(version, 62);
+  assert.equal(version, 63);
   assert.deepEqual({ ...rest, version: 57 }, withFrontier(JSON.parse(raw)));
 });
 test("合批预览不改变原局，逐案复核和单独照准一致，保留批录", () => {

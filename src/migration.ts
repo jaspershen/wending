@@ -1,5 +1,13 @@
 import { calendar } from "./era.ts";
-import { oldFactions, oldTowns, oldOfficers, oldSplit } from "./frontier.ts";
+import {
+  oldFactions,
+  oldTowns,
+  oldOfficers,
+  oldSplit,
+  hetao,
+  townsBeforeHetao,
+  officersBeforeHetao,
+} from "./frontier.ts";
 import { newRivals } from "./doctrine.ts";
 import { newSurvey } from "./overview.ts";
 import { newArsenal } from "./arsenal.ts";
@@ -309,6 +317,37 @@ const migrations: Record<
   9: fromV9,
   // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
   // Unclassified prisoners from older saves are materialized on first disposition.
+  62: (old) => {
+    // Saves before V0.62 have already received current defaults in step 59.
+    if (
+      !Array.isArray(old.wars) ||
+      !Array.isArray(old.truce) ||
+      !Array.isArray(old.rivals) ||
+      !record(old.foreign) ||
+      !Array.isArray(old.foreign.courts) ||
+      old.truce.length !== old.wars.length
+    )
+      invalid();
+    if (old.wars.length === factions.length) return { ...old, version: 63 };
+    if (
+      old.wars.length !== hetao ||
+      old.rivals.length !== 14 ||
+      old.foreign.courts.length !== 14
+    )
+      invalid();
+    const extra = factions.length - hetao;
+    return {
+      ...old,
+      version: 63,
+      wars: [...old.wars, ...Array(extra).fill(false)],
+      truce: [...old.truce, ...Array(extra).fill(0)],
+      rivals: [...old.rivals, ...newRivals().slice(14)],
+      foreign: {
+        ...old.foreign,
+        courts: [...old.foreign.courts, ...newForeign().courts.slice(14)],
+      },
+    };
+  },
   61: (old) => ({ ...old, version: 62 }),
   60: (old) => ({ ...old, version: 61 }),
   59: (old) => {
@@ -707,9 +746,16 @@ export function migrate(input: unknown): Game {
   const cities = alignRoster(
     data.cities,
     model.cities,
-    (input.version < 60 ? model.cities.slice(0, oldTowns) : model.cities).map(
-      (c) => c.id,
-    ),
+    model.cities
+      .slice(
+        0,
+        input.version < 60
+          ? oldTowns
+          : input.version < 63
+            ? townsBeforeHetao
+            : undefined,
+      )
+      .map((c) => c.id),
   );
   const legacy = input.version < 15;
   // Only the sovereign changes display name. Stable IDs still bind all army orders.
@@ -730,7 +776,10 @@ export function migrate(input: unknown): Game {
               0,
               input.version < 49 ? oldOfficers - 2 : oldOfficers,
             )
-          : model.officers
+          : model.officers.slice(
+              0,
+              input.version < 63 ? officersBeforeHetao : undefined,
+            )
         ).map((o) => o.id),
   );
   const camp = (i: unknown) => (i === -1 ? -1 : cities.index(i));
@@ -899,14 +948,13 @@ export function migrate(input: unknown): Game {
             deputy: officer(z.deputy),
           };
         });
-  if (
-    input.version < 60 &&
-    data.regional &&
-    zones.length &&
-    !zones.some((z) => z.cities.some((i) => i >= oldTowns))
-  ) {
+  if (input.version < 63 && data.regional && zones.length) {
+    const existing = new Set(zones.flatMap((z) => z.cities));
+    const first = input.version < 60 ? oldTowns : townsBeforeHetao;
     let next = Math.max(...zones.map((z) => Number(z.id))) + 1;
-    for (const zone of regions.filter((z) => z.hub >= oldTowns)) {
+    for (const zone of regions.filter(
+      (z) => z.hub >= first && !existing.has(z.hub),
+    )) {
       let name = zone.name;
       for (let i = 1; zones.some((z) => z.name === name); i++)
         name = zone.name.slice(0, -2) + i + "军区";
@@ -992,6 +1040,17 @@ export function migrate(input: unknown): Game {
     if (!record(v)) invalid();
     return "host" in v ? { ...v, host: invasion(v.host) } : v;
   });
+  // Preserve completed unification without granting additional troops.
+  const priorTowns = input.version < 60 ? oldTowns : townsBeforeHetao;
+  const unified =
+    input.version < 63 &&
+    data.extended &&
+    (data.ending === "天下一统" ||
+      data.ending === "四海安宁" ||
+      (record(data.recovery) && data.recovery.peace)) &&
+    typeof data.side === "number" &&
+    Array.isArray(data.cities) &&
+    data.cities.every((c) => record(c) && c.owner === data.side);
   const result = {
     ...data,
     rivals,
@@ -1006,8 +1065,9 @@ export function migrate(input: unknown): Game {
     moves,
     fronts,
     hq: cities.index(data.hq),
-    cities: cities.rows.map((c) => ({
+    cities: cities.rows.map((c, i) => ({
       ...c,
+      ...(unified && i >= priorTowns ? { owner: data.side, guards: 0 } : {}),
       guests: guests("guests" in c ? c.guests : undefined),
     })),
     officers: officers.rows,

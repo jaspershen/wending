@@ -1,3 +1,4 @@
+import { frontierIndex } from "./frontier.ts";
 import { scheduleSplit } from "./schisms.ts";
 import { type Game, factions, report, log, clamp } from "./game.ts";
 import { cash } from "./accounts.ts";
@@ -36,7 +37,9 @@ export function leaders(s: Game, c: Court) {
       "卢景和",
       "邓伯安",
     ][c.id] ??
-    ["杨守义", "安承志", "张行简", "石文安", "尉迟清", "南风"][c.id - 70] ??
+    ["杨守义", "安承志", "张行简", "石文安", "尉迟清", "南风", "安守津"][
+      frontierIndex(c.id)
+    ] ??
     "文臣联席";
   return [
     prince(c),

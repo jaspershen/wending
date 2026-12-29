@@ -92,6 +92,12 @@ export const indexOfTown = (t: Town) => ids.get(t.city)!;
 // Regional scenarios use the original map. Redrawing an army district cannot change a petition.
 export function requestOf(t: Town): { pact: Pact; story: string } {
   const area = seats[district(indexOfTown(t)).hub][0];
+  if (area === "丰州")
+    return {
+      pact: "市约互保",
+      story:
+        "沿河各部赶马赴市，渡口常因水草与船资起争执。牧户请立市约，划定牧道与饮马处。",
+    };
   if (["幽州", "云州"].includes(area))
     return {
       pact: "市约互保",
