@@ -69,7 +69,7 @@ export function invest(s: Game, city: string, sector: Sector) {
   if (error) return error;
   if (s.cities[id(city)]?.owner !== s.side || !sectors.includes(sector))
     return "请核对州府和产业";
-  if (s.money < grant) return "库钱不足";
+  if (s.money < grant) return "库银不足";
   const cap = ceilingError(s, "兴业", grant);
   if (cap) return cap;
   const old = s.economy.focus.find((f) => f.city === city);
@@ -78,7 +78,7 @@ export function invest(s: Game, city: string, sector: Sector) {
   postCash(s, "兴业", grant);
   if (old) old.sector = sector;
   else s.economy.focus.push({ city, sector });
-  log(s, "拨 " + grant + " 贯，扶持" + city + sector + "。");
+  log(s, "拨 " + grant + " 两，扶持" + city + sector + "。");
   return "";
 }
 export function toggleMigration(s: Game) {
@@ -162,7 +162,7 @@ export function proposal(s: Game, r: Line) {
       : s.economy.routes.length >= capacity
         ? "商路已满"
         : s.money < q.cost
-          ? "库钱不足"
+          ? "库银不足"
           : ceilingError(s, "兴业", q.cost));
   return { ...q, error };
 }
@@ -172,7 +172,7 @@ export function openLine(s: Game, r: Line) {
   postCash(s, "兴业", q.cost);
   s.points--;
   s.economy.routes.push({ from: r.from, to: r.to });
-  log(s, "开通" + r.from + "至" + r.to + "商路，支出 " + q.cost + " 贯。");
+  log(s, "开通" + r.from + "至" + r.to + "商路，支出 " + q.cost + " 两。");
   return "";
 }
 export function closeLine(s: Game, r: Line) {
@@ -290,7 +290,7 @@ export function settleTrade(s: Game) {
     s,
     "商贸月报 · 商税 " +
       totalDuty(b) +
-      " 贯，迁居 " +
+      " 两，迁居 " +
       movers(b) +
       " 人，停运 " +
       receipts.filter((x) => !x.duty).length +

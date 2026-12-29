@@ -66,7 +66,7 @@ function Decree({
   const q = estimate(s, order);
   const label = order.kind;
   const price =
-    (q.cost ? " · " + fmt(q.cost) + " 贯" : "") +
+    (q.cost ? " · " + fmt(q.cost) + " 两" : "") +
     (q.grain ? " · " + fmt(q.grain) + " 石" : "");
   return (
     <div className="client-decree">
@@ -145,7 +145,7 @@ function Charter({
           <span>{stage(t, s.day)}</span>
         </div>
         <div>
-          <span>月贡 {fmt(tribute(s, id))} 贯</span>
+          <span>月贡 {fmt(tribute(s, id))} 两</span>
           <span>约余 {until} 日</span>
         </div>
         {(
@@ -208,7 +208,7 @@ function Charter({
           <>
             <div className="watch-title">
               <b>朝贡簿</b>
-              <small>累计收贡 {fmt(t.paid)} 贯</small>
+              <small>累计收贡 {fmt(t.paid)} 两</small>
             </div>
             <label>
               贡额
@@ -227,8 +227,8 @@ function Charter({
             </label>
             {decree("核定贡额", rate)}
             <small>
-              常贡每州 40 贯，合计最高 500
-              贯。免贡、减半、常贡、加征每月分别影响归心
+              常贡每州 40 两，合计最高 500
+              两。免贡、减半、常贡、加征每月分别影响归心
               +7、+4、+1、−8。归心低于 20 会有离叛风险。约满前六十日可以续约。
             </small>
           </>
@@ -344,8 +344,8 @@ export function VassalDesk({
         <small>政令 {s.points}</small>
       </div>
       <small>
-        库 {fmt(s.money)} 贯 · 粮 {fmt(s.grain)} 石 · 月贡{" "}
-        {fmt(expectedTribute(s))} 贯
+        库 {fmt(s.money)} 两 · 粮 {fmt(s.grain)} 石 · 月贡{" "}
+        {fmt(expectedTribute(s))} 两
       </small>
       <div className="tabs">
         {["宗藩", "招抚", "使报"].map((n, i) => (

@@ -94,7 +94,7 @@ function Order({ s, update, m, muster }: Props & { m: March }) {
       </div>
       <details>
         <summary>
-          解京 {remitRate(s, m)}% · 镇库 {fmt(m.treasury)} 贯 · 辖州明细
+          解京 {remitRate(s, m)}% · 镇库 {fmt(m.treasury)} 两 · 辖州明细
         </summary>
         <small>
           {z.cities
@@ -103,7 +103,7 @@ function Order({ s, update, m, muster }: Props & { m: March }) {
             .join("、")}
         </small>
         <small>
-          上月留税 {fmt(m.retained)} 贯。镇库每月有 30 贯即用于最穷一州，富裕
+          上月留税 {fmt(m.retained)} 两。镇库每月有 30 两即用于最穷一州，富裕
           +1。{m.civil ? "监司已驻。" : ""}知州施政效力{" "}
           {Math.round(administration(s, base) * 100)}%。
         </small>
@@ -122,7 +122,7 @@ function Order({ s, update, m, muster }: Props & { m: March }) {
       </div>
       <div className="seal-preview">
         <b>
-          {act} · {fmt(p.cost)} 贯
+          {act} · {fmt(p.cost)} 两
         </b>
         <small>{p.detail}</small>
         <small>
@@ -228,7 +228,7 @@ function Council({ s, update }: Props) {
           {briefs[p]}
         </small>
         <small>
-          拨付{bill.line} {bill.cost} 贯，施行满 30 日可改议。
+          拨付{bill.line} {bill.cost} 两，施行满 30 日可改议。
         </small>
         {a.next > s.day && <small>下次议政　{dual(s, a.next)}</small>}
         {bill.error && <small className="caution">{bill.error}</small>}
@@ -298,7 +298,7 @@ export function AuthorityDesk(props: Props) {
         </div>
         <div>
           {a.marches.length} 镇 · {strategies[a.policy]}
-          <span>{fmt(s.money)} 贯</span>
+          <span>{fmt(s.money)} 两</span>
         </div>
       </div>
       <div className="tabs">

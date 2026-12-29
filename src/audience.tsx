@@ -325,7 +325,7 @@ export function Audience({
           <span>政令 {s.points}</span>
         </div>
         <small>
-          钱 {fmt(s.money)} 贯　粮 {fmt(s.grain)} 石
+          白银 {fmt(s.money)} 两　粮 {fmt(s.grain)} 石
           {days !== null ? " · 约 " + days + " 日" : ""}
         </small>
       </div>

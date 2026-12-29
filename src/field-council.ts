@@ -68,7 +68,7 @@ export function councilAtFront(s: Game, b: Front) {
           b.train.convoy.left +
           " 日。须等其抵达或折返后再发运。"
         : "按现兵力续送六日粮。" +
-          (low ? "营粮紧张，宜从军区急运。" : "京仓转运可省库钱。"),
+          (low ? "营粮紧张，宜从军区急运。" : "京仓转运可省库银。"),
       order: order({
         type: "运粮",
         load: Math.min(100000, demand(b) * 6),
@@ -197,7 +197,7 @@ export function fieldPreview(s: Game, o: FieldOrder) {
           fmt(q.waste) +
           " 石 · 运费 " +
           fmt(q.cost) +
-          " 贯 · " +
+          " 两 · " +
           q.days +
           " 日送达",
         error: typeof a.local !== "boolean" ? "请选择粮道" : q.error,

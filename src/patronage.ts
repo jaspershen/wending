@@ -148,7 +148,7 @@ export function seekProtection(s: Game) {
     (ally ? "旧盟改订宗藩之约" : "弱邻求援，订立宗藩之约") +
       "，为期一年。次月起月贡 " +
       fmt(dues(s, b)) +
-      " 贯。",
+      " 两。",
   );
 }
 function unite(s: Game, r: Protectorate) {
@@ -233,7 +233,7 @@ export function tributeTurn(s: Game) {
       continue;
     }
     r.until += 360;
-    record(s, "续封", a, b, "约满续封一年，累计收贡 " + fmt(r.paid) + " 贯。");
+    record(s, "续封", a, b, "约满续封一年，累计收贡 " + fmt(r.paid) + " 两。");
   }
 }
 export function validProtectorates(s: Game) {

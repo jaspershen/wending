@@ -148,7 +148,7 @@ export function estimate(s: Game, r: Target) {
             : !s.points
               ? "本旬政令已用尽"
               : s.money < p.cost
-                ? "库钱不足"
+                ? "库银不足"
                 : "");
   return { cost: p.cost, days, chance, error, alert, network };
 }
@@ -181,7 +181,7 @@ export function dispatch(
       target +
       "，支出 " +
       cost +
-      " 贯。",
+      " 两。",
   );
   return "";
 }

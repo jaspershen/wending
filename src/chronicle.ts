@@ -274,7 +274,7 @@ export function sceneFor(s: Game, e: Episode) {
         "沈伦把上次的仓簿摊在案前。青黄不接，借出军粮能保住春耕，也会减薄行军储备。",
         [
           option("开仓贷谷", { food: 1500, love: 12, wealth: 5, glory: 3 }),
-          option("出钱雇工修仓", { cash: 360, wealth: 4, wall: 4 }),
+          option("拨银雇工修仓", { cash: 360, wealth: 4, wall: 4 }),
           option("留粮备战", { trust: 2, love: -2 }),
         ],
       );
@@ -364,7 +364,7 @@ export function sceneFor(s: Game, e: Episode) {
       return story(
         "商队困在驿舍，货物眼看就要霉坏。商户请求朝廷接济，商路仍需等沿途恢复通行。",
         [
-          option("出钱收储货物", { cash: 350, wealth: 6, love: 4 }),
+          option("拨银收储货物", { cash: 350, wealth: 6, love: 4 }),
           option("开仓接济商队", { food: 500, love: 6 }),
           option("听商户自筹", { wealth: -2 }),
         ],
@@ -417,7 +417,7 @@ function effects(s: Game, e: Episode, choice: Choice, apply: boolean) {
     changes.push(label + " " + before + " → " + after);
   }
   if (f.cash) {
-    changes.push("支出 " + fmt(f.cash) + " 贯");
+    changes.push("支出 " + fmt(f.cash) + " 两");
     if (apply) postCash(s, "赈济杂支", f.cash);
   }
   if (f.food) {
@@ -479,7 +479,7 @@ export function briefing(s: Game, e: Episode) {
       error:
         stale ||
         (s.money < (o.effect.cash ?? 0)
-          ? "库钱不足"
+          ? "库银不足"
           : s.grain < (o.effect.food ?? 0)
             ? "军粮不足"
             : ""),

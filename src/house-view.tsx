@@ -104,7 +104,7 @@ export function House({ s, records, update }: Props) {
           />
         </div>
         <small className="house-data">
-          <span>{fmt(s.money)} 贯</span>
+          <span>{fmt(s.money)} 两</span>
           <span>政令 {s.points}</span>
           <span>{h.heir ? rank(s) + " " + h.heir : "未立" + rank(s)}</span>
         </small>
@@ -209,7 +209,7 @@ export function House({ s, records, update }: Props) {
                       })}
                     </div>
                     <small>
-                      点课程即授课，每课 {tuition} 贯、1 政令，30 日后对应能力
+                      点课程即授课，每课 {tuition} 两、1 政令，30 日后对应能力
                       +6，最高 100。每人限六课。
                     </small>
                   </>
@@ -372,7 +372,7 @@ export function House({ s, records, update }: Props) {
                 ? "身体康健"
                 : nextCare > s.day
                   ? dual(s, nextCare) + "可再调养"
-                  : "延医调养 · 1,000 贯"}
+                  : "延医调养 · 1,000 两"}
             </button>
             <small>
               每年可调养一次，消耗 1 政令，体力

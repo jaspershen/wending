@@ -118,12 +118,12 @@ export function teach(s: Game, name: string, k: number) {
   if (!p || !Number.isInteger(k) || !studies[k]) return "请核对人选和课程";
   if (p.due) return "仍在修习";
   if (completed(p) >= lessons || traits(s, p)[k] >= 100) return "此课已修毕";
-  if (s.money < tuition) return "库钱不足";
+  if (s.money < tuition) return "库银不足";
   postCash(s, "朝廷赏赐", tuition);
   s.points--;
   p.course = k;
   p.due = s.day + 30;
-  log(s, "为" + name + "延师修习" + studies[k] + "，用钱 " + tuition + " 贯。");
+  log(s, "为" + name + "延师修习" + studies[k] + "，用银 " + tuition + " 两。");
   return "";
 }
 export function designate(s: Game, name: string) {
@@ -158,7 +158,7 @@ export function treat(s: Game) {
   if (why) return why;
   if (h.health >= 100) return "身体康健";
   if (h.care >= 0 && s.day < h.care + year) return "一年内已调养";
-  if (s.money < 1000) return "库钱不足";
+  if (s.money < 1000) return "库银不足";
   h.health = clamp(h.health + 4);
   h.care = s.day;
   postCash(s, "朝廷赏赐", 1000);

@@ -6949,6 +6949,24 @@ details.spy-letter summary small {
   border: 1px solid #b59966;
   border-radius: 5px;
 }
+.raise .lease > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #7b3b23;
+}
+.raise .lease > div:first-child span {
+  font-size: 13px;
+  color: #73592d;
+}
+.raise .lease {
+  background: #fff5d8;
+  border-color: #b7985d;
+}
+.raise .lease .wide {
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
 .raise .venture {
   margin-top: 12px;
   border-top: 1px solid #d1bf99;

@@ -153,13 +153,13 @@ export function seek(s: Game) {
     z.lastSearch > s.day
   )
     return "暂不能派人寻访";
-  if (s.money < 300) return "寻访需三百贯";
+  if (s.money < 300) return "寻访需三百两";
   if (!freshTalent(s) && !candidates(s).length) return "暂时无人可访";
   s.points--;
   cash(s, "朝廷赏赐", 300);
   z.search = s.day + 15;
   z.lastSearch = s.day + 60;
-  record(s, "人物", "遣使寻访在野贤才，支出三百贯，十五日后复命。");
+  record(s, "人物", "遣使寻访在野贤才，支出三百两，十五日后复命。");
   return "";
 }
 function nextRuler(s: Game) {

@@ -37,7 +37,7 @@ export function CourtLink({ s, open }: { s: Game; open: () => void }) {
       <ChevronRight />
       <small>
         {z.budget
-          ? z.policy + " · 月限 " + fmt(z.budget) + " 贯"
+          ? z.policy + " · 月限 " + fmt(z.budget) + " 两"
           : "任命宰辅与知州，委任地方治理"}
         {z.unread ? " · 新奏 " + z.unread : ""}
       </small>
@@ -160,7 +160,7 @@ function SelectOffice({ s, update, seat }: { seat: string } & Props) {
             className="wide"
             onClick={() => update((g) => council(g, "招揽", fan), "范质已入朝")}
           >
-            招揽范质 · 1,500 贯
+            招揽范质 · 1,500 两
           </button>
         )}
       </details>
@@ -210,7 +210,7 @@ export function Court({
         </div>
         <small>
           知州 {appointed}/{owned.length}　
-          {active ? "月限 " + fmt(z.budget) + " 贯" : "未拨经费"}　政令{" "}
+          {active ? "月限 " + fmt(z.budget) + " 两" : "未拨经费"}　政令{" "}
           {s.points}
         </small>
         {active && (
@@ -241,7 +241,7 @@ export function Court({
           <div className="edict-box">
             <div className="row">
               <h3>颁行国策</h3>
-              <small>府库 {fmt(s.money)} 贯</small>
+              <small>府库 {fmt(s.money)} 两</small>
             </div>
             <div className="mandates">
               {policies.map((p) => (
@@ -265,7 +265,7 @@ export function Court({
               >
                 {budgets.slice(1).map((n) => (
                   <option key={n} value={n}>
-                    {fmt(n)} 贯 · 最多 {Math.min(owned.length, n / grant)} 州
+                    {fmt(n)} 两 · 最多 {Math.min(owned.length, n / grant)} 州
                   </option>
                 ))}
               </select>
@@ -294,8 +294,8 @@ export function Court({
               由宰相荐任空缺知州，含新占州府
             </label>
             <small>
-              每月初一结算，每份名额预留 20 贯，按实拨付。府库留 1,000
-              贯。经费不足时按需轮办。不动钦定税率，不征兵。
+              每月初一结算，每份名额预留 20 两，按实拨付。府库留 1,000
+              两。经费不足时按需轮办。不动钦定税率，不征兵。
             </small>
             {!auto && appointed === 0 && (
               <small className="caution">

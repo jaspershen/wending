@@ -1,3 +1,4 @@
+import { silverFixture } from "./legacy-roster.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -88,7 +89,7 @@ test("旧档保留原有军区名、将领、条约、军团和战场", () => {
       "embassy",
       "battle",
     ] as const)
-      assert.deepEqual(s[k], raw[k], name + k);
+      assert.deepEqual(s[k], silverFixture(raw[k]), name + k);
     assert.deepEqual(s.foreign.courts.slice(0, 14), raw.foreign.courts);
     assert.equal(s.zones[34].name, "河套1军区");
     assert.equal(s.cities[312].owner, hetao);
@@ -100,13 +101,11 @@ test("已统一旧档不再出现敌国或额外兵力", () => {
   const old = {
     ...s,
     version: 62,
-    cities: s.cities
-      .slice(0, 312)
-      .map((c) => ({
-        ...c,
-        owner: s.side,
-        guards: c.owner === s.side ? c.guards : 0,
-      })),
+    cities: s.cities.slice(0, 312).map((c) => ({
+      ...c,
+      owner: s.side,
+      guards: c.owner === s.side ? c.guards : 0,
+    })),
     zones: s.zones.slice(0, 34),
     officers: s.officers.slice(0, 56),
     rivals: s.rivals.slice(0, 14),

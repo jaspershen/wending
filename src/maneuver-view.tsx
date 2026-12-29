@@ -283,7 +283,7 @@ function Road({ s, r, update }: Props & { r: Invasion }) {
             disabled={!s.points || s.money < 120}
             onClick={() => update((g) => scout(g, id), "斥候已核实军情")}
           >
-            侦察 · 120 贯
+            侦察 · 120 两
           </button>
         )}
         {!m.cleared && (
@@ -355,7 +355,7 @@ export function Maneuvers({ s, update }: Props) {
             <Swords size={18} /> 军团机动 · {roads.length} 路
           </b>
         </div>
-        政令 {s.points} ·{fmt(s.money)} 贯 · 粮 {fmt(s.grain)} 石
+        政令 {s.points} ·{fmt(s.money)} 两 · 粮 {fmt(s.grain)} 石
         <div>侦察、清野各用一令。红点标敌军，交剑处为预计接战地点。</div>
       </div>
       {roads.map((r) => (

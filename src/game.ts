@@ -540,7 +540,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 63;
+export const SAVE_VERSION = 64;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -803,6 +803,7 @@ export function newCampaign(difficulty = normalDifficulty, seed?: number) {
   const s = zhouCampaign(difficulty, seed);
   // Establish a new realm directly. Playing the old coup would remove troops
   // according to the loyalty accumulated in a six-month prologue.
+  s.money = 25000;
   s.startDay = s.day = s.house.since = SONG_START;
   s.nextRaid += s.startDay;
   s.story = 3;
@@ -819,7 +820,7 @@ export function newCampaign(difficulty = normalDifficulty, seed?: number) {
     "陈桥诸军拥立赵匡胤。帝即位于开封，建国号宋，领一百一十八州。",
   );
   s.log = [
-    "【开封】大宋立国，定都开封。可在朝堂任命宰相、册立太子，在内政开放夜市。",
+    "【开封】大宋立国，定都开封。府库有白银 25,000 两。点顶部白银，在开源筹粮中招租官铺、开办边市。",
     "【陈桥驿】诸军拥立赵匡胤，黄袍加身。",
   ];
   check(s);
@@ -1801,7 +1802,7 @@ export const fieldArmy = (s: Game) =>
 export const totalArmy = (s: Game) =>
   army(s) + posted(s) + postedRoyal(s) + localArmy(s) + fieldArmy(s);
 export const held = (s: Game) => s.cities.filter((c) => c.owner === s.side);
-// Rates in 贯 per 10,000 soldiers per day. Power is relative to a garrison.
+// Rates in 两 per 10,000 soldiers per day. Power is relative to a garrison.
 export const corps = [
   { name: "皇家亲军", power: 500, pay: 12, levy: 400, cost: 1200 },
   { name: "中央禁军", power: 300, pay: 6, levy: 800, cost: 900 },
@@ -1944,7 +1945,7 @@ export function recruitPlan(s: Game, order: Recruitment) {
   else if (count > source.eligible) error = "超过本旬可招人数";
   else if (count > slots) error = "禁军余缺不足";
   else if (count > budget)
-    error = ceilingError(s, "募兵", cost) || "府库钱财不足";
+    error = ceilingError(s, "募兵", cost) || "府库白银不足";
   const wage = Math.ceil(
     sum(
       rolls(s).map(
@@ -1973,9 +1974,9 @@ export function recruit(s: Game, order: Recruitment) {
       corps[tier].name +
       " " +
       fmt(count) +
-      " 人，耗钱 " +
+      " 人，耗银 " +
       fmt(p.cost) +
-      " 贯。",
+      " 两。",
   );
   return "";
 }
@@ -2017,7 +2018,7 @@ function replenish(s: Game) {
     s.regular += count;
   }
   cash(s, "募兵", cost);
-  log(s, "禁军自动补员 " + fmt(count) + " 人入京，耗钱 " + fmt(cost) + " 贯。");
+  log(s, "禁军自动补员 " + fmt(count) + " 人入京，耗银 " + fmt(cost) + " 两。");
 }
 export function payroll(s: Game, additional = 0, tier = 2) {
   return Math.ceil(
@@ -2041,7 +2042,7 @@ function settlePay(s: Game) {
         s,
         "府库欠饷 " +
           fmt(s.arrears) +
-          " 贯，军心 −3。下月税款入库后优先补发。可在「军务」遣散部分军队。",
+          " 两，军心 −3。下月税款入库后优先补发。可在「军务」遣散部分军队。",
       );
     }
   } else if (prior) report(s, "历欠军饷已补齐。");
@@ -2103,7 +2104,7 @@ export function develop(s: Game, order: Construction) {
       proj.name +
       "，支出 " +
       fmt(count * proj.cost) +
-      " 贯，预计" +
+      " 两，预计" +
       date(s.day + proj.days) +
       "完成。",
   );
@@ -2137,7 +2138,7 @@ export function buyGrain(s: Game, cost: number) {
     s,
     "购粮 · 支出 " +
       fmt(cost) +
-      " 贯，入仓 " +
+      " 两，入仓 " +
       fmt(cost * grainPrice) +
       " 石。",
   );
@@ -2702,7 +2703,7 @@ export function resumeSiege(s: Game, id: number) {
 }
 function repairWall(s: Game, r: Invasion, h: NonNullable<Invasion["siege"]>) {
   if (h.fort >= 100) return "城防完好，无需抢修";
-  if (s.money < 300 || s.grain < 300) return "抢修需 300 贯和 300 石";
+  if (s.money < 300 || s.grain < 300) return "抢修需 300 两和 300 石";
   if (h.repaired >= 0 && s.day - h.repaired < 3) return "每三日可抢修一次";
   cash(s, "军需", 300);
   s.grain -= 300;
@@ -3121,10 +3122,10 @@ export function advance(
           fmt(totalArmy(s)) +
           "，各州上缴 " +
           fmt(s.taxTotal) +
-          " 贯" +
-          (s.taxGain ? "（含兴业增收 " + fmt(s.taxGain) + " 贯）" : "") +
+          " 两" +
+          (s.taxGain ? "（含兴业增收 " + fmt(s.taxGain) + " 两）" : "") +
           (s.patents.paid
-            ? "，官俸与食邑实付 " + fmt(s.patents.paid) + " 贯"
+            ? "，官俸与食邑实付 " + fmt(s.patents.paid) + " 两"
             : "") +
           "，日耗军粮 " +
           fmt(rations(s)) +
@@ -3165,11 +3166,11 @@ export function advance(
 }
 export const policies = [
   ["安置流民", "耗粮 1,000 石，安置至多 1,200 人，民心 +8"],
-  ["开垦屯田", "耗钱 600 贯，富裕度 +5，民心 +2"],
+  ["开垦屯田", "耗银 600 两，富裕度 +5，民心 +2"],
   ["各州赋税", "每月初一按州上缴"],
   ["招募军队", "从百姓中募兵，逐级择优选拔"],
   ["整训三军", "全军统一整训，耗粮 900 石，训练 +9，军心 +3"],
-  ["修筑城防", "耗钱 800 贯，城防 +15，城防军队 +500，人口 −500"],
+  ["修筑城防", "耗银 800 两，城防 +15，城防军队 +500，人口 −500"],
 ] as const;
 export type Order = {
   kind: number;
@@ -3376,7 +3377,7 @@ export function council(s: Game, kind: string, i = 0) {
           ? 600
           : 1500;
   if (!s.points) return "本旬政令已用尽";
-  if (s.money < price) return "府库钱财不足";
+  if (s.money < price) return "府库白银不足";
   if (kind === "赏赐" && inactive(s, i)) return "此人已离任";
   if (kind === "和谈") {
     if (
@@ -3474,7 +3475,7 @@ export function choose(s: Game, i: number) {
     i + 1 >= events[event].length
   )
     return "无此选项";
-  if (event === "诸将夜宴" && i === 0 && s.money < 1500) return "府库钱财不足";
+  if (event === "诸将夜宴" && i === 0 && s.money < 1500) return "府库白银不足";
   if (event === "河朔流民" && i === 0 && s.grain < 2000) return "粮草不足";
   if (event === "边关急报") {
     if (
@@ -3484,7 +3485,7 @@ export function choose(s: Game, i: number) {
       return "没有空闲将领";
     if (i === 0 && army(s) < 1000) return "京师兵力不足一千";
     if (i === 3 && reliefStrength(s) < 1000) return "守军不足一千";
-    if (i === 1 && s.money < 1800) return "府库钱财不足";
+    if (i === 1 && s.money < 1800) return "府库白银不足";
   }
   if (event === "陈桥驿变") {
     const follow = power(s);
@@ -3645,7 +3646,7 @@ export const events: Record<string, string[]> = {
   ],
   诸将夜宴: [
     "更鼓三响，部下齐聚帐前，想听你对朝局的看法。",
-    "设宴犒军｜钱财 −1,500，麾下忠诚 +10",
+    "设宴犒军｜白银 −1,500，麾下忠诚 +10",
     "闭门谢客｜猜忌 −8",
   ],
   陈桥驿变: [
@@ -3657,7 +3658,7 @@ export const events: Record<string, string[]> = {
   边关急报: [
     "",
     "京师解围｜亲军与禁军合兵，至少一千人",
-    "增募守军｜花费 1,800 贯解围",
+    "增募守军｜花费 1,800 两解围",
     "弃城保兵｜失去该城，猜忌 +12",
     "军区迎战｜所属军区城防军队与外驻亲军、禁军合守，至少一千人",
   ],
@@ -4434,7 +4435,7 @@ export function finish(
       (b.rival ? (captive ? "，俘获" : "，对阵") + b.rival : "") +
       (win ? (!gloryGain ? "，声望已满" : "，声望 +" + gloryGain) : "") +
       (win && !b.defense && !b.clash
-        ? "，缴获 1,500 贯、2,600 石，可在内政办理战后治理"
+        ? "，缴获 1,500 两、2,600 石，可在内政办理战后治理"
         : "") +
       "，损兵 " +
       fmt(b.start - sum(b.ours)) +
@@ -5227,7 +5228,7 @@ export function recoverOfficer(
     if (s.money < price) return "府库不足以支付赎金";
     cash(s, "外交军情", price);
     p.paid = price;
-    detail = "支出 " + fmt(price) + " 贯，";
+    detail = "支出 " + fmt(price) + " 两，";
   } else if (method === "换俘") {
     const g = offers(s, w.enemy).find((g) => g.id === swap);
     if (!g) return "请选择同一势力尚在押的俘将";

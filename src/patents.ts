@@ -242,7 +242,7 @@ export function proposal(s: Game, name: string, act: Patent, target = "") {
   if (!r.active) error = "仅可封赏在职文官或未被俘的麾下将领";
   else if (s.battle || s.ending || s.event) error = "请先处理当前事务";
   else if (!s.points) error = "本旬政令已用尽";
-  else if (!error && s.money < cost) error = "府库钱财不足";
+  else if (!error && s.money < cost) error = "府库白银不足";
   return { cost, delta, monthly, text, error };
 }
 export function issuePatent(s: Game, name: string, act: Patent, target = "") {
@@ -302,7 +302,7 @@ export function settleStipends(s: Game) {
     for (const name of bill.recipients) loyalty(s, name, -3);
     report(
       s,
-      "官俸与食邑少发 " + book.short + " 贯，领俸者忠诚 −3，本月缺额不再追补。",
+      "官俸与食邑少发 " + book.short + " 两，领俸者忠诚 −3，本月缺额不再追补。",
     );
   } else for (const name of bill.holders) loyalty(s, name, 2);
 }

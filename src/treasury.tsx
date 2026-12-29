@@ -111,9 +111,9 @@ export function Treasury({
       <div className="fiscal-head">
         <div>
           <span>
-            <Coins size={16} /> 库钱
+            <Coins size={16} /> 白银
           </span>
-          <b>{fmt(s.money)} 贯</b>
+          <b>{fmt(s.money)} 两</b>
         </div>
         <div>
           <span>
@@ -123,7 +123,7 @@ export function Treasury({
         </div>
         <div>
           <span>{dual(s, s.day + days)} · 预计上缴</span>
-          <strong>{fmt(tax)} 贯</strong>
+          <strong>{fmt(tax)} 两</strong>
         </div>
       </div>
       <RevenueLink s={s} open={revenue} />
@@ -135,44 +135,44 @@ export function Treasury({
             <h3>月度收支 · {own.length} 州</h3>
             <div>
               {s.taxDay < 0 ? "上期实缴" : dual(s, s.taxDay) + " 实缴"}
-              <b>{s.taxDay < 0 ? "尚未结算" : fmt(s.taxTotal) + " 贯"}</b>
+              <b>{s.taxDay < 0 ? "尚未结算" : fmt(s.taxTotal) + " 两"}</b>
             </div>
             {s.taxGain > 0 && (
               <div>
-                其中兴业增收<b>{fmt(s.taxGain)} 贯</b>
+                其中兴业增收<b>{fmt(s.taxGain)} 两</b>
               </div>
             )}
             <div>
-              预计月税<b>+{fmt(tax)} 贯</b>
+              预计月税<b>+{fmt(tax)} 两</b>
             </div>
             <div>
-              预计商税<b>+{fmt(duties)} 贯</b>
+              预计商税<b>+{fmt(duties)} 两</b>
             </div>
             <div>
               官营与屯田
               <b>
-                +{fmt(added.money)} 贯 · {fmt(added.grain)} 石
+                +{fmt(added.money)} 两 · {fmt(added.grain)} 石
               </b>
             </div>
             <div>
-              预计朝贡<b>+{fmt(gifts)} 贯</b>
+              预计朝贡<b>+{fmt(gifts)} 两</b>
             </div>
             {s.embassy.received > 0 && (
               <div>
-                上期实收朝贡<b>{fmt(s.embassy.received)} 贯</b>
+                上期实收朝贡<b>{fmt(s.embassy.received)} 两</b>
               </div>
             )}
             <div>
-              三军月饷含欠饷<b>−{fmt(pay * 30 + s.arrears)} 贯</b>
+              三军月饷含欠饷<b>−{fmt(pay * 30 + s.arrears)} 两</b>
             </div>
             <div>
-              官俸与食邑<b>−{fmt(bill.total)} 贯</b>
+              官俸与食邑<b>−{fmt(bill.total)} 两</b>
             </div>
             <div>
-              到期本息含逾期<b>−{fmt(debt)} 贯</b>
+              到期本息含逾期<b>−{fmt(debt)} 两</b>
             </div>
             <div>
-              补足 30 日军粮<b>−{fmt(food)} 贯</b>
+              补足 30 日军粮<b>−{fmt(food)} 两</b>
             </div>
             <div>
               预计月结余
@@ -181,7 +181,7 @@ export function Treasury({
                   tax + duties + gifts + added.money < cost ? "caution" : ""
                 }
               >
-                {signed(tax + duties + gifts + added.money - cost)} 贯
+                {signed(tax + duties + gifts + added.money - cost)} 两
               </b>
             </div>
             <small>
@@ -263,7 +263,7 @@ export function Treasury({
                 <span>州城 / 人口</span>
                 <span>富裕</span>
                 <span>常例</span>
-                <span>{sort === "上期实缴" ? "实缴" : "预计"} / 贯</span>
+                <span>{sort === "上期实缴" ? "实缴" : "预计"} / 两</span>
               </div>
               {ids.map((i) => {
                 const c = s.cities[i];
@@ -331,12 +331,12 @@ function TaxEditor({
           <span>民心 {c.love}</span>
         </div>
         <div>
-          地方月税 {fmt(taxBase(c, uplift))} 贯
-          <span>上期 {c.lastTax < 0 ? "—" : fmt(c.lastTax) + " 贯"}</span>
+          地方月税 {fmt(taxBase(c, uplift))} 两
+          <span>上期 {c.lastTax < 0 ? "—" : fmt(c.lastTax) + " 两"}</span>
         </div>
         <small>
-          基础税额 {fmt(taxBase(c))} 贯 · 兴业加成 +{uplift}%。每万人在富裕度
-          100 时产生 100 贯基础月税。地方留用未上缴部分。
+          基础税额 {fmt(taxBase(c))} 两 · 兴业加成 +{uplift}%。每万人在富裕度
+          100 时产生 100 两基础月税。地方留用未上缴部分。
         </small>
       </section>
       <div className="field-action">
@@ -382,7 +382,7 @@ function TaxEditor({
       ) : (
         <section className="ledger">
           <div>
-            本次征税 {tax.percent}%<b>解京 {fmt(tax.due)} 贯</b>
+            本次征税 {tax.percent}%<b>解京 {fmt(tax.due)} 两</b>
           </div>
           {m && (
             <div>
@@ -393,12 +393,12 @@ function TaxEditor({
             </div>
           )}
           <div>
-            常例折合<b>{fmt(forecast(s, c, rate, "照常").due)} 贯</b>
+            常例折合<b>{fmt(forecast(s, c, rate, "照常").due)} 两</b>
           </div>
           {changed && (
             <div>
               调整后全国月税
-              <b>{fmt(monthlyTax(s) - forecast(s, c).due + tax.due)} 贯</b>
+              <b>{fmt(monthlyTax(s) - forecast(s, c).due + tax.due)} 两</b>
             </div>
           )}
           <small>
@@ -439,7 +439,7 @@ function Market({ s, update }: Props) {
   return (
     <>
       <section className="ledger">
-        <h3>市集粮价 · 1 贯换 {grainPrice} 石</h3>
+        <h3>市集粮价 · 白银 1 两换 {grainPrice} 石</h3>
         <div>
           每日用粮 {fmt(daily)} 石
           <b className={s.grain < daily * 8 ? "caution" : ""}>
@@ -461,7 +461,7 @@ function Market({ s, update }: Props) {
           value={value}
           onChange={(e) => change(e.target.value)}
         />
-        贯
+        两
       </div>
       <div className="tabs levy">
         {[10, 30, 90].map((d) => (
@@ -494,19 +494,19 @@ function Market({ s, update }: Props) {
               </b>
             </div>
             <div>
-              购后库钱<b>{fmt(left)} 贯</b>
+              购后库银<b>{fmt(left)} 两</b>
             </div>
           </>
         )}
         <small>
           {reserve
-            ? "下次税款到账前还需预留 " + fmt(reserve) + " 贯军饷，含欠饷。"
+            ? "下次税款到账前还需预留 " + fmt(reserve) + " 两发饷，含欠饷。"
             : "明日先收税，再发军饷。"}
-          攻克敌城可缴获 1,500 贯和 2,600 石，议和也可索赔。
+          攻克敌城可缴获 1,500 两和 2,600 石，议和也可索赔。
         </small>
         {(error || risk) && (
           <strong className="caution">
-            {error || "购后库钱不足以支付下次收税前的军饷。"}
+            {error || "购后库银不足以支付下次收税前的军饷。"}
           </strong>
         )}
       </section>
@@ -521,7 +521,7 @@ function Market({ s, update }: Props) {
           );
         }}
       >
-        购粮入仓{!error ? " · " + fmt(cost) + " 贯" : ""}
+        购粮入仓{!error ? " · " + fmt(cost) + " 两" : ""}
       </button>
     </>
   );

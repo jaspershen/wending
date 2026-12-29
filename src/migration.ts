@@ -301,6 +301,49 @@ function fromV9(old: Record<string, unknown>) {
     }),
   };
 }
+// Normalize historical monetary prose without replacing names, IDs or ledger
+// amounts. The source snapshot is also the player's backup.
+function silverRecords(input: Record<string, unknown>) {
+  const data = structuredClone(input);
+  const prose = new Set([
+    "log",
+    "reports",
+    "lines",
+    "text",
+    "note",
+    "work",
+    "detail",
+    "reason",
+    "result",
+    "summary",
+    "description",
+    "message",
+    "content",
+    "preview",
+    "situation",
+    "effect",
+    "brief",
+    "news",
+    "entry",
+  ]);
+  function walk(item: unknown, key: string): unknown {
+    if (typeof item === "string" && prose.has(key))
+      return item
+        .replace(/([0-9零一二三四五六七八九十百千万亿]\s*)\u8d2f/g, "$1两")
+        .replaceAll("库钱", "库银")
+        .replaceAll("钱财", "白银")
+        .replaceAll("现钱", "现银")
+        .replaceAll("用钱 ", "用银 ")
+        .replaceAll("耗钱", "耗银")
+        .replaceAll("入钱 ", "入银 ");
+    if (Array.isArray(item)) return item.map((x) => walk(x, key));
+    if (record(item))
+      for (const name of Object.keys(item)) item[name] = walk(item[name], name);
+    return item;
+  }
+  walk(data, "");
+  return data;
+}
 // Add a separate step for each future schema. Earlier steps must remain runnable.
 const migrations: Record<
   number,
@@ -317,6 +360,14 @@ const migrations: Record<
   9: fromV9,
   // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
   // Unclassified prisoners from older saves are materialized on first disposition.
+  63: (old) => {
+    if (!record(old.revenue)) invalid();
+    return {
+      ...silverRecords(old),
+      version: 64,
+      revenue: { ...old.revenue, lease: null },
+    };
+  },
   62: (old) => {
     // Saves before V0.62 have already received current defaults in step 59.
     if (

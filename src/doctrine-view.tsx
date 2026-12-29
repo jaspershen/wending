@@ -182,7 +182,7 @@ export function RivalDesk({
                     update((g) => scout(g, r.target), "斥候已核实军情")
                   }
                 >
-                  侦察 · 120 贯
+                  侦察 · 120 两
                 </button>
               )}
               <button onClick={() => defend(r.target)}>前往布防</button>
@@ -231,7 +231,7 @@ export function RivalDesk({
         </small>
         <small>
           敌将会避开重兵，估算周边五日内能赶来的军团。行军时花 1 政令和 120
-          贯侦察，或提前清野，可破偷袭和伏兵。强攻宜截粮。列国合击时，仅剩一国时协同失效。
+          两侦察，或提前清野，可破偷袭和伏兵。强攻宜截粮。列国合击时，仅剩一国时协同失效。
         </small>
       </details>
     </section>

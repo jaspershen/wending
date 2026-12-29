@@ -35,7 +35,7 @@ function RetireForm({ s, update }: Props) {
       ? "禁军自动补员仍开启，下旬可能重新招募。"
       : "";
   const savings =
-    "每日少付 " + fmt(p.cash) + " 贯，少用 " + fmt(p.grain) + " 石。";
+    "每日少付 " + fmt(p.cash) + " 两，少用 " + fmt(p.grain) + " 石。";
   const desc =
     group.name + " · 遣散" + corps[tier].name + " " + fmt(order.count) + " 人";
   return (
@@ -106,7 +106,7 @@ function RetireForm({ s, update }: Props) {
         <div>
           每日军饷{" "}
           <b>
-            {fmt(p.wage)} → {fmt(p.after)} 贯
+            {fmt(p.wage)} → {fmt(p.after)} 两
           </b>
         </div>
         <div>
@@ -116,7 +116,7 @@ function RetireForm({ s, update }: Props) {
           </b>
         </div>
         <strong>
-          每 30 日省 {fmt(p.cash * 30)} 贯 · {fmt(p.grain * 30)} 石
+          每 30 日省 {fmt(p.cash * 30)} 两 · {fmt(p.grain * 30)} 石
         </strong>
       </div>
       {p.local && (

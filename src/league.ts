@@ -366,7 +366,7 @@ export function quote(s: Game, id: number, kind: Tactic) {
       reason = "须选未参盟、未交战且好感未满的国家";
   } else if (!m) reason = "该国未参盟";
   else if (head && kind === "离间诸侯") reason = "请选择盟主以外的成员";
-  reason ||= !s.points ? "本旬政令已用尽" : s.money < fee ? "库钱不足" : "";
+  reason ||= !s.points ? "本旬政令已用尽" : s.money < fee ? "库银不足" : "";
   const detail =
     kind === "撕毁和约"
       ? "停战立即失效，威胁 +20，声望 −8，对宋好感 −15。"
@@ -411,7 +411,7 @@ export function counter(s: Game, id: number, kind: Tactic) {
       kind +
       "」，支出 " +
       fmt(fee) +
-      " 贯。",
+      " 两。",
     false,
   );
   return "";

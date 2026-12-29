@@ -104,7 +104,7 @@ export function Arsenal({ s, back, update }: Props) {
   const order = (fn: (g: Game) => string, msg: string, cost = 0) => {
     if (
       cost >= 1500 &&
-      !confirm("支出 " + fmt(cost) + " 贯和一道政令，确认下令？")
+      !confirm("支出 " + fmt(cost) + " 两和一道政令，确认下令？")
     )
       return;
     update(fn, msg);
@@ -129,7 +129,7 @@ export function Arsenal({ s, back, update }: Props) {
           })}
         </div>
         <div>
-          <span>库钱 {fmt(s.money)} 贯</span>
+          <span>库银 {fmt(s.money)} 两</span>
           <span>{dual(s)}</span>
         </div>
       </div>
@@ -188,7 +188,7 @@ export function Arsenal({ s, back, update }: Props) {
                     disabled={!!r.error}
                     onClick={() => order((g) => study(g, i), "已立项", r.cost)}
                   >
-                    {r.error || "研制"} · {fmt(r.cost)} 贯 · {r.days} 日
+                    {r.error || "研制"} · {fmt(r.cost)} 两 · {r.days} 日
                   </button>
                 )}
               </section>
@@ -249,7 +249,7 @@ export function Arsenal({ s, back, update }: Props) {
                 order((g) => forge(g, item, size), "已排产", q.cost)
               }
             >
-              {q.error || "下令制造"} · {fmt(q.cost)} 贯 · 1 政令
+              {q.error || "下令制造"} · {fmt(q.cost)} 两 · 1 政令
             </button>
           </section>
           {z.queue.map((b, i) => (
@@ -304,7 +304,7 @@ export function Arsenal({ s, back, update }: Props) {
                   const a = offer(s, i, 500, sell);
                   return (
                     <option key={m.id} value={i}>
-                      {a.name} · {a.price} 贯 / 百匹
+                      {a.name} · {a.price} 两 / 百匹
                     </option>
                   );
                 })}
@@ -329,7 +329,7 @@ export function Arsenal({ s, back, update }: Props) {
             </small>
             <div className="forge-quote">
               <b>
-                {bid.name} · {sell ? "收入" : "支出"} {fmt(bid.cost)} 贯
+                {bid.name} · {sell ? "收入" : "支出"} {fmt(bid.cost)} 两
               </b>
               {sell
                 ? "即刻出库，按官营收入记账。"

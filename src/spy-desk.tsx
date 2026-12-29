@@ -108,7 +108,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
           <strong>
             密探在外 {z.orders.length} / {slots}
           </strong>
-          <b>{fmt(s.money)} 贯</b>
+          <b>{fmt(s.money)} 两</b>
         </div>
         <small>
           声望 {s.glory}　政令 {s.points}　{dual(s)}
@@ -228,10 +228,10 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
                 show(1);
               }}
             >
-              {q.error || "派遣密探 · " + p.cost + " 贯"}
+              {q.error || "派遣密探 · " + p.cost + " 两"}
             </button>
             <small>
-              {q.error ? "费用 " + p.cost + " 贯，" : ""}每次耗 1
+              {q.error ? "费用 " + p.cost + " 两，" : ""}每次耗 1
               政令。双方声望与目标忠诚影响成败，成功率最低 5%，最高
               95%。派出时定下成功率，失手会使敌方戒备 30 日。撤回不退款。
             </small>
@@ -263,7 +263,7 @@ export function SpyDesk({ s, initial, reports, update }: Props) {
               </small>
               <details>
                 <summary>撤回密探</summary>
-                <small>已用 {plans[o.kind].cost} 贯不退。</small>
+                <small>已用 {plans[o.kind].cost} 两不退。</small>
                 <button
                   className="wide"
                   onClick={() => update((g) => recall(g, o), "密探已撤回")}

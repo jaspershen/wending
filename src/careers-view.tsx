@@ -212,7 +212,7 @@ export function Careers({
                   : "") +
                 (target ? " · " + target : "") +
                 "，消耗 1 道政令" +
-                (prices[act] ? "及 " + prices[act] + " 贯" : "") +
+                (prices[act] ? "及 " + prices[act] + " 两" : "") +
                 "，确认下旨？",
             )
           )
@@ -225,7 +225,7 @@ export function Careers({
       >
         <span>
           {label}
-          {prices[act] ? " · " + prices[act] + " 贯" : ""}
+          {prices[act] ? " · " + prices[act] + " 两" : ""}
         </span>
         {reason && <small>{reason}</small>}
       </button>
@@ -397,7 +397,7 @@ export function Careers({
                               )
                             }
                           >
-                            进修{subjects[major]}十日 · {tuition} 贯
+                            进修{subjects[major]}十日 · {tuition} 两
                           </button>
                           {why && <small>{why}</small>}
                         </>
@@ -485,7 +485,7 @@ export function Careers({
                       <HeartHandshake size={17} /> 御前裁定
                     </b>
                     <small>
-                      {fmt(s.money)} 贯 · 政令 {s.points}
+                      {fmt(s.money)} 两 · 政令 {s.points}
                     </small>
                   </div>
                   {candidates.length > 0 ? (

@@ -60,7 +60,7 @@ const titles = {
   days: "期限（自设立起）",
   loss: "折损上限（人）",
   budget: "出击粮额（石）",
-  money: "军械预算（贯）",
+  money: "军械预算（两）",
 };
 function Policy({ value, set }: { value: Limits; set: (n: Limits) => void }) {
   return (
@@ -409,7 +409,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
       <div className="edict-quote">
         {draft.error || title}
         <div>
-          库粮 {fmt(s.grain)} 石 · 库钱 {fmt(s.money)} 贯
+          库粮 {fmt(s.grain)} 石 · 库银 {fmt(s.money)} 两
         </div>
         {declare && (
           <strong>
@@ -520,7 +520,7 @@ function Card({
       {p.reason && <div className="watch-risk">{p.reason}</div>}
       <small>
         拨粮 {fmt(p.grain)} / {fmt(p.budget)} 石 · 军械 {fmt(p.funds)} /{" "}
-        {fmt(p.money)} 贯
+        {fmt(p.money)} 两
       </small>
       {live && (
         <small>

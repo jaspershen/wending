@@ -96,7 +96,7 @@ test("V0.51 附庸迁档保留原期限、兵力、贡额与现金，不倒推�
   });
   old.truce[3] = old.day + 360;
   const s = reload(decode(JSON.stringify(old)));
-  assert.equal(s.version, 63);
+  assert.equal(s.version, 64);
   assert.equal(tribute(s, 3), 500);
   assert.deepEqual(ties(s), newTies());
   const restored = structuredClone(s);

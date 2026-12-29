@@ -113,7 +113,7 @@ export function research(s: Game, i: number) {
         : z.project
           ? "已有研制项目"
           : s.money < cost
-            ? "库钱不足"
+            ? "库银不足"
             : "");
   return { cost, days, error };
 }
@@ -129,7 +129,7 @@ export function study(s: Game, i: number) {
       designs[i].study +
       "，支出 " +
       fmt(q.cost) +
-      " 贯，预计" +
+      " 两，预计" +
       date(s.day + q.days) +
       "完成。",
   );
@@ -154,7 +154,7 @@ export function pattern(s: Game, i: number, lots: number) {
       : z.queue.length >= 3
         ? "工坊已排满三单"
         : s.money < cost
-          ? "库钱不足"
+          ? "库银不足"
           : "");
   return {
     order: { i, lots, start, speed, due: start + days },
@@ -175,7 +175,7 @@ export function forge(s: Game, i: number, lots: number) {
       describe(i, designs[i].lot * lots) +
       "，支出 " +
       fmt(q.cost) +
-      " 贯，预计" +
+      " 两，预计" +
       date(q.order.due) +
       "入库。",
   );
@@ -243,7 +243,7 @@ export function offer(s: Game, index: number, count: number, sell = false) {
         : sell && count > z.stock[3]
           ? "在库良马不足"
           : !sell && cost > s.money
-            ? "库钱不足"
+            ? "库银不足"
             : "");
   return { name, room, price, cost, days, terms, error };
 }
@@ -270,7 +270,7 @@ export function trade(s: Game, index: number, count: number, sell = false) {
       " 匹，" +
       (sell ? "入账 " : "支出 ") +
       fmt(q.cost) +
-      " 贯。" +
+      " 两。" +
       (sell ? "" : "已交割，预计" + date(s.day + q.days) + "入厩。"),
   );
   return "";

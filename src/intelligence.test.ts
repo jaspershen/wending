@@ -68,7 +68,7 @@ test("旧档保持商路、月报和迁徙，密探初始待命", () => {
   );
   assert.deepEqual(decode(raw), {
     ...withGovernors(JSON.parse(raw)),
-    version: 63,
+    version: 64,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -228,7 +228,7 @@ test("易主、停战、将领已被俘或出征时撤回，禁止复制将领",
   assert.equal(g.intel.reports[0].outcome, "撤回");
   assert.ok(dispatch(g, trick));
 });
-test("钱与政令不足、重复、超人数或伪造目标均不扣钱，撤回不退款", () => {
+test("白银与政令不足、重复、超人数或伪造目标均不扣钱，撤回不退款", () => {
   const s = base();
   send(s, trick);
   assert.ok(dispatch(s, recruit));

@@ -55,7 +55,7 @@ function Decision({ s, p, update }: Omit<Props, "open"> & { p: Brief }) {
         >
           <span>
             <b>{o.title}</b>
-            {o.fee > 0 && <em>{fmt(o.fee)} 贯</em>}
+            {o.fee > 0 && <em>{fmt(o.fee)} 两</em>}
           </span>
           <small>{o.effect}</small>
           {o.blocked && <small className="caution">{o.blocked}</small>}
@@ -269,7 +269,7 @@ export function HistoryDesk({ s, update, open }: Props) {
                   ? dual(s, z.search) + " 复命"
                   : z.lastSearch > s.day
                     ? dual(s, z.lastSearch) + " 可再访"
-                    : "寻访贤才 · 300 贯 · 1 政令"}
+                    : "寻访贤才 · 300 两 · 1 政令"}
               </button>
               {z.joined.length > 0 && <p>入朝文士 · {z.joined.join("、")}</p>}
               <button className="wide" onClick={() => open("朝堂")}>

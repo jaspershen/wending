@@ -10,7 +10,7 @@ export const ministries = ["宰相", "枢密使", "三司使", "御史中丞", "
 export const duties = [
   "总领州政，按国策调配经费、荐任空缺知州。",
   "主持整训，督修城防。",
-  "清查商税，提高入库钱数。",
+  "清查商税，提高入库银两。",
   "察访贪腐，减少经费损耗。",
   "研拟治策，协助兴商、安民。",
 ];
@@ -26,7 +26,7 @@ export const effects = [
   "优先安置流民、修复失地，再因州施策。",
   "优先提升富裕度，利于后续月税。",
   "优先安置流民、恢复人口和民心。",
-  "优先清查税源，每州稽核费 3 贯，只办可增收的州，免征州不追缴。",
+  "优先清查税源，每州稽核费 3 两，只办可增收的州，免征州不追缴。",
   "优先加固城墙、整训三军。",
   "用经费补贴纳税百姓，恢复民心，不改钦定税率。",
 ];
@@ -340,7 +340,7 @@ export function decree(s: Game, d: Mandate, setup = false) {
           d.policy +
           "」，月限 " +
           fmt(d.budget) +
-          " 贯" +
+          " 两" +
           (n ? "，荐任知州 " + n + " 人。" : "。")
       : "已暂停州政委任，保留官职。",
   );
@@ -498,7 +498,7 @@ export function governance(s: Game) {
         continue;
       }
       income += n;
-      text = "清查税源 · 入库 " + fmt(n) + " 贯";
+      text = "清查税源 · 入库 " + fmt(n) + " 两";
     } else if (action === 4) {
       const n = Math.min(
         100 - c.wall,
@@ -535,12 +535,12 @@ export function governance(s: Game) {
     leak += waste;
     p.last = s.day;
     commend(s, p.name);
-    p.work = text + (waste ? " · 损耗 " + waste + " 贯" : "");
+    p.work = text + (waste ? " · 损耗 " + waste + " 两" : "");
     if (examples.length < 3)
       examples.push(c.name + "知州" + o.name + " · " + p.work);
     if (waste >= 5 && concerns.length < 2)
       concerns.push(
-        c.name + o.name + "经费损耗 " + waste + " 贯，可考虑换任。",
+        c.name + o.name + "经费损耗 " + waste + " 两，可考虑换任。",
       );
   }
 
@@ -555,11 +555,11 @@ export function governance(s: Game) {
   const lines = [
     "拨款 " +
       fmt(spent) +
-      " 贯（含损耗 " +
+      " 两（含损耗 " +
       leak +
       "），另入库 " +
       fmt(income) +
-      " 贯。" +
+      " 两。" +
       (appointed ? "新任知州 " + appointed + " 人。" : "") +
       (bonus ? "宗室助政，施政效力 +" + bonus + "%。" : ""),
     "安置 " +
@@ -592,7 +592,7 @@ export function governance(s: Game) {
   else if (waiting)
     lines.push(
       (capacity * grant < Math.min(jobs.length * grant, z.budget)
-        ? "府库须留一千贯，"
+        ? "府库须留一千两，"
         : "本月名额已用尽，") +
         waiting +
         " 州轮候。",

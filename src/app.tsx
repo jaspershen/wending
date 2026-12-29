@@ -348,7 +348,7 @@ function Honors({
       {(official.seal >= 0 || official.city || official.salary > 0) && (
         <small>
           {commands[official.seal]?.name}{" "}
-          {official.city && "食邑" + official.city} · 月俸 {official.salary} 贯
+          {official.city && "食邑" + official.city} · 月俸 {official.salary} 两
         </small>
       )}
       {r.first >= 0 && (
@@ -399,7 +399,7 @@ function Honors({
                 {next.rank && (
                   <small>
                     需功绩 {next.required} · 忠诚 +{next.gain} · 月支 +
-                    {offer.monthly} 贯
+                    {offer.monthly} 两
                   </small>
                 )}
               </div>
@@ -409,7 +409,7 @@ function Honors({
                   disabled={!!offer.error}
                   onClick={() => grant(kind)}
                 >
-                  {fmt(next.price)} 贯
+                  {fmt(next.price)} 两
                 </button>
               )}
             </div>
@@ -424,7 +424,7 @@ function Honors({
             disabled={o.loyal >= 100}
             onClick={() => grant("赏赐")}
           >
-            600 贯
+            600 两
           </button>
         </div>
         <button className="wide" onClick={manage}>
@@ -1017,7 +1017,7 @@ function App({
     }
   }
   const metrics = [
-    [Coins, "钱财", s.money],
+    [Coins, "白银", s.money],
     [Wheat, "粮草", s.grain],
     [Swords, "兵力", totalArmy(s)],
     [Crown, "声望", s.glory],
@@ -1089,7 +1089,11 @@ function App({
               <Icon />
               <span>
                 <small>
-                  {name === "粮草" && s.grain < 8 * rations(s) ? "缺粮" : name}
+                  {name === "粮草" && s.grain < 8 * rations(s)
+                    ? "缺粮"
+                    : name === "白银"
+                      ? "白银（两）"
+                      : name}
                 </small>
                 <strong>
                   {n >= 1000000 ? (
@@ -2039,7 +2043,7 @@ function App({
                   </p>
                   <h3>开源筹粮</h3>
                   <p>
-                    内政或府库中可开办盐茶专营、军屯积谷，两项都免本。官营织造与官田招佃需要兴业经费。每月初自动收钱入粮。急需现钱可预售一期盐引或平粜余粮。
+                    点顶部「白银」进入府库，再选「开源筹粮」。每年可招租官铺一次，即刻收取租银。盐茶、军屯、边市免本，可一键开办。官营矿冶、官舟揽运、官营织造和官田招佃需兴业经费。月初自动入库。战事会影响边市、矿区和商路。急需现银可预售盐引或平粜余粮。
                   </p>
                   <h3>战后治理与民族融合</h3>
                   <p>
@@ -2050,7 +2054,7 @@ function App({
                   </p>
                   <h3>国家财政与年度预算</h3>
                   <p>
-                    点库钱或内政进入国家财政。可给州政、兴业、募兵和购粮分别定全年限额。每年元旦结算，沿用上年限额，重新累计支出。军饷、官俸和到期债务照常支付。借债救急须留意到期日，封存款需手动启用。可按月购粮，或让储备粮自动补足当日缺口。
+                    点顶部「白银」或进入「内政」，选择「国家财政」。可给州政、兴业、募兵和购粮分别定全年限额。每年元旦结算，沿用上年限额，重新累计支出。军饷、官俸和到期债务照常支付。借债救急须留意到期日，封存款需手动启用。可按月购粮，或让储备粮自动补足当日缺口。
                   </p>
                   <h3>官职与封爵</h3>
                   <p>
@@ -2154,7 +2158,7 @@ function App({
                   <p>
                     皇家亲军、中央禁军、城防军队战力依次为
                     500%、300%、100%，军饷依次为每万人每日 12、6、2
-                    贯。点钱财查看府库收支。合兵后按实际人数加权，亲军还影响军权。
+                    两。点白银查看府库收支。合兵后按实际人数加权，亲军还影响军权。
                   </p>
                   <h3>划区与选兵</h3>
                   <p>
@@ -2298,7 +2302,7 @@ function App({
                   </p>
                   <p>
                     ④ 每次出征按人数拨粮，至少 1,200 石，余粮归仓。攻占一城可得
-                    1,500 贯、2,600
+                    1,500 两、2,600
                     石。兵越多耗粮越快，粮尽会逃兵。点顶部资源查钱粮收支。
                   </p>
                   <p>
@@ -2587,7 +2591,7 @@ function App({
                   <PatentLink s={s} open={() => patents()} />
                   <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <p>
-                    声望 {s.glory}　钱财 {fmt(s.money)}　政令 {s.points}/
+                    声望 {s.glory}　白银 {fmt(s.money)} 两　政令 {s.points}/
                     {ORDERS_PER_TEN_DAYS}
                   </p>
                   {roster && (
@@ -2899,7 +2903,7 @@ function App({
                           update((g) => council(g, "上表"), "猜忌消退")
                         }
                       >
-                        上表述职 · 猜忌 −14（1,200 贯，1 政令）
+                        上表述职 · 猜忌 −14（1,200 两，1 政令）
                       </button>
                     </>
                   )}
@@ -2937,7 +2941,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.67　{cache}</p>
+                  <p>陈桥风云　V0.68　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
@@ -3101,7 +3105,7 @@ function App({
                         fmt(army(s)) +
                         " 人，府库余 " +
                         fmt(s.money) +
-                        " 贯。"
+                        " 两。"
                       : events[s.event][0]}
                   </p>
                   {s.event === "边关急报" && assault && (
@@ -3173,7 +3177,7 @@ function App({
                       ? "最后一城失陷，已无立足之地。"
                       : s.ending === "奉诏解甲"
                         ? "朝廷猜忌" +
-                          "达到 100，昔日权柄尽失。朝堂中可用一道政令和 1,200 贯降低 14 点猜忌。"
+                          "达到 100，昔日权柄尽失。朝堂中可用一道政令和 1,200 两降低 14 点猜忌。"
                         : !our.length
                           ? "最后一城失陷。"
                           : s.ending === "四海安宁"
@@ -3322,7 +3326,7 @@ function App({
                             : b.outcome === "大捷"
                               ? b.defense
                                 ? "援军击溃来敌，城池得保。"
-                                : "城池归附，缴获 1,500 贯与 2,600 石。"
+                                : "城池归附，缴获 1,500 两与 2,600 石。"
                               : b.defense
                                 ? b.assault?.siege
                                   ? sum(b.enemy) < 1000

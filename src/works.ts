@@ -123,7 +123,7 @@ export function constructionError(s: Game, order: Construction) {
     cost = ids.length * projects[index].cost;
   }
   if (s.points < 1) return "本旬政令已用尽";
-  if (s.money < cost) return "库钱不足";
+  if (s.money < cost) return "库银不足";
   return ceilingError(s, "兴业", cost);
 }
 

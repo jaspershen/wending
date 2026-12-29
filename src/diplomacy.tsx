@@ -90,7 +90,7 @@ type Detail = Props & {
 const towns = (s: Game, ids: number[]) =>
   ids.map((i) => s.cities[i].name).join("、") || "无";
 const cashText = (n: number) =>
-  n === 0 ? "互不赔款" : (n > 0 ? "获赔 " : "赔付 ") + fmt(Math.abs(n)) + " 贯";
+  n === 0 ? "互不赔款" : (n > 0 ? "获赔 " : "赔付 ") + fmt(Math.abs(n)) + " 两";
 const caption = (w: Conflict) =>
   w.result === "攻灭"
     ? domestic(w.enemy)
@@ -163,7 +163,7 @@ function Ledger({ s, w }: { s: Game; w: Conflict }) {
         <small>
           我将被俘 {w.captives.length} 人次 · 投敌{" "}
           {w.captives.filter((p) => p.method === "投敌").length} 人次 · 仍在押{" "}
-          {w.captives.filter((p) => !p.method).length} 人 · 赎金 {fmt(paid)} 贯
+          {w.captives.filter((p) => !p.method).length} 人 · 赎金 {fmt(paid)} 两
         </small>
       )}
       <small>俘虏另计，伤亡按已结算战斗统计。</small>
@@ -174,13 +174,13 @@ function Ledger({ s, w }: { s: Game; w: Conflict }) {
         <b>失去 {w.lost.length} 州</b>　{towns(s, w.lost)}
       </p>
       <p>
-        缴获 {fmt(w.loot)} 贯、{fmt(w.grain)} 石粮
+        缴获 {fmt(w.loot)} 两、{fmt(w.grain)} 石粮
         <br />
-        战场耗粮 {fmt(w.spent)} 石 · 守城与后勤用钱 {fmt(w.expense)} 贯
+        战场耗粮 {fmt(w.spent)} 石 · 守城与后勤用银 {fmt(w.expense)} 两
       </p>
       {w.result && (
         <p className="net">
-          战事净收支　{fmt(w.loot + w.terms.cash - w.expense - paid)} 贯 ·{" "}
+          战事净收支　{fmt(w.loot + w.terms.cash - w.expense - paid)} 两 ·{" "}
           {fmt(w.grain - w.spent)} 石
         </p>
       )}
@@ -201,7 +201,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
   function act(method: "谈判" | "赎回" | "换俘") {
     if (
       method === "赎回" &&
-      !confirm("支付 " + fmt(price) + " 贯赎回" + o.name + "？")
+      !confirm("支付 " + fmt(price) + " 两赎回" + o.name + "？")
     )
       return;
     if (
@@ -231,7 +231,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
         {dual(s, p.day)} · {s.cities[p.city].name}之战 · {realmName(s, w.enemy)}
         {p.method ? "" : "扣押中"}
         {p.paid > 0
-          ? " · 已付 " + fmt(p.paid) + " 贯"
+          ? " · 已付 " + fmt(p.paid) + " 两"
           : p.swap >= 0
             ? " · 送还" + s.officers[p.swap].name
             : ""}
@@ -270,7 +270,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
             </small>
           </div>
           <small>
-            府库 {fmt(s.money)} 贯 · 政令 {s.points} · 谈判成功率{" "}
+            府库 {fmt(s.money)} 两 · 政令 {s.points} · 谈判成功率{" "}
             {talkChance(s, w, p)}%
           </small>
           <div className="tabs">
@@ -285,7 +285,7 @@ function Rescue({ s, w, update, slot }: Props & { w: Conflict; slot: number }) {
               disabled={s.money < price}
               onClick={() => act("赎回")}
             >
-              赎回 · {fmt(price)} 贯
+              赎回 · {fmt(price)} 两
             </button>
           </div>
           {wait > 0 ? (
@@ -450,7 +450,7 @@ function Soldiers({ s, w, update }: Props & { w: Conflict }) {
           </div>
           <small>
             {a ? "保留经验，按人数加权。" : "可选驻定军团保留经验。"}
-            按城防军计饷，每日增支 {fmt(payroll(s, n) - payroll(s))} 贯。
+            按城防军计饷，每日增支 {fmt(payroll(s, n) - payroll(s))} 两。
           </small>
         </>
       ) : (
@@ -810,7 +810,7 @@ function Parley({ s, w, update, back }: Detail) {
         {meeting && (
           <div className="edict-form">
             <strong>
-              与{name}议和 · 库钱 {fmt(s.money)} 贯
+              与{name}议和 · 库银 {fmt(s.money)} 两
             </strong>
             {[
               { seat: "宰相", reason: "照对方条件议和，尽早收兵。", t: ask },
@@ -898,7 +898,7 @@ function Parley({ s, w, update, back }: Detail) {
             ? "互不赔款"
             : (ask.cash > 0 ? "对方赔付" : "我方赔付") +
               fmt(Math.abs(ask.cash)) +
-              " 贯"}
+              " 两"}
           ，
           {ask.give.length
             ? "我方割让" + towns(s, ask.give)
@@ -953,10 +953,10 @@ function Parley({ s, w, update, back }: Detail) {
               })
             }
           />
-          贯
+          两
         </div>
         <small>
-          我方府库 {fmt(s.money)} 贯 · 对方最多可付 {fmt(ceiling)} 贯
+          我方府库 {fmt(s.money)} 两 · 对方最多可付 {fmt(ceiling)} 两
         </small>
         {waiting.length > 0 && (
           <div className="accord-land">
@@ -972,7 +972,7 @@ function Parley({ s, w, update, back }: Detail) {
             </label>
             <small>
               计入议价 {fmt(treatyCost(s, enemy))}{" "}
-              贯，不另扣款。未约定放还，停战后仍须另行交涉。
+              两，不另扣款。未约定放还，停战后仍须另行交涉。
             </small>
           </div>
         )}
@@ -1006,7 +1006,7 @@ function Parley({ s, w, update, back }: Detail) {
                       }
                     />
                     {s.cities[i].name}
-                    <small>折 {fmt(price(s, i))} 贯</small>
+                    <small>折 {fmt(price(s, i))} 两</small>
                   </label>
                 ))}
               </div>
@@ -1238,7 +1238,7 @@ export function Diplomacy({
                           onClick={() => {
                             if (
                               confirm(
-                                "花费 1,800 贯和一道政令，与" +
+                                "花费 1,800 两和一道政令，与" +
                                   r.name +
                                   "互不侵犯六十日？",
                               )

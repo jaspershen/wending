@@ -156,7 +156,7 @@ export function retire(s: Game, o: Reduction) {
       fmt(count) +
       " 人，就地归民。每日省 " +
       fmt(p.cash) +
-      " 贯、" +
+      " 两、" +
       fmt(p.grain) +
       " 石。" +
       (p.pause ? "已暂停禁军自动补员。" : ""),

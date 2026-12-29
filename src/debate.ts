@@ -73,9 +73,9 @@ export function opinions(s: Game, o: Order, groups = alignments(s).groups) {
     const bond = commander && link(s, p.i, commander.i);
     if (action === "购粮" || action === "运粮") {
       if (action === "购粮" && funds < 10)
-        vote(false, "付粮款后余钱不够十日军饷，宜少购。");
+        vote(false, "付粮款后余银不够十日军饷，宜少购。");
       else if (days >= 60 && !military && action === "购粮")
-        vote(false, "库粮可支 " + days + " 日，可暂留钱办州政。");
+        vote(false, "库粮可支 " + days + " 日，可暂留银办州政。");
       else
         vote(
           true,
@@ -122,7 +122,7 @@ export function opinions(s: Game, o: Order, groups = alignments(s).groups) {
         false,
         "按当前日耗，粮可支 " +
           days +
-          " 日，钱可付 " +
+          " 日，白银可付 " +
           Math.max(0, funds) +
           " 日军饷。宜先筹措。",
       );

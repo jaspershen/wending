@@ -249,7 +249,7 @@ export function aidError(s: Game, t: Town) {
       : t.aid >= 0 && s.day - t.aid < 30
         ? "赈济后须隔 30 日"
         : s.money < 120 || s.grain < 600
-          ? "需 120 贯与 600 石常用粮"
+          ? "需 120 两与 600 石常用粮"
           : ceilingError(s, "州政", 120))
   );
 }
@@ -468,7 +468,7 @@ export function recoveryTurn(s: Game, rates: Map<string, number>) {
     queue.length +
     " 州治报 · 支出 " +
     fmt(cost) +
-    " 贯、" +
+    " 两、" +
     fmt(grain) +
     " 石，安置 " +
     fmt(returned) +

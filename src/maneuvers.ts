@@ -123,7 +123,7 @@ export function scout(s: Game, target: number) {
   const r = s.invasions.find((x) => x.target === target);
   if (!r?.march || s.ending || s.battle || s.event || brief(s, r).exact)
     return "军情已变";
-  if (!s.points || s.money < 120) return "侦察需要 120 贯和 1 政令";
+  if (!s.points || s.money < 120) return "侦察需要 120 两和 1 政令";
   const old = brief(s, r).range;
   s.points--;
   cash(s, "军需", 120);

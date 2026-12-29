@@ -68,7 +68,7 @@ export function Chronicle({ s, update, back, court, generals }: Props) {
           <b>{s.officers[0].name}</b>
         </div>
         <small>
-          库钱 {fmt(s.money)} 贯　军粮 {fmt(s.grain)} 石
+          库银 {fmt(s.money)} 两　军粮 {fmt(s.grain)} 石
         </small>
       </div>
       <div className="tabs court-tabs">

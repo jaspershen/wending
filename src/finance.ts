@@ -6,7 +6,7 @@ type City = Game["cities"][number];
 export const defaultRate = 20;
 export const taxOrders = ["照常", "减半", "免征", "加征五成"] as const;
 export type TaxOrder = (typeof taxOrders)[number];
-export const grainPrice = 8; // stones per guan
+export const grainPrice = 8; // stones per tael of silver
 export const daysToTax = (s: Game) => 30 - (s.day % 30);
 export const taxBase = (c: City, uplift = 0) =>
   Math.floor((c.pop * c.wealth * (100 + uplift)) / 1000000);
@@ -117,7 +117,7 @@ export function taxError(s: Game, id: number, rate: number, order: TaxOrder) {
 export function grainError(s: Game, cost: number) {
   if (s.event || s.battle || s.ending) return "请先处理当前事务";
   if (!Number.isSafeInteger(cost) || cost <= 0) return "请输入正整数金额";
-  if (cost > s.money) return "府库钱财不足";
+  if (cost > s.money) return "府库白银不足";
   if (s.grain + cost * grainPrice >= 1e10) return "超出粮仓容量";
   return ceilingError(s, "购粮", cost);
 }

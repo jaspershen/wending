@@ -109,12 +109,12 @@ function Policy({ s, towns, update }: { towns: Town[] } & Props) {
       <div className="local-cost">
         <b>每月合计</b>
         <span>
-          {fmt(q.money * count)} 贯 · {fmt(q.grain * count)} 石
+          {fmt(q.money * count)} 两 · {fmt(q.grain * count)} 石
         </span>
       </div>
       <small>
         施行后全国战后拨款每月 {fmt(cost)}{" "}
-        贯。先办常规州政，再按旧部声势从高到低拨款。留库钱 1,000 贯。
+        两。先办常规州政，再按旧部声势从高到低拨款。留库银 1,000 两。
       </small>
       {cost > room(s, "州政") && (
         <small className="caution">本年州政余额不足一次全额拨付。</small>
@@ -132,7 +132,7 @@ function Policy({ s, towns, update }: { towns: Town[] } & Props) {
                 plan +
                 "，所选各州每月共用 " +
                 fmt(q.money * count) +
-                " 贯、" +
+                " 两、" +
                 fmt(q.grain * count) +
                 " 石。确认颁令？",
             )
@@ -195,7 +195,7 @@ function Profile({
           <span>流民 {fmt(c.refugees)}</span>
         </div>
         <small>
-          已安置 {fmt(t.returned)} 人 · 累计支用 {fmt(t.spent)} 贯、
+          已安置 {fmt(t.returned)} 人 · 累计支用 {fmt(t.spent)} 两、
           {fmt(t.food)} 石
         </small>
         <small>{t.last}</small>
@@ -244,7 +244,7 @@ function Profile({
         ) : (
           <>
             <small>
-              选择一份乡约，直至转常治。立约用一道政令，不再另收钱粮。
+              选择一份乡约，直至转常治。立约用一道政令，不再另收银粮。
             </small>
             {agreements.map((p) => (
               <button
@@ -277,14 +277,14 @@ function Profile({
           <section className="watch-line">
             <strong>紧急赈济</strong>
             <small>
-              动用州政 120 贯和常用粮 600 石，安置至多 500 人。安定 +18，民心
+              动用州政 120 两和常用粮 600 石，安置至多 500 人。安定 +18，民心
               +12，旧部声势 −35。
             </small>
             <button
               className="wide"
               disabled={!!why}
               onClick={() => {
-                if (confirm("立即拨付 120 贯、600 石赈济" + c.name + "？"))
+                if (confirm("立即拨付 120 两、600 石赈济" + c.name + "？"))
                   update((g) => relief(g, t.city), "已发放赈济");
               }}
             >
@@ -365,8 +365,8 @@ export function RecoveryDesk({
           {towns.length - queue.length}
         </div>
         <div>
-          州政余款 {left === Infinity ? "不限" : fmt(left) + " 贯"}
-          <span>月拨 {fmt(upkeep(s))} 贯</span>
+          州政余款 {left === Infinity ? "不限" : fmt(left) + " 两"}
+          <span>月拨 {fmt(upkeep(s))} 两</span>
         </div>
       </div>
       <div className="tabs">

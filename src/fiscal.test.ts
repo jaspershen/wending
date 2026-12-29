@@ -72,7 +72,7 @@ test("V43 升级逐项保留旧政令和战局，既往开支不追记", () => {
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 63,
+    version: 64,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -148,7 +148,7 @@ test("元旦先封上年账，再收州税，限额沿用，结余与封存款�
     }),
     "",
   );
-  assert.equal(transferReserve(s, "封存库钱", 500), "");
+  assert.equal(transferReserve(s, "封存库银", 500), "");
   assert.equal(buyGrain(s, 200), "");
   advance(s, 1);
   assert.equal(room(s, "购粮"), 0);
@@ -211,12 +211,12 @@ test("封存与放粮为内部转移，越界与重复操作无效", () => {
     money = s.money,
     food = s.grain;
   for (const n of [0, -1, NaN, 1.5, Infinity, money + 1])
-    assert.ok(transferReserve(s, "封存库钱", n));
+    assert.ok(transferReserve(s, "封存库银", n));
   assert.ok(transferReserve(s, "开仓放粮", 5));
   assert.equal(s.points, 100);
-  for (const act of ["封存库钱", "启用库钱", "粮食入储", "开仓放粮"] as const)
+  for (const act of ["封存库银", "启用库银", "粮食入储", "开仓放粮"] as const)
     assert.equal(transferReserve(s, act, 100), "");
-  assert.ok(transferReserve(s, "启用库钱", 100));
+  assert.ok(transferReserve(s, "启用库银", 100));
   assert.equal(s.grain, food);
   assert.equal(s.money, money);
   assert.equal(totals(ledger(s)).outgo, 0);
@@ -252,7 +252,7 @@ test("到期先发军饷再还债，不动封存款，逾期惩罚一次，清�
   assert.equal(issueBond(s, 1000, 3), "");
   s.cities.forEach((c) => (c.rate = 0));
   s.day = 89;
-  assert.equal(transferReserve(s, "封存库钱", s.money - payroll(s) - 50), "");
+  assert.equal(transferReserve(s, "封存库银", s.money - payroll(s) - 50), "");
   const locked = s.fiscal.locked;
   advance(s, 1);
   assert.equal(s.day, 90);
@@ -267,7 +267,7 @@ test("到期先发军饷再还债，不动封存款，逾期惩罚一次，清�
   assert.match(issueBond(g, 100, 3), /逾期/);
   advance(g, 1);
   assert.equal(g.glory, glory - 3);
-  assert.equal(transferReserve(g, "启用库钱", locked), "");
+  assert.equal(transferReserve(g, "启用库银", locked), "");
   advance(g, 1);
   assert.equal(g.fiscal.bonds.length, 0);
   assert.equal(ledger(g).amounts.利息, q.fee);
@@ -291,7 +291,7 @@ test("拒绝损坏的年度限额、重复债券、负数储备、错年账和�
     assert.throws(() => decode(JSON.stringify(g)));
   }
 });
-test("收税前先看可用库钱，预警含提前到期的债，不预扣收税日到期款", () => {
+test("收税前先看可用库银，预警含提前到期的债，不预扣收税日到期款", () => {
   const s = base();
   s.money = 1200;
   assert.ok(outlook(s).left > 0);
@@ -302,7 +302,7 @@ test("收税前先看可用库钱，预警含提前到期的债，不预扣收�
   const next = quoteBond(s, 1000, 3);
   assert.equal(issueBond(s, 1000, 3), "");
   s.day = 89;
-  assert.equal(transferReserve(s, "封存库钱", s.money), "");
+  assert.equal(transferReserve(s, "封存库银", s.money), "");
   assert.equal(outlook(s).shortfall, 0);
   s.day = 90;
   settleBonds(s);

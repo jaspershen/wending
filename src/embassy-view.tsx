@@ -45,8 +45,8 @@ export function Embassy({
   const details = [
     "互不侵犯 180 日，可邀其攻打共同接壤的敌国。",
     "盟友自行征战，攻下的州归盟友。附庸必应召。",
-    "称臣 360 日，按辖州每月进贡，现约 " + fmt(tribute(s, realm)) + " 贯。",
-    "索取 900 贯并停战 90 日。若对方拒绝，将立即开战且声望 −5。",
+    "称臣 360 日，按辖州每月进贡，现约 " + fmt(tribute(s, realm)) + " 两。",
+    "索取 900 两并停战 90 日。若对方拒绝，将立即开战且声望 −5。",
     "瓦解两国盟约。若密议泄露，声望 −3。",
     "劝其脱离宗主，两国停战九十日。归心越高越难策反，失败声望 −3。",
   ][action];
@@ -61,7 +61,7 @@ export function Embassy({
       {z.pacts.map((p) => (
         <div key={p.realm}>
           {realmName(s, p.realm)} · {p.kind} · 余 {p.until - s.day} 日
-          {p.kind === "附庸" && " · 月贡 " + fmt(tribute(s, p.realm)) + " 贯"}
+          {p.kind === "附庸" && " · 月贡 " + fmt(tribute(s, p.realm)) + " 两"}
         </div>
       ))}
       {ids.length ? (
@@ -120,14 +120,14 @@ export function Embassy({
               checked={gift}
               onChange={(e) => toggle(e.target.checked)}
             />{" "}
-            加赠 600 贯国礼以增胜算
+            加赠 600 两国礼以增胜算
           </label>
           <div className="edict-quote">
             <b>{subject(s, request)}</b>
             <div>
               预估成功 {q.chance}% · {q.days} 日回报
             </div>
-            使费 {fmt(q.fee)} 贯 · 1 政令
+            使费 {fmt(q.fee)} 两 · 1 政令
           </div>
           <small>
             胜算取决于双方兵力、君主声望和国礼。使节抵达时若局势有变，使费不退。
@@ -141,7 +141,7 @@ export function Embassy({
                   subject(s, request) +
                     "，支出 " +
                     fmt(q.fee) +
-                    " 贯与一道政令？\n" +
+                    " 两与一道政令？\n" +
                     details,
                 )
               )

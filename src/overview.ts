@@ -49,7 +49,7 @@ export const triggers = [
   "密报与使节消息",
   "州政与宗室消息",
 ];
-export const measures = ["库钱", "粮草", "兵力", "在外", "州城", "声望"];
+export const measures = ["库银", "粮草", "兵力", "在外", "州城", "声望"];
 type Month = { day: number; values: number[]; balance: number };
 export function snapshot(s: Game): Month {
   return {
@@ -196,12 +196,12 @@ export function warnings(s: Game) {
     list.push({
       key: s.arrears ? "arrears" : "cash",
       priority: 12,
-      title: s.arrears ? "欠饷 " + fmt(s.arrears) + " 贯" : "库钱告急",
+      title: s.arrears ? "欠饷 " + fmt(s.arrears) + " 两" : "库银告急",
       info:
         "日饷 " +
         fmt(payroll(s)) +
-        " 贯" +
-        (debt ? " · 十日内应还 " + fmt(debt) + " 贯" : ""),
+        " 两" +
+        (debt ? " · 十日内应还 " + fmt(debt) + " 两" : ""),
       route: "国家财政",
     });
   return list.sort((a, b) => a.priority - b.priority);

@@ -148,7 +148,7 @@ function Trial({
             {dual(s, q.day + 30)} 前可裁决，逾期自动存案。查证费不退。
           </small>
           {!q.due &&
-            rule("查证", "付 300 贯，五日后据立案时的权势，可下令监察或昭雪。")}
+            rule("查证", "付 300 两，五日后据立案时的权势，可下令监察或昭雪。")}
           {q.notified &&
             (q.score >= powerful
               ? rule(
@@ -161,7 +161,7 @@ function Trial({
                 ))}
           {rule(
             "调和",
-            "付 500 贯。双方忠诚各 +2，声势各 −2。若同在将录，交情 +15。",
+            "付 500 两。双方忠诚各 +2，声势各 −2。若同在将录，交情 +15。",
           )}
           {rule(
             "驳回",
@@ -188,7 +188,7 @@ function Trial({
                     signed(p.delta) +
                     "，月支 " +
                     signed(p.monthly) +
-                    " 贯。",
+                    " 两。",
                 )
               );
             })}
@@ -264,7 +264,7 @@ export function Politics({ s, update, official }: Props) {
         <div>
           <b>朝局 · {groups.filter((g) => g.members.length).length} 派</b>
           <span>
-            政令 {s.points}　府库 {fmt(s.money)} 贯
+            政令 {s.points}　府库 {fmt(s.money)} 两
           </span>
         </div>
         <div>

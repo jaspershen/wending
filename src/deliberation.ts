@@ -205,21 +205,21 @@ export function evaluate(s: Game, m: Motion) {
       q.reason ||
       "支出 " +
         fmt(q.cost) +
-        " 贯，贩运" +
+        " 两，贩运" +
         q.goods +
         "，预计每月商税 " +
         fmt(q.duty) +
-        " 贯";
+        " 两";
   } else if (cost) {
     detail =
-      "支出 " + fmt(cost) + " 贯，入仓 " + fmt(cost * grainPrice) + " 石";
+      "支出 " + fmt(cost) + " 两，入仓 " + fmt(cost * grainPrice) + " 石";
     error ||= grainError(s, cost);
   } else if (work) {
     const item = (work.kind === "reform" ? reforms : projects)[work.index];
     detail =
       "支出 " +
       fmt(item.cost) +
-      " 贯，" +
+      " 两，" +
       item.days +
       " 日后完成。" +
       item.detail;
@@ -230,7 +230,7 @@ export function evaluate(s: Game, m: Motion) {
     if (m.act === "加固城防") {
       if (c.wall >= 100) error ||= "城防已满";
       detail =
-        "支出 800 贯，人口转城防军 500 人，城防 " +
+        "支出 800 两，人口转城防军 500 人，城防 " +
         c.wall +
         " → " +
         Math.min(100, c.wall + 15);
@@ -244,7 +244,7 @@ export function evaluate(s: Game, m: Motion) {
         Math.min(3, 100 - s.glory);
     } else if (m.act === "开垦屯田")
       detail =
-        "支出 600 贯，富裕 +" +
+        "支出 600 两，富裕 +" +
         Math.min(5, 100 - c.wealth) +
         "，民心 +" +
         Math.min(2, 100 - c.love);
@@ -262,13 +262,13 @@ export function evaluate(s: Game, m: Motion) {
       fmt(forecast(s, c).due) +
       " → " +
       fmt(forecast(s, c, c.rate, "减半").due) +
-      " 贯，常例税率不变";
+      " 两，常例税率不变";
   } else if (m.act === "试办州政" || m.act === "广施州政") {
     if (z.budget || !at(s, "宰相")) error ||= "州政已开办或宰相出缺";
     detail =
       "实行因地制宜一年，自动荐任空缺知州，月限 " +
       (m.act === "试办州政" ? "600" : "2,400") +
-      " 贯";
+      " 两";
   } else if (m.act === "补任知州") {
     if (!vacant(s) || !at(s, "宰相")) error ||= "宰相出缺或已无空缺";
     detail = "由宰相补齐 " + vacant(s) + " 个知州空缺，不动现任";
@@ -299,7 +299,7 @@ export function evaluate(s: Game, m: Motion) {
         fmt(z.budget) +
         " → " +
         fmt(budgets[budgets.indexOf(z.budget) - 1] ?? 0) +
-        " 贯，施政名额减少";
+        " 两，施政名额减少";
     } else {
       if (m.act === z.policy) error ||= "国策已施行";
       detail =
@@ -516,7 +516,7 @@ function opinion(s: Game, p: Post, m: Motion): Voice {
         grainDays(s) +
         " 日。" +
         (m.act === "小额购粮"
-          ? "宜少量采买，留钱发饷。"
+          ? "宜少量采买，留银发饷。"
           : "请先备足行粮，免临阵断供。");
       break;
     case "整训三军":
@@ -561,7 +561,7 @@ function opinion(s: Game, p: Post, m: Motion): Voice {
         "，宜改用清廉之士。";
       break;
     case "试办州政":
-      reason = "各州尚待治理，宜从小额试办，保留库钱备急。";
+      reason = "各州尚待治理，宜从小额试办，保留库银备急。";
       break;
     case "广施州政":
       reason = "州政久悬，宜广任知州，授权各地按月兴利安民。";
@@ -573,9 +573,9 @@ function opinion(s: Game, p: Post, m: Motion): Voice {
       reason =
         "三军每月需饷 " +
         fmt(payroll(s) * 30) +
-        " 贯，州政月限 " +
+        " 两，州政月限 " +
         fmt(s.civil.budget) +
-        " 贯。宜量入为出。";
+        " 两。宜量入为出。";
       break;
     case "兴修水利":
       reason =
@@ -601,7 +601,7 @@ function opinion(s: Game, p: Post, m: Motion): Voice {
       reason =
         "下月预计征税 " +
         fmt(monthlyTax(s)) +
-        " 贯，请以" +
+        " 两，请以" +
         m.act +
         "增益国用。";
   }
@@ -757,7 +757,7 @@ function reply(s: Game, v: Voice, heard: Voice[]) {
     const concerns = [
       "施政贵在有序，请先办此事，再议其余。",
       "当前全军训练 " + s.drill + "，此议还须兼顾军心。",
-      "现钱 " + fmt(s.money) + " 贯，拨款后还得预留军饷。",
+      "现银 " + fmt(s.money) + " 两，拨款后还得预留军饷。",
       "应将开支载入案册，留待核查。",
       "愿再听州县回报，察百姓得失。",
     ];
@@ -769,7 +769,7 @@ function reply(s: Game, v: Voice, heard: Voice[]) {
     grainCost(first.motion.act) && !grainCost(v.motion.act)
       ? "采买只能解眼前之急。"
       : first.motion.act === "广施州政" && v.motion.act === "试办州政"
-        ? "若从小额试办，月限可少一千八百贯。"
+        ? "若从小额试办，月限可少一千八百两。"
         : first.motion.act === "试办州政" && v.motion.act === "广施州政"
           ? "每月只办三十州，恐有州县久候。"
           : "臣另有一议。";

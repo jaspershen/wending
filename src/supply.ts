@@ -105,7 +105,7 @@ export function freight(s: Game, b: Front, load: number, local = false) {
           : s.grain < load + waste
             ? "国粮不足"
             : s.money < cost
-              ? "库钱不足"
+              ? "库银不足"
               : "";
   return { ...route, waste, cost, error };
 }
@@ -173,7 +173,7 @@ export function supplyOrder(s: Game, target: number, order: SupplyOrder) {
       const cost = gearCost[order.value];
       if (t.gear || !Number.isInteger(order.value) || !cost || !b.wall)
         return "当前无法增配军械";
-      if (s.money < cost) return "库钱不足";
+      if (s.money < cost) return "库银不足";
       t.gear = order.value;
       postCash(s, "军需", cost);
       theater(s, s.cities[b.target].owner).expense += cost;
@@ -184,7 +184,7 @@ export function supplyOrder(s: Game, target: number, order: SupplyOrder) {
           gearNames[t.gear] +
           "，支出 " +
           cost +
-          " 贯。",
+          " 两。",
       );
       return "";
     }

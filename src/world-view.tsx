@@ -171,8 +171,8 @@ export function WorldDesk({
                           <span>余 {r.until - s.day} 日</span>
                         </div>
                         <small>
-                          常贡 {fmt(dues(s, r.b))} 贯 / 月　已纳 {fmt(r.paid)}{" "}
-                          贯
+                          常贡 {fmt(dues(s, r.b))} 两 / 月　已纳 {fmt(r.paid)}{" "}
+                          两
                         </small>
                         <small>
                           宗主出援 {fmt(r.aid)} 人次　折损 {fmt(r.losses)} 人

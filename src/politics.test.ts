@@ -69,7 +69,7 @@ test("V42 迁移只增加空白朝局，不追溯任期、不补造弹章", () =
     s = decode(json);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(json)),
-    version: 63,
+    version: 64,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -236,7 +236,7 @@ test("罢免、降官与驳回分别影响任职、品级、忠诚和关系，�
     verify(s);
   }
 });
-test("指定人物察议、召见和调和有独立冷却，库钱不足不扣政令", () => {
+test("指定人物察议、召见和调和有独立冷却，库银不足不扣政令", () => {
   const s = setup();
   const name = "石守信";
   assert.equal(summon(s, name, false), "");

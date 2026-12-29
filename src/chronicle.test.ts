@@ -63,7 +63,7 @@ test("V34 继承档只增纪事，开局不会补扣旧灾损，新君收到初�
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 63,
+    version: 64,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -122,15 +122,15 @@ test("预览不动账，钱粮不足不能裁定，水利完工即减费，复�
     city = s.cities.find((c) => c.id === e.city)!;
   assert.equal(e.kind, "河堤告急");
   const copy = structuredClone(s);
-  assert.match(briefing(s, e).options[0].preview, /500 贯/);
+  assert.match(briefing(s, e).options[0].preview, /500 两/);
   assert.deepEqual(s, copy);
   s.money = 250;
   s.grain = 0;
-  assert.equal(decideStory(s, 80, 0), "库钱不足");
+  assert.equal(decideStory(s, 80, 0), "库银不足");
   assert.equal(decideStory(s, 80, 1), "军粮不足");
   city.works[2] = -1;
   const preview = briefing(s, e).options[0].preview;
-  assert.match(preview, /250 贯/);
+  assert.match(preview, /250 两/);
   assert.equal(decideStory(s, 80, 0), "");
   assert.equal(s.money, 0);
   assert.equal(s.chronicle.history[0].result, preview);

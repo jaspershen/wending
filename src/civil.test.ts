@@ -109,7 +109,7 @@ test("一令开府，月初仅结算一次，单州方针优先并保留钦定�
   assert.equal(prior.civil.unread, 2);
   reload(prior);
 });
-test("缺钱不挪用一千贯，停拨、停任、期满均停止施政", () => {
+test("缺钱不挪用一千两，停拨、停任、期满均停止施政", () => {
   const s = base();
   decree(s, order, true);
   s.day = 30;

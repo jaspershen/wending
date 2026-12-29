@@ -501,7 +501,7 @@ export function seminarError(s: Game, i: number, subject: number) {
   if (p.practice[subject] >= 100) return "此项专长已修满";
   if (s.event || s.ending || s.battle) return "请先料理军情";
   if (s.points < 1 || s.money < tuition)
-    return "需 1 政令与 " + tuition + " 贯";
+    return "需 1 政令与 " + tuition + " 两";
   return "";
 }
 export function seminar(s: Game, i: number, subject: number) {

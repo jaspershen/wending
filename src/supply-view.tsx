@@ -230,7 +230,7 @@ function TrainPanel({ s, b, update }: { b: Front } & Props) {
             </div>
             <small>
               送达 {fmt(load)} 石 · 途中耗 {fmt(q.waste)} 石
-              {local ? " · 急运 " + fmt(q.cost) + " 贯" : ""}
+              {local ? " · 急运 " + fmt(q.cost) + " 两" : ""}
             </small>
             <button
               className="teal wide"
@@ -244,7 +244,7 @@ function TrainPanel({ s, b, update }: { b: Front } & Props) {
           </>
         )}
         <small>
-          自动只走京仓，预留全国 3 日口粮。军区急运每 5 石收 1 贯，需亲自下令。
+          自动只走京仓，预留全国 3 日口粮。军区急运每 5 石收 1 两，需亲自下令。
         </small>
       </section>
       {b.clash ? (
@@ -326,7 +326,7 @@ function TrainPanel({ s, b, update }: { b: Front } & Props) {
                       order({ type: "军械", value: i }, gearNames[i] + "已配发")
                     }
                   >
-                    {gearNames[i]} · {gearCost[i]} 贯
+                    {gearNames[i]} · {gearCost[i]} 两
                     <small>{i === 1 ? "破门 +80%" : "攻门减伤 25%"}</small>
                   </button>
                 ))}
@@ -354,7 +354,7 @@ export function SupplyDesk({
     <div className="train-panel">
       <div className="row">
         <b>国粮 {fmt(s.grain)} 石</b>
-        <b>库钱 {fmt(s.money)} 贯</b>
+        <b>库银 {fmt(s.money)} 两</b>
       </div>
       {b ? (
         <>

@@ -52,7 +52,7 @@ export function planError(s: Game, p: Plan) {
   const a = ledger(s).amounts;
   for (const k of lines)
     if (p.caps[k] >= 0 && p.caps[k] < a[k])
-      return k + "本年已用 " + fmt(a[k]) + " 贯，新限额不得更低";
+      return k + "本年已用 " + fmt(a[k]) + " 两，新限额不得更低";
   const old = s.fiscal.plan;
   return lines.every((k) => old.caps[k] === p.caps[k]) &&
     old.floor === p.floor &&
@@ -73,7 +73,7 @@ export function enactBudget(s: Game, p: Plan) {
         .map((k) => k + (p.caps[k] < 0 ? "不限" : fmt(p.caps[k])))
         .join("，") +
       (p.days
-        ? "，月初采购至 " + p.days + " 日粮，采购留钱 " + fmt(p.floor) + " 贯。"
+        ? "，月初采购至 " + p.days + " 日粮，采购留银 " + fmt(p.floor) + " 两。"
         : "，停用自动采买。"),
   );
   return "";
@@ -111,7 +111,7 @@ export function quoteBond(s: Game, n: number, months: number) {
     (!terms.includes(months)
       ? "请选择期限"
       : !positive(n) || n % 100
-        ? "发债须为整百贯"
+        ? "发债须为整百两"
         : dueBy(s, s.day)
           ? "请先清偿逾期国债"
           : f.bonds.length >= 6
@@ -142,11 +142,11 @@ export function issueBond(s: Game, n: number, months: number) {
       f.issued +
       " 号国债 " +
       fmt(n) +
-      " 贯，" +
+      " 两，" +
       date(q.due) +
       " 到期本息 " +
       fmt(q.total) +
-      " 贯。",
+      " 两。",
   );
   return "";
 }
@@ -165,8 +165,8 @@ function pay(s: Game, b: Bond, n: number) {
       fmt(fee) +
       "、还本 " +
       fmt(n - fee) +
-      " 贯，" +
-      (outstanding(b) ? "尚欠 " + fmt(outstanding(b)) + " 贯。" : "已结清。"),
+      " 两，" +
+      (outstanding(b) ? "尚欠 " + fmt(outstanding(b)) + " 两。" : "已结清。"),
   );
 }
 export function repay(s: Game, id: number, n: number) {
@@ -174,7 +174,7 @@ export function repay(s: Game, id: number, n: number) {
   const b = s.fiscal.bonds.find((x) => x.id === id);
   if (!b) return "该笔国债已结清或不存在";
   if (!positive(n) || n > outstanding(b)) return "请核对偿还金额";
-  if (s.money < n) return "可用库钱不足";
+  if (s.money < n) return "可用库银不足";
   s.points--;
   pay(s, b, n);
   return "";
@@ -199,27 +199,27 @@ export function settleBonds(s: Game) {
           b.id +
           " 号国债逾期 " +
           fmt(outstanding(b)) +
-          " 贯，声望 −3。暂停发债，次日起继续偿付。",
+          " 两，声望 −3。暂停发债，次日起继续偿付。",
         true,
       );
     }
   }
 }
-export const moves = ["封存库钱", "启用库钱", "粮食入储", "开仓放粮"] as const;
+export const moves = ["封存库银", "启用库银", "粮食入储", "开仓放粮"] as const;
 export type Transfer = (typeof moves)[number];
 export function transferError(s: Game, act: Transfer, n: number) {
   if (busy(s)) return busy(s);
   if (!moves.includes(act) || !positive(n)) return "请输入正整数";
   const f = s.fiscal;
   switch (act) {
-    case "封存库钱":
+    case "封存库银":
       return n > s.money
-        ? "可用库钱不足"
+        ? "可用库银不足"
         : f.locked + n > 999999999
           ? "超过封存上限"
           : "";
-    case "启用库钱":
-      return n > f.locked ? "封存库钱不足" : "";
+    case "启用库银":
+      return n > f.locked ? "封存库银不足" : "";
     case "粮食入储":
       return n > s.grain
         ? "常用粮不足"
@@ -239,7 +239,7 @@ export function transferReserve(s: Game, act: Transfer, n: number) {
   if (err) return err;
   beginYear(s);
   const f = s.fiscal;
-  const amount = act === "封存库钱" || act === "粮食入储" ? n : -n;
+  const amount = act === "封存库银" || act === "粮食入储" ? n : -n;
   const grain = act === "粮食入储" || act === "开仓放粮";
   if (grain) {
     s.grain -= amount;
@@ -249,7 +249,7 @@ export function transferReserve(s: Game, act: Transfer, n: number) {
     f.locked += amount;
   }
   s.points--;
-  record(s, act + " " + fmt(n) + (grain ? " 石。" : " 贯。"));
+  record(s, act + " " + fmt(n) + (grain ? " 石。" : " 两。"));
   return "";
 }
 export function releasePolicy(s: Game, enabled: boolean) {
@@ -291,10 +291,10 @@ export function manageGrain(s: Game, daily: number) {
           fmt(cost * grainPrice) +
           " 石，支出 " +
           fmt(cost) +
-          " 贯。",
+          " 两。",
       );
     }
-    if (cost < need) record(s, "月初采买未达目标，购粮余款或可用库钱不足。");
+    if (cost < need) record(s, "月初采买未达目标，购粮余款或可用库银不足。");
   }
   if (f.release && s.grain < daily && f.stores) {
     const n = Math.min(daily - s.grain, f.stores);

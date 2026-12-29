@@ -46,7 +46,7 @@ export function MusterRoll({ s }: { s: Game }) {
     <section className="paybook">
       <div>
         <strong>三军名册</strong>
-        <b>每日军饷 {fmt(payroll(s))} 贯</b>
+        <b>每日军饷 {fmt(payroll(s))} 两</b>
       </div>
       <table>
         <thead>
@@ -69,7 +69,7 @@ export function MusterRoll({ s }: { s: Game }) {
                 <td>{fmt(r.total)}</td>
                 <td>{fmt(r.away)}</td>
                 <td>{r.power}%</td>
-                <td>{r.pay} 贯</td>
+                <td>{r.pay} 两</td>
               </tr>
             );
           })}
@@ -80,7 +80,7 @@ export function MusterRoll({ s }: { s: Game }) {
       </small>
       {s.arrears > 0 && (
         <strong className="caution">
-          欠饷 {fmt(s.arrears)} 贯，从次日起优先补发。
+          欠饷 {fmt(s.arrears)} 两，从次日起优先补发。
         </strong>
       )}
     </section>
@@ -121,12 +121,12 @@ export function Administration({
   const place = local ? s.cities[city].name : scope + " " + n + " 城";
   const description = policies[kind][0];
   const result = [
-    preview.money ? sign(preview.money) + " 贯" : "",
+    preview.money ? sign(preview.money) + " 两" : "",
     preview.grain ? sign(preview.grain) + " 石" : "",
     preview.gain ? "安置 " + fmt(preview.gain) + " 人" : "",
     preview.recruits ? "人口 −" + fmt(preview.recruits) : "",
     preview.recruits
-      ? "日饷合计 " + fmt(payroll(s, preview.recruits, 2)) + " 贯"
+      ? "日饷合计 " + fmt(payroll(s, preview.recruits, 2)) + " 两"
       : "",
     kind === 5 ? "城防军队 +" + fmt(preview.recruits) : "",
     preview.glory
@@ -162,7 +162,7 @@ export function Administration({
         ))}
       </div>
       <div className="civil-funds">
-        <span>钱 {fmt(s.money)} 贯</span>
+        <span>白银 {fmt(s.money)} 两</span>
         <span>粮 {fmt(s.grain)} 石</span>
         <b>
           政令 {s.points}/{ORDERS_PER_TEN_DAYS}

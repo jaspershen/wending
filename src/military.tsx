@@ -582,7 +582,7 @@ export function RecruitmentPanel({ s, city, update }: Props) {
   return (
     <section className="district-desk recruitment">
       <div className="civil-funds">
-        <span>钱 {fmt(s.money)} 贯</span>
+        <span>白银 {fmt(s.money)} 两</span>
         <span>
           政令 {s.points}/{ORDERS_PER_TEN_DAYS}
         </span>
@@ -666,7 +666,7 @@ export function RecruitmentPanel({ s, city, update }: Props) {
         </div>
         <small>
           每 {fmt(corps[tier].levy)} 人耗 {fmt(corps[tier].cost)}{" "}
-          贯，按实际人数计费。
+          两，按实际人数计费。
         </small>
       </section>
       <section className="edict">
@@ -682,8 +682,8 @@ export function RecruitmentPanel({ s, city, update }: Props) {
               {source} −{fmt(count)}　{to} +{fmt(count)}
             </span>
             <span>
-              耗资 {fmt(p.cost)} 贯 · 全国日饷 {fmt(payroll(s))} → {fmt(p.wage)}{" "}
-              贯
+              耗资 {fmt(p.cost)} 两 · 全国日饷 {fmt(payroll(s))} → {fmt(p.wage)}{" "}
+              两
             </span>
           </>
         )}

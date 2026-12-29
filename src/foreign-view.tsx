@@ -210,7 +210,7 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
         <div className="watch-line">
           <div className="watch-title">
             <b>干预朝局</b>
-            <small>库钱 {fmt(s.money)} 贯</small>
+            <small>库银 {fmt(s.money)} 两</small>
           </div>
           {!c.crisis && (
             <div className="tabs">
@@ -227,7 +227,7 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
           )}
           <p>{measures[action].detail}</p>
           <small>
-            消耗 1 政令与 {q.cost} 贯{q.intel ? "（刺探军情已减 150 贯）" : ""}
+            消耗 1 政令与 {q.cost} 两{q.intel ? "（刺探军情已减 150 两）" : ""}
             。六十日内不能再扶植派系，危机中仍可救援。邦交上限
             25，每季向中立回落 1 点。
           </small>
@@ -274,7 +274,7 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
           <div className="watch-line">
             <b>对我朝的影响</b>
             <div>使节成功率 {signed(m.envoy)} 个百分点</div>
-            <div>议和筹码 {signed(m.peace)} 贯</div>
+            <div>议和筹码 {signed(m.peace)} 两</div>
             <small>
               {m.aggression < 0
                 ? "倾向自保，较少主动出兵。"

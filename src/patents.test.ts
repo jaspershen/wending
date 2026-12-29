@@ -79,7 +79,7 @@ test("V41 旧官爵、师徒、行军与忠诚原样迁移，不追扣官俸", (
   const s = decode(JSON.stringify(old));
   assert.deepEqual(s, {
     ...withGovernors(old),
-    version: 63,
+    version: 64,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),
@@ -222,7 +222,7 @@ test("封邑不能重授，降爵同步更新月支，削尽自动收邑，州�
   assert.equal(rankOf(s, "王审琦").title, 1);
   verify(s);
 });
-test("缺俸只扣一次忠诚，库钱不为负，空库降官可减支", () => {
+test("缺俸只扣一次忠诚，库银不为负，空库降官可减支", () => {
   const s = setup();
   ennoble(s);
   const o = s.officers[1];

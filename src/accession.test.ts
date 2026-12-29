@@ -18,7 +18,7 @@ import { ledger } from "./accounts.ts";
 import { decode } from "./migration.ts";
 import { difficulties } from "./opposition.ts";
 
-test("各难度直接建宋，承接后周州府和编制，未预扣钱粮或折损禁军", () => {
+test("各难度直接建宋，承接后周州府和编制，开局白银两万五千两，粮草和兵力不变", () => {
   for (const difficulty of difficulties.keys()) {
     const s = newCampaign(difficulty, 959),
       old = zhouCampaign(difficulty, 959);
@@ -39,7 +39,7 @@ test("各难度直接建宋，承接后周州府和编制，未预扣钱粮或�
       [s.personal, s.regular, localArmy(s), totalArmy(s)],
       [30000, 50000, 200000, 280000],
     );
-    assert.deepEqual([s.money, s.grain], [old.money, old.grain]);
+    assert.deepEqual([s.money, s.grain], [25000, old.grain]);
     for (const [i, o] of old.officers.entries()) {
       if (!s.authority.marches.some((m) => m.lord === o.id))
         assert.deepEqual(s.officers[i], o);

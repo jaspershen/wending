@@ -86,7 +86,7 @@ function Trends({ s }: { s: Game }) {
     high === low ? 65 : 112 - (92 * (n - low)) / (high - low),
   ]);
   const id = pick < 0 || pick > last ? last : pick,
-    unit = ["贯", "石", "人", "人", "州", ""][index];
+    unit = ["两", "石", "人", "人", "州", ""][index];
   return (
     <div className="ov-chart">
       <div className="ov-grid">
@@ -174,7 +174,7 @@ function Trends({ s }: { s: Game }) {
         <p>首份月末记录将在下月初一生成。目前只显示今日实数。</p>
       )}
       <small>
-        保留最近十二个月末及今日数据。库钱变化含借还款、封存与启用，财政结余不计这些款项。可点折线或拖动滑杆查看各期。
+        保留最近十二个月末及今日数据。库银变化含借还款、封存与启用，财政结余不计这些款项。可点折线或拖动滑杆查看各期。
       </small>
     </div>
   );
@@ -191,9 +191,9 @@ function Petitions({ s, update, visit }: Props) {
   const quote = preview(s, ids);
   const text =
     quote.orders +
-    " 道政令 · 库钱 " +
+    " 道政令 · 库银 " +
     signed(-quote.money) +
-    " 贯 · 粮 " +
+    " 两 · 粮 " +
     signed(-quote.grain) +
     " 石";
   return (
@@ -390,7 +390,7 @@ export function Overview({
                   {i === 0
                     ? prev
                       ? "较上月 " + signed(values[0] - prev.values[0])
-                      : "贯 · 查财政"
+                      : "两 · 查财政"
                     : i === 1
                       ? grain === null
                         ? "暂无日耗"
@@ -546,10 +546,10 @@ export function Overview({
                 >
                   <span>
                     <b>
-                      {flow.name} {signed(flow.value)} 贯
+                      {flow.name} {signed(flow.value)} 两
                     </b>
                     <small>
-                      {daysToTax(s)} 日后预计收州税 {fmt(monthlyTax(s))} 贯
+                      {daysToTax(s)} 日后预计收州税 {fmt(monthlyTax(s))} 两
                     </small>
                   </span>
                   <ChevronRight size={16} />

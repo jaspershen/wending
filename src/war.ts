@@ -415,7 +415,7 @@ export function termsError(s: Game, w: Conflict, t: Terms) {
     (t.days - 60) * 10 -
     allowance;
   return gap > 0
-    ? "对方不接受，需再让步 " + gap.toLocaleString("en-US") + " 贯或调整割地"
+    ? "对方不接受，需再让步 " + gap.toLocaleString("en-US") + " 两或调整割地"
     : "";
 }
 export function validRecords(s: Game) {

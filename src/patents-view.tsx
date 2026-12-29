@@ -77,9 +77,9 @@ export function Patents({
   function order(act: Patent, target = "", name = chosenName) {
     const p = proposal(s, name, act, target);
     const amounts = [
-      p.cost ? fmt(p.cost) + " 贯" : "",
+      p.cost ? fmt(p.cost) + " 两" : "",
       p.delta ? "忠诚 " + signed(p.delta) : "",
-      p.monthly ? "月支 " + signed(p.monthly) + " 贯" : "",
+      p.monthly ? "月支 " + signed(p.monthly) + " 两" : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -112,11 +112,11 @@ export function Patents({
           <small>
             {p.cost > 0 && (
               <>
-                {fmt(p.cost)} 贯 · 忠诚 {signed(p.delta)}
+                {fmt(p.cost)} 两 · 忠诚 {signed(p.delta)}
                 <br />
               </>
             )}
-            {p.cost > 0 ? "月支 " + signed(p.monthly) + " 贯" : amounts}
+            {p.cost > 0 ? "月支 " + signed(p.monthly) + " 两" : amounts}
           </small>
         )}
         {p.error && <small className="patent-error">{p.error}</small>}
@@ -143,13 +143,13 @@ export function Patents({
           <span>可晋 {ready.length} 人</span>
         </div>
         <div>
-          <span>府库 {fmt(s.money)} 贯</span>
+          <span>府库 {fmt(s.money)} 两</span>
           <span>政令 {s.points}</span>
         </div>
         <div className="patent-bill">
           <span>下月官俸 {fmt(bill.salary)}</span>
           <span>食邑 {fmt(bill.fiefs)}</span>
-          <b>共 {fmt(bill.total)} 贯</b>
+          <b>共 {fmt(bill.total)} 两</b>
         </div>
       </div>
       <div className="tabs">
@@ -196,7 +196,7 @@ export function Patents({
               <span>战功 {r.war}</span>
               <span>政绩 {r.merit}</span>
               <span>忠诚 {r.loyal}</span>
-              <b>月俸 {r.salary} 贯</b>
+              <b>月俸 {r.salary} 两</b>
             </div>
             {!r.active ? (
               <small className="patent-error">被俘期间暂停发俸与封赏。</small>
@@ -263,7 +263,7 @@ export function Patents({
                     </span>
                     <span>
                       {l.merit[i + 1]} 功 ·{" "}
-                      {(l.key === "office" ? officePay : titlePay)[i + 1]} 贯
+                      {(l.key === "office" ? officePay : titlePay)[i + 1]} 两
                     </span>
                   </div>
                 ))}
@@ -304,7 +304,7 @@ export function Patents({
                   <span>{who || "空缺"}</span>
                 </div>
                 <small>
-                  {c.effect} · 月俸 {c.pay} 贯
+                  {c.effect} · 月俸 {c.pay} 两
                 </small>
                 {who && who !== chosenName ? (
                   <button className="wide" onClick={() => pick(who)}>
@@ -329,7 +329,7 @@ export function Patents({
             {r.city ? (
               <>
                 <p>
-                  {r.city} · 预计下月分得 {rent(s, r.city, r.title)} 贯
+                  {r.city} · 预计下月分得 {rent(s, r.city, r.title)} 两
                 </p>
                 {order("收邑")}
               </>
@@ -346,7 +346,7 @@ export function Patents({
                 >
                   {cities.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} · 预计 {rent(s, c.id, r.title)} 贯
+                      {c.name} · 预计 {rent(s, c.id, r.title)} 两
                     </option>
                   ))}
                 </select>
@@ -358,7 +358,7 @@ export function Patents({
           </div>
           <small>
             一人一邑，一州一主。按实缴州税分给封主，每级爵位占 5%，最多
-            25%。足额分得至少 1 贯时每月忠诚
+            25%。足额分得至少 1 两时每月忠诚
             +2。免税时不分，失地收回。州政与兵权仍归朝廷。
           </small>
           {book.fiefs.map((f) => (
@@ -375,11 +375,11 @@ export function Patents({
             <b>
               {book.last < 0
                 ? "本朝尚未结算官俸"
-                : dual(s, book.last) + " · 实付 " + fmt(book.paid) + " 贯"}
+                : dual(s, book.last) + " · 实付 " + fmt(book.paid) + " 两"}
             </b>
             {book.short > 0 && (
               <small className="patent-error">
-                缺额 {fmt(book.short)} 贯 · 领俸者忠诚 −3
+                缺额 {fmt(book.short)} 两 · 领俸者忠诚 −3
               </small>
             )}
             <small>
@@ -417,7 +417,7 @@ export function Patents({
                   {x.name} · {titles[x.title]}
                 </b>
                 <span>
-                  {x.salary} 贯
+                  {x.salary} 两
                   {x.city && x.active ? " + " + rent(s, x.city, x.title) : ""}
                 </span>
               </div>

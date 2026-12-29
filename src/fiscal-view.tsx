@@ -41,7 +41,7 @@ type Props = {
 };
 const num = (str: string) => (/^\d+$/.test(str) ? Number(str) : NaN);
 const signed = (n: number) => (n > 0 ? "+" : "") + fmt(n);
-function row(key: string, n: number, unit = "贯") {
+function row(key: string, n: number, unit = "两") {
   return (
     <div className="account-row" key={key}>
       <span>{key}</span>
@@ -118,17 +118,17 @@ function Budget({ s, update }: Props) {
         {o.shortfall > 0 && (
           <small className="caution">
             {dual(s, o.nextTax)} 收税前，军饷与到期本息预计还差{" "}
-            {fmt(o.shortfall)} 贯。
+            {fmt(o.shortfall)} 两。
             {s.fiscal.locked ? "可先启用封存款。" : "请提前筹款。"}
           </small>
         )}
         <details>
           <summary>
             年内可安排{" "}
-            <b className={o.left < 0 ? "caution" : ""}>{fmt(o.left)} 贯</b> ·
+            <b className={o.left < 0 ? "caution" : ""}>{fmt(o.left)} 两</b> ·
             展开测算
           </summary>
-          {row("可用库钱", s.money)}
+          {row("可用库银", s.money)}
           {row("州税", o.taxes)}
           {row("商税与朝贡", o.trade + o.gifts)}
           {row("官营收入", o.added.money)}
@@ -138,8 +138,8 @@ function Budget({ s, update }: Props) {
           {row("到期本息含逾期", -o.debt)}
           <small>
             按现有兵力、人口、税令与在建工程估至十二月末。另需约 {fmt(o.food)}{" "}
-            贯补粮，州政余期授权最多 {fmt(o.civil)}{" "}
-            贯。战耗、缴获与临时支出另计。
+            两补粮，州政余期授权最多 {fmt(o.civil)}{" "}
+            两。战耗、缴获与临时支出另计。
           </small>
         </details>
         <small>
@@ -147,7 +147,7 @@ function Budget({ s, update }: Props) {
         </small>
       </section>
       <section className="watch-line">
-        <strong>年度限额 · 贯{edited ? "（草案）" : ""}</strong>
+        <strong>年度限额 · 两{edited ? "（草案）" : ""}</strong>
         <small>填全年总额，留空不限，填 0 停支。元旦沿用限额，已用归零。</small>
         <div className="tabs">
           <button
@@ -201,7 +201,7 @@ function Budget({ s, update }: Props) {
           </div>
         ))}
         <small>
-          代拟时先留底钱，再保购粮和州政，余款平分给兴业与募兵。核准前可改。
+          代拟时先留底银，再保购粮和州政，余款平分给兴业与募兵。核准前可改。
         </small>
       </section>
       <section className="watch-line">
@@ -220,7 +220,7 @@ function Budget({ s, update }: Props) {
           </select>
         </label>
         <label>
-          采买留底（贯）
+          采买留底（两）
           <Amount label="采买留底" value={floor} set={reserve} />
         </label>
         <small>
@@ -229,10 +229,10 @@ function Budget({ s, update }: Props) {
       </section>
       <section className={"watch-line" + (remaining < 0 ? " critical" : "")}>
         {Number.isSafeInteger(remaining) &&
-          row("用足限额后预计余钱", remaining)}
+          row("用足限额后预计余银", remaining)}
         {grainGap > 0 && (
           <small className="caution">
-            按现有军粮日耗，年内购粮额度预计还差 {fmt(grainGap)} 贯。
+            按现有军粮日耗，年内购粮额度预计还差 {fmt(grainGap)} 两。
           </small>
         )}
         {edited && lines.some((k) => caps[k] === a[k]) && (
@@ -244,7 +244,7 @@ function Budget({ s, update }: Props) {
         <small>
           未扣不限额项目和临时支出。
           {remaining < 0 ? "预计有缺口，请酌情削减或筹款。" : ""}
-          限额不预扣库钱。
+          限额不预扣库银。
         </small>
         <button
           className="wide teal"
@@ -268,12 +268,12 @@ function Debt({ s, b, update }: Props & { b: Bond }) {
         第 {b.id} 号 · {b.late ? "已逾期" : dual(s, maturity(b)) + " 到期"}
       </b>
       <small>
-        {dual(s, b.day)} 借 {fmt(b.principal)} 贯 · 全期 {b.rate}% · 已还{" "}
-        {fmt(b.paid)} 贯
+        {dual(s, b.day)} 借 {fmt(b.principal)} 两 · 全期 {b.rate}% · 已还{" "}
+        {fmt(b.paid)} 两
       </small>
       {row("尚欠本息", left)}
       <label>
-        偿还（贯）
+        偿还（两）
         <Amount label={"偿还第" + b.id + "号"} value={value} set={set} />
       </label>
       <div className="tabs">
@@ -284,7 +284,7 @@ function Debt({ s, b, update }: Props & { b: Bond }) {
           className="teal"
           disabled={!(n > 0 && n <= left && n <= s.money && s.points)}
           onClick={() => {
-            if (confirm("偿还第 " + b.id + " 号国债 " + fmt(n) + " 贯？"))
+            if (confirm("偿还第 " + b.id + " 号国债 " + fmt(n) + " 两？"))
               update((g) => repay(g, b.id, n), "偿还成功");
           }}
         >
@@ -303,13 +303,13 @@ function Bonds({ s, update }: Props) {
   return (
     <>
       <section className="watch-line">
-        <strong>发行国债 · 尚可借 {fmt(c.left)} 贯</strong>
+        <strong>发行国债 · 尚可借 {fmt(c.left)} 两</strong>
         <small>
-          未还本金 {fmt(c.used)} / {fmt(c.limit)} 贯 ·
+          未还本金 {fmt(c.used)} / {fmt(c.limit)} 两 ·
           依常税与声望核定，最多六笔。
         </small>
         <label>
-          本金（百贯起）
+          本金（百两起）
           <Amount label="发行本金" value={value} set={set} />
         </label>
         <div className="tabs">
@@ -337,11 +337,11 @@ function Bonds({ s, update }: Props) {
               confirm(
                 "借入 " +
                   fmt(n) +
-                  " 贯，" +
+                  " 两，" +
                   dual(s, q.due) +
                   " 须还 " +
                   fmt(q.total) +
-                  " 贯。确认发行？",
+                  " 两。确认发行？",
               )
             )
               update((g) => issueBond(g, n, months), "国债已发行");
@@ -372,17 +372,17 @@ function Stores({ s, update }: Props) {
     n = num(value),
     i = moves.indexOf(act),
     max = [s.money, f.locked, s.grain, f.stores][i],
-    unit = i < 2 ? "贯" : "石",
+    unit = i < 2 ? "两" : "石",
     err = transferError(s, act, n);
   const daily = rations(s);
   return (
     <>
       <section className="watch-line">
-        {row("封存库钱", f.locked)}
+        {row("封存库银", f.locked)}
         {row("常用粮", s.grain, "石")}
         {row("战略储备粮", f.stores, "石")}
         <small>
-          封存库钱须手动启用，欠饷和还债也不会动用。入储粮不供日常消耗或调运。
+          封存库银须手动启用，欠饷和还债也不会动用。入储粮不供日常消耗或调运。
         </small>
         <div className="budget-moves">
           {moves.map((m) => (
@@ -464,18 +464,18 @@ function Books({ s }: { s: Game }) {
           {dual(s, b.start)} 至{" "}
           {dual(s, closed ? nextYear(b.start) - 1 : s.day)}
         </b>
-        {row("期初库钱", b.opening)}
+        {row("期初库银", b.opening)}
         {row("收入", t.income)}
         {row("支出", -t.outgo)}
         {row("收支结余", t.net)}
         {row("举债", a.举债)}
         {row("还本", -a.还本)}
-        {row("期末库钱", t.closing)}
+        {row("期末库银", t.closing)}
         {row("其中封存", closed?.sealed ?? f.locked)}
         {row("未清本息", closed?.debt ?? dueBy(s, Infinity))}
         {row("战略储备粮", closed?.grain ?? f.stores, "石")}
         <small>
-          借款与还本单列，利息计入支出。库钱含封存款。旧档自升级日起记账，保留近五年决算。
+          借款与还本单列，利息计入支出。库银含封存款。旧档自升级日起记账，保留近五年决算。
         </small>
       </section>
       <section className="watch-line">
@@ -522,18 +522,18 @@ export function FiscalDesk({ s, update, back }: Props & { back: () => void }) {
           <b>{fiscalYear(s.day)} 年 · 国库</b>政令 {s.points}
         </div>
         <div>
-          可用库钱 <b>{fmt(s.money)} 贯</b>
+          可用库银 <b>{fmt(s.money)} 两</b>
         </div>
         <div>
-          本年收支结余 <span>{signed(net)} 贯</span>
+          本年收支结余 <span>{signed(net)} 两</span>
         </div>
         <div>
-          未清本息 <span>{fmt(dueBy(s, Infinity))} 贯</span>
+          未清本息 <span>{fmt(dueBy(s, Infinity))} 两</span>
         </div>
       </div>
       {due > 0 && (
         <button className="wide caution" onClick={() => pick(1)}>
-          逾期 {fmt(due)} 贯 · 查看国债
+          逾期 {fmt(due)} 两 · 查看国债
         </button>
       )}
       <div className="tabs">

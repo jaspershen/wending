@@ -153,7 +153,7 @@ export function estimate(s: Game, o: Order) {
       detail =
         "下月起月贡 " +
         fmt(Math.floor((Math.min(500, 40 * n) * v) / 100)) +
-        " 贯。每三十日可调整一次。";
+        " 两。每三十日可调整一次。";
       error = !rates.includes(v)
         ? "贡额无效"
         : v === t.rate
@@ -222,7 +222,7 @@ export function estimate(s: Game, o: Order) {
       break;
     case "调停外战":
       cost = 600 * wars.length;
-      detail = "每场外战支付 600 贯，各守现境，停战九十日。";
+      detail = "每场外战支付 600 两，各守现境，停战九十日。";
       error = conflict(s, id)
         ? "请先处置内战"
         : !wars.length
@@ -288,7 +288,7 @@ export function estimate(s: Game, o: Order) {
         : !s.points
           ? "本旬政令已用尽"
           : error ||
-            (s.money < cost ? "库钱不足" : s.grain < grain ? "粮草不足" : "");
+            (s.money < cost ? "库银不足" : s.grain < grain ? "粮草不足" : "");
   return { cost, grain, days, seat, men, n, detail, error: block };
 }
 export function issue(s: Game, o: Order) {
@@ -305,7 +305,7 @@ export function issue(s: Game, o: Order) {
     case "核定贡额":
       t.rate = v;
       t.rateDay = s.day + 30;
-      message = "贡额调为常额的 " + v + "%，月贡 " + tribute(s, id) + " 贯。";
+      message = "贡额调为常额的 " + v + "%，月贡 " + tribute(s, id) + " 两。";
       break;
     case "赐金安抚":
     case "互市兴学":
@@ -355,7 +355,7 @@ export function issue(s: Game, o: Order) {
   announce(
     s,
     id,
-    message + (q.cost ? "支出 " + fmt(q.cost) + " 贯。" : ""),
+    message + (q.cost ? "支出 " + fmt(q.cost) + " 两。" : ""),
     k === "接纳国土",
   );
   if (k === "接纳国土") check(s);

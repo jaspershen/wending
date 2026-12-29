@@ -65,7 +65,7 @@ const enemy = (s: Game, id: number) =>
     (n, c) => n + (c.owner === id ? c.guards : 0),
     enemyField(s, id),
   );
-test("十日前军报有误差，斥候与密探能查实，重读不重掷、不重复收钱", () => {
+test("十日前军报有误差，斥候与密探能查实，重读不重掷、不重复收银", () => {
   const s = wave(),
     r = s.invasions[0],
     n = s.money,

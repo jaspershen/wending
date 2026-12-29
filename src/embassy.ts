@@ -199,7 +199,7 @@ export function proposal(s: Game, r: Request) {
             : s.points < 1
               ? "本旬政令已用尽"
               : s.money < fee
-                ? "库钱不足"
+                ? "库银不足"
                 : "");
   return { chance, fee, days, force, error };
 }
@@ -229,7 +229,7 @@ export function sendEnvoy(s: Game, r: Request, random = Math.random) {
       subject(s, r) +
       "，支出 " +
       fmt(q.fee) +
-      " 贯，预计" +
+      " 两，预计" +
       date(s.day + q.days) +
       "回报。",
   );
@@ -276,7 +276,7 @@ function resolve(s: Game, r: Envoy) {
   if (k === "威逼纳款") {
     postCash(s, "外交收入", 900);
     s.truce[i] = s.day + 90;
-    return "缴纳 900 贯，互不侵犯 90 日。";
+    return "缴纳 900 两，互不侵犯 90 日。";
   }
   const client = k === "招为附庸",
     term = client ? 360 : 180;
@@ -321,7 +321,7 @@ export function embassyTurn(s: Game) {
         postCash(s, "朝贡", n);
         z.received += n;
         (p.ties ??= newTies()).paid += n;
-        log(s, realmName(s, p.realm) + "进贡 " + fmt(n) + " 贯。");
+        log(s, realmName(s, p.realm) + "进贡 " + fmt(n) + " 两。");
       }
   }
   for (const p of z.pacts) {

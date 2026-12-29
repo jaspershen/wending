@@ -86,7 +86,7 @@ function Issue({
       >
         {error ||
           plan.name +
-            (plan.cost ? " · " + fmt(plan.cost) + " 贯" : "") +
+            (plan.cost ? " · " + fmt(plan.cost) + " 两" : "") +
             (plan.grain ? " · " + plan.grain + " 石" : "") +
             " · 1 政令"}
       </button>
@@ -269,7 +269,7 @@ function Line({
           · 对宋支持 {p.support}
         </small>
         <small>
-          钱 {fmt(p.money)} 贯 · 粮 {fmt(p.grain)} 石 · 军备 {p.arms}
+          白银 {fmt(p.money)} 两 · 粮 {fmt(p.grain)} 石 · 军备 {p.arms}
         </small>
         <small>
           战力 {Math.round(warPower(s, id) * 100)}% · 交战{" "}
@@ -350,7 +350,7 @@ export function SchismDesk(props: Props) {
           <span>声望 {s.glory}</span>
         </div>
         <div>
-          钱 {fmt(s.money)} 贯　粮 {fmt(s.grain)} 石　政令 {s.points}
+          白银 {fmt(s.money)} 两　粮 {fmt(s.grain)} 石　政令 {s.points}
         </div>
       </div>
       <div className="tabs">

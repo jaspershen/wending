@@ -158,10 +158,10 @@ export function Commerce({ s, local, report, back, update }: Props) {
           <strong>
             商路 {e.routes.length} / {capacity}
           </strong>
-          <b>月商税 +{fmt(customs(s))} 贯</b>
+          <b>月商税 +{fmt(customs(s))} 两</b>
         </div>
         <small>
-          {fmt(s.money)} 贯 · 政令 {s.points} · {daysToTax(s)} 日后结算
+          {fmt(s.money)} 两 · 政令 {s.points} · {daysToTax(s)} 日后结算
         </small>
       </div>
       <div className="tabs court-tabs">
@@ -186,7 +186,7 @@ export function Commerce({ s, local, report, back, update }: Props) {
                 return (
                   <details key={r.from + "/" + r.to}>
                     <summary>
-                      {r.from} → {r.to}　{q.reason || "+" + fmt(q.duty) + " 贯"}
+                      {r.from} → {r.to}　{q.reason || "+" + fmt(q.duty) + " 两"}
                     </summary>
                     {q.path.length > 0 && <Road s={s} path={q.path} />}
                     <small>
@@ -241,7 +241,7 @@ export function Commerce({ s, local, report, back, update }: Props) {
                       {options.map((r) => (
                         <option value={r.to} key={r.to}>
                           {r.owner === s.side ? "境内" : realmName(s, r.owner)}{" "}
-                          · {r.to}　+{r.duty} 贯/月
+                          · {r.to}　+{r.duty} 两/月
                         </option>
                       ))}
                     </select>
@@ -251,7 +251,7 @@ export function Commerce({ s, local, report, back, update }: Props) {
                     <b>
                       {plan.goods} · {plan.path.length - 1} 段
                     </b>
-                    <b>月商税 +{plan.duty} 贯</b>
+                    <b>月商税 +{plan.duty} 两</b>
                   </div>
                   <button
                     className="teal wide"
@@ -263,8 +263,8 @@ export function Commerce({ s, local, report, back, update }: Props) {
                       )
                     }
                   >
-                    {plan.cost > s.money ? "库钱不足" : "开通商路"} ·{" "}
-                    {plan.cost} 贯
+                    {plan.cost > s.money ? "库银不足" : "开通商路"} ·{" "}
+                    {plan.cost} 两
                   </button>
                   <small>
                     耗 1 政令，约 {Math.ceil(plan.cost / plan.duty)}{" "}
@@ -289,7 +289,7 @@ export function Commerce({ s, local, report, back, update }: Props) {
               <b>{focus ? "扶持" + focus : "未定重点"}</b>
             </div>
             <small>
-              每州可扶持一业，指数提高 20，最高 100。初设或改办均花 {grant} 贯和
+              每州可扶持一业，指数提高 20，最高 100。初设或改办均花 {grant} 两和
               1 政令，改办时停止原有扶持。
             </small>
             {sectors.map((t, i) => {
@@ -388,11 +388,11 @@ export function Commerce({ s, local, report, back, update }: Props) {
               </label>
               <div className="row">
                 <b>实收商税</b>
-                <b>+{fmt(totalDuty(b))} 贯</b>
+                <b>+{fmt(totalDuty(b))} 两</b>
               </div>
               {b.receipts.map((r) => (
                 <small key={r.from + "/" + r.to}>
-                  {r.from} → {r.to}　{r.reason || "+" + r.duty + " 贯"}
+                  {r.from} → {r.to}　{r.reason || "+" + r.duty + " 两"}
                 </small>
               ))}
               <div className="row">

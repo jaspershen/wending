@@ -412,7 +412,7 @@ export function GuardPolicy({ s, update }: Props) {
           </label>
           <small>
             每旬从全国城防军队中择优选拔至多 800 人入禁军，满额花费 900
-            贯。按实际人数扣减城防军，不扣人口和政令。欠饷、断粮、钱财或合格兵源不足时暂停。
+            两。按实际人数扣减城防军，不扣人口和政令。欠饷、断粮、白银或合格兵源不足时暂停。
           </small>
           {auto && ok && (
             <div className="guard-forecast">
@@ -423,7 +423,7 @@ export function GuardPolicy({ s, update }: Props) {
                   fmt(draft.count) +
                   " 人，耗 " +
                   fmt(draft.cost) +
-                  " 贯。"}
+                  " 两。"}
             </div>
           )}
           <button
@@ -2249,7 +2249,7 @@ export function Deployment({
               update((g) => council(g, "招揽", leader), officer.name + "已来投")
             }
           >
-            招揽{officer.name} · 1,500 贯
+            招揽{officer.name} · 1,500 两
           </button>
         )}
         {!strategic && available(s, 0) && (

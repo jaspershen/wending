@@ -115,7 +115,7 @@ export function ServiceRoll({ s, a, update }: Props) {
                   update((g) => exercise(g, k.id), "已下令操练，推进日期生效")
                 }
               >
-                操练十日 · {fmt(course.money)} 贯 / {fmt(course.grain)} 石
+                操练十日 · {fmt(course.money)} 两 / {fmt(course.grain)} 石
               </button>
               <small>
                 {course.error ||

@@ -113,9 +113,9 @@ export function Growth({ s, local, update, trade }: Props) {
         <div>
           <span>
             <Coins size={15} />
-            库钱
+            库银
           </span>
-          <b>{fmt(s.money)} 贯</b>
+          <b>{fmt(s.money)} 两</b>
         </div>
         <div>
           <span>
@@ -127,14 +127,14 @@ export function Growth({ s, local, update, trade }: Props) {
           </b>
         </div>
         <div>
-          <span>预计月税 {fmt(income)} 贯</span>
-          <strong>结余 {signed(balance)} 贯</strong>
+          <span>预计月税 {fmt(income)} 两</span>
+          <strong>结余 {signed(balance)} 两</strong>
         </div>
       </div>
       <button className="choice court-link" onClick={trade}>
         <Sailboat />
         商贸与民生
-        <small>州府百业 · 人口迁徙 · 预计商税 +{fmt(duties)} 贯/月</small>
+        <small>州府百业 · 人口迁徙 · 预计商税 +{fmt(duties)} 两/月</small>
       </button>
       <div className="tabs">
         {["全国新政", "州城建设", "建设进度"].map((x, i) => (
@@ -173,14 +173,14 @@ export function Growth({ s, local, update, trade }: Props) {
                   {state !== 0 ? (
                     <b>{eta(s, state)}</b>
                   ) : (
-                    <b>月增 {fmt(increase)} 贯</b>
+                    <b>月增 {fmt(increase)} 两</b>
                   )}
                 </div>
                 <small>{p.detail}</small>
                 {!state ? (
                   <div>
                     <span>
-                      {fmt(p.cost)} 贯 · {p.days} 日
+                      {fmt(p.cost)} 两 · {p.days} 日
                     </span>
                     <button
                       disabled={!!why}
@@ -226,7 +226,7 @@ export function Growth({ s, local, update, trade }: Props) {
             })}
           </div>
           <small>
-            {task.detail}每州 {fmt(task.cost)} 贯，工期 {task.days} 日。
+            {task.detail}每州 {fmt(task.cost)} 两，工期 {task.days} 日。
           </small>
           <div className="field-action">
             <input
@@ -255,7 +255,7 @@ export function Growth({ s, local, update, trade }: Props) {
                   <span>{yes && <Check size={14} />}</span>
                   <b>{c.name}</b>
                   <small>富裕 {c.wealth}</small>
-                  <strong>{blocked || "月增 " + fmt(gain) + " 贯"}</strong>
+                  <strong>{blocked || "月增 " + fmt(gain) + " 两"}</strong>
                 </button>
               );
             })}
@@ -265,7 +265,7 @@ export function Growth({ s, local, update, trade }: Props) {
           </div>
           <div className="ledger">
             <div>
-              {chosen.length} 州 · 共 {fmt(cost)} 贯<b>月增 {fmt(gain)} 贯</b>
+              {chosen.length} 州 · 共 {fmt(cost)} 两<b>月增 {fmt(gain)} 两</b>
             </div>
             {!!chosen.length && (
               <small>
@@ -298,7 +298,7 @@ export function Growth({ s, local, update, trade }: Props) {
           <section className="ledger">
             <h3>
               上期兴业增收 ·{" "}
-              {s.taxDay < 0 ? "尚未结算" : fmt(s.taxGain) + " 贯"}
+              {s.taxDay < 0 ? "尚未结算" : fmt(s.taxGain) + " 两"}
             </h3>
             {reforms.map((r, i) => (
               <div key={i}>

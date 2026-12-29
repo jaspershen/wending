@@ -131,7 +131,7 @@ export function EnemyOrders({
               >
                 {r.siege.repaired >= 0 && s.day - r.siege.repaired < 3
                   ? "距下次抢修 " + (r.siege.repaired + 3 - s.day) + " 日"
-                  : "抢修" + target + " · 300 贯、300 石"}
+                  : "抢修" + target + " · 300 两、300 石"}
               </button>
             )}
             {!intel.exact ? (

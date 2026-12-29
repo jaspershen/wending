@@ -247,10 +247,10 @@ export function warCouncil(s: Game, target: number, help: boolean) {
         title: "募兵解围",
         argument:
           s.money >= 1800
-            ? "动用库钱，免调各路大军。事后余钱 " +
+            ? "动用库银，免调各路大军。事后余银 " +
               fmt(s.money - 1800) +
-              " 贯。"
-            : "可免调各路军队，眼下还差 " + fmt(1800 - s.money) + " 贯。",
+              " 两。"
+            : "可免调各路军队，眼下还差 " + fmt(1800 - s.money) + " 两。",
         order: { kind: "裁决", event: s.event, day: s.day, index: 1 },
       });
   } else {
@@ -296,7 +296,7 @@ export function fiscalCouncil(s: Game) {
       seat: "三司使",
       title: "备足军粮",
       argument: cost
-        ? "按当前日耗补足三十日军粮，购粮后还要留钱发饷。"
+        ? "按当前日耗补足三十日军粮，购粮后还要留银发饷。"
         : "现粮已足一月，可再备一旬以防战事。",
       order: {
         kind: "购粮",
@@ -323,10 +323,10 @@ export function fiscalCouncil(s: Game) {
     situation:
       "日需 " +
       fmt(pay) +
-      " 贯、" +
+      " 两、" +
       fmt(food) +
       " 石" +
-      (s.arrears ? " · 欠饷 " + fmt(s.arrears) + " 贯" : ""),
+      (s.arrears ? " · 欠饷 " + fmt(s.arrears) + " 两" : ""),
     options,
   };
 }
@@ -504,7 +504,7 @@ export function preview(s: Game, o: Order) {
         text:
           "支出 " +
           fmt(o.count) +
-          " 贯，购粮 " +
+          " 两，购粮 " +
           fmt(o.count * grainPrice) +
           " 石",
         error: grainError(s, o.count),
@@ -519,7 +519,7 @@ export function preview(s: Game, o: Order) {
           fmt(o.count) +
           " 人，日省 " +
           fmt(p.cash) +
-          " 贯、" +
+          " 两、" +
           fmt(p.grain) +
           " 石" +
           (p.pause ? "，暂停禁军自动补员" : ""),
@@ -625,7 +625,7 @@ export function review(s: Game, o: Order) {
         text:
           balance < daily
             ? "购粮后连一日军饷也难付清，宜少购。"
-            : "扣除旧欠，余钱还够发 " +
+            : "扣除旧欠，余银还够发 " +
               Math.floor(balance / daily) +
               " 日军饷。",
       };

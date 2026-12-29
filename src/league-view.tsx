@@ -79,7 +79,7 @@ export function LeagueDesk({ s, back, parley, locate, update }: Props) {
           draft +
           "」，支出 " +
           fmt(q.fee) +
-          " 贯、一道政令。" +
+          " 两、一道政令。" +
           q.detail +
           "确认下令？",
       )
@@ -317,7 +317,7 @@ export function LeagueDesk({ s, back, parley, locate, update }: Props) {
             </label>
             <small>
               战意 {member(s, id)?.will ?? position(s, id).will} · 好感{" "}
-              {nations.find((c) => c.id === id)?.favor}　库钱 {fmt(s.money)} 贯
+              {nations.find((c) => c.id === id)?.favor}　库银 {fmt(s.money)} 两
             </small>
             <p>{q.detail}</p>
             <small>同一国家的合纵施策须间隔三十日。撕毁和约除外。</small>
@@ -326,7 +326,7 @@ export function LeagueDesk({ s, back, parley, locate, update }: Props) {
               className={"wide " + (draft === "撕毁和约" ? "red" : "teal")}
               onClick={send}
             >
-              {q.reason || "下诏 · " + fmt(q.fee) + " 贯 · 1 政令"}
+              {q.reason || "下诏 · " + fmt(q.fee) + " 两 · 1 政令"}
             </button>
             {peace(id)}
           </section>
@@ -334,12 +334,12 @@ export function LeagueDesk({ s, back, parley, locate, update }: Props) {
       {page === 2 && (
         <>
           <h4>特别会议 · {lead ? "如何破盟" : "如何防范合纵"}</h4>
-          <small>采纳后可改换对象和方略，确认下诏才消耗钱与政令。</small>
+          <small>采纳后可改换对象和方略，确认下诏才消耗银与政令。</small>
           {lead && (
             <section className="league-paper">
               <b>{advisor("宰相")} · 釜底抽薪</b>
               <p>
-                请以 {fmt(quote(s, lead.id, "重金劝退").fee)} 贯劝退盟主
+                请以 {fmt(quote(s, lead.id, "重金劝退").fee)} 两劝退盟主
                 {name(lead.id)}，使诸国失去号令。
                 {s.wars[lead.id] ? "仍须与其另议停战。" : ""}
               </p>

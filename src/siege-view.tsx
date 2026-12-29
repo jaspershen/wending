@@ -97,7 +97,7 @@ export function SiegeDesk({ s, r, update }: Props) {
         >
           {repair
             ? "抢修后需间隔三日"
-            : "抢修固守 +" + Math.min(18, 100 - p.fort) + " · 300 贯、300 石"}
+            : "抢修固守 +" + Math.min(18, 100 - p.fort) + " · 300 两、300 石"}
         </button>
       </div>
       <section className="watch-line">

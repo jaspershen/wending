@@ -204,7 +204,7 @@ test("军团就绪可整团驰援，议和保留番号并请旨", () => {
   assert.ok(s.legions[0].review);
   reload(s);
 });
-test("旧档项目默认关闭，零库钱可开办，预售仅抵一次，月初及重读不重收", () => {
+test("旧档项目默认关闭，零库银可开办，预售仅抵一次，月初及重读不重收", () => {
   const raw = readFileSync(
     new URL("./fixtures/v45-recovery.json", import.meta.url),
     "utf8",

@@ -1,3 +1,4 @@
+import { silverFixture } from "./legacy-roster.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -178,7 +179,7 @@ test("旧档扩图保留全体旧将、军令与条约，七方有军区、朝�
   assert.deepEqual(s.invasions, raw.invasions);
   assert.deepEqual(s.cities.slice(0, 284), raw.cities);
   assert.deepEqual(s.officers.slice(0, 44), raw.officers);
-  assert.deepEqual(s.world, raw.world);
+  assert.deepEqual(s.world, silverFixture(raw.world));
   assert.deepEqual(s.wars.slice(0, 70), raw.wars);
   assert.deepEqual(s.zones.slice(0, 28), raw.zones);
   assert.equal(reign(s), "建隆元年");

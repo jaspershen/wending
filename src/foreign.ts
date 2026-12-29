@@ -304,7 +304,7 @@ export function quote(s: Game, c: Court, i: number) {
                 : s.points < 1
                   ? "本旬政令已用尽"
                   : s.money < cost
-                    ? "库钱不足"
+                    ? "库银不足"
                     : "";
   return { cost, error, intel };
 }
@@ -324,7 +324,7 @@ export function influence(s: Game, id: number, i: number) {
   c.favor = clamp(c.favor + [8, 4, -8, 10][i], -25, 25);
   c.mandate = clamp(c.mandate + [0, -10, -15, 25][i], 0, 100);
   c.trend = "我朝" + measures[i].name;
-  note(s, c, c.trend + "，支出" + q.cost + "贯。");
+  note(s, c, c.trend + "，支出" + q.cost + "两。");
   warning(s, c);
   return "";
 }

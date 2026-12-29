@@ -154,7 +154,7 @@ function Editor({
   if (o.kind === "督战") return <FieldEditor s={s} o={o} change={change} />;
   const count = "count" in o && (
     <label>
-      {o.kind === "购粮" ? "购粮金额（贯）" : "人数"}
+      {o.kind === "购粮" ? "购粮金额（两）" : "人数"}
       <input
         aria-label="改议数量"
         type="number"
@@ -311,7 +311,7 @@ function Debate({
     <>
       <div className="edict-quote">
         <strong>{agenda.title}</strong>
-        <div>{agenda.situation}</div>库钱 {fmt(s.money)} 贯 · 库粮{" "}
+        <div>{agenda.situation}</div>库银 {fmt(s.money)} 两 · 库粮{" "}
         {fmt(s.grain)} 石
       </div>
       {agenda.options.map((a, i) => {
