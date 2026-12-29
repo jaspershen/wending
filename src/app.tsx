@@ -152,6 +152,7 @@ import {
   leaders,
   rolls,
   cityDefense,
+  reliefStrength,
   capital,
   totalArmy,
   canContinue,
@@ -1508,7 +1509,7 @@ function App({
                   [UsersRound, "人口", c.pop],
                   [
                     Shield,
-                    own ? district(city, s).name : "守军",
+                    own ? district(city, s).name + "大营" : "守军",
                     own
                       ? cityDefense(s, depot(s, city)) +
                         (depot(s, city) === capital(s) ? army(s) : 0)
@@ -1527,6 +1528,11 @@ function App({
             </div>
             <Weather id={city} day={s.day} />
             <CityTroops s={s} id={own ? depot(s, city) : city} />
+            {own && city !== depot(s, city) && !!(c.imperial || c.royal) && (
+              <button className="outpost" onClick={() => military(3)}>
+                {c.name}前哨 · 亲军 {fmt(c.royal)}　禁军 {fmt(c.imperial)} ›
+              </button>
+            )}
             <Meter label="民心" n={c.love} />
 
             <div className="actions">
@@ -2246,6 +2252,10 @@ function App({
                     组军」选择敌国与目标，选择直接出击或先赴边城集结。任命一名主将、最多三名副将及随军将领。点「添加兵源」多选各军区的三军，为每营填写人数。各营合计至少一千人，行程不同时，可选「会齐再战」等全军集结，或「先到先战」让先锋抵达即战，后军分批加入。单场战斗每两刻后军行进一日。战斗提前结束，未到的各营会折返。选「分路出征」可以同时指挥多个战场。再选另一城发兵，推进时间即可同时作战。
                   </p>
                   <p>
+                    「军务 → 调防 →
+                    前沿部署」会按来袭、预警、敌营和交战情报推荐方向。也可指定最多三处战场，先选中地图州城，再点「选用地图州城」。攻敌时集结于邻近己州，守境时直抵受威胁州，围城时先在外围驻扎。按路程就近抽调，保留军种，抵达后可组军或驰援。调防不会自动宣战。
+                  </p>
+                  <p>
                     点顶部「兵力」或「军务 →
                     调防」查看全国兵力。各军区共用大营，点州城查看所属军区兵力。军团胜后留驻前线，在「军团」中选择下一目标继续作战。议和、受降或灭国后军团请旨，可保留建制、整军改派或确认解散。选择其他交战国的战线即可跨国作战，军团也能移驻己方州城或从大营补兵。调防页「归营令」可让两军返回京师，让城防军队返回原驻地。默认仅召回已驻扎部队，勾选同时撤回前线将中止所有进攻。展开「设置编制上限」设置全国上限和自动补员。开启后每旬从城防军队选拔至多
                     800
@@ -2927,7 +2937,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.66　{cache}</p>
+                  <p>陈桥风云　V0.67　{cache}</p>
                   <HistoryLink s={s} open={open} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
@@ -3086,7 +3096,7 @@ function App({
                         "。" +
                         district(s.ambush, s).name +
                         "可调 " +
-                        fmt(cityDefense(s, depot(s, s.ambush))) +
+                        fmt(reliefStrength(s)) +
                         "，京师合兵 " +
                         fmt(army(s)) +
                         " 人，府库余 " +
@@ -3123,8 +3133,7 @@ function App({
                         (s.event === "边关急报" &&
                           ((i === 0 && defender(s) < 0) ||
                             (i === 3 && districtDefense(s).leader < 0) ||
-                            (i === 3 &&
-                              cityDefense(s, depot(s, s.ambush)) < 1000) ||
+                            (i === 3 && reliefStrength(s) < 1000) ||
                             (i === 0 && army(s) < 1000) ||
                             (i === 1 &&
                               (s.money < 1800 || !!assault?.siege)))) ||

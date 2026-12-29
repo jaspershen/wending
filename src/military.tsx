@@ -339,6 +339,16 @@ export function ZonePanel({
           </p>
         )}
         <CityTroops s={s} id={base} />
+        {members
+          .filter(
+            (i) => i !== base && (s.cities[i].royal || s.cities[i].imperial),
+          )
+          .map((i) => (
+            <button key={i} className="outpost" onClick={() => locate(i)}>
+              {s.cities[i].name}前哨 · 亲军 {fmt(s.cities[i].royal)}　禁军{" "}
+              {fmt(s.cities[i].imperial)} ›
+            </button>
+          ))}
         <div className="zone-staff">
           {[z.chief, z.deputy].map((i, k) => (
             <div key={k}>
@@ -508,7 +518,7 @@ export function ZonePanel({
             </label>
           )}
           <small>
-            普通州府划转不带兵。划入大营所在州时，驻军随州划入。京师始终为所在军区的大营。
+            前哨留驻原州。划入大营所在州时，驻军随州划入。京师始终为所在军区的大营。
           </small>
           {plan.absorbed.length > 0 && (
             <small className="caution">

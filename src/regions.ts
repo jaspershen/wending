@@ -35,7 +35,7 @@ const anchors = [
   ["湖南", "潭州"],
   ...realmsOfFrontier.map((r) => [r.region, r.seat]),
 ];
-function distance(i: number, j: number) {
+export function distance(i: number, j: number) {
   const a = seats[i],
     b = seats[j];
   return Math.hypot(91 * (a[2] - b[2]), 111 * (a[3] - b[3]));

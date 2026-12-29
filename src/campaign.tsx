@@ -1,3 +1,4 @@
+import { ForwardPanel } from "./forward-view.tsx";
 import { RivalLines, DuelOrders, HostInfo } from "./encounter-view.tsx";
 import { forecast } from "./encounter.ts";
 import {
@@ -540,7 +541,15 @@ function RecallPanel({ s, update }: Props) {
 }
 
 function Logistics({ s, update, city }: Props & { city: number }) {
-  const ids = camps(s);
+  const depots = camps(s);
+  const ids = [
+    ...depots,
+    ...s.cities.flatMap((c, i) =>
+      c.owner === s.side && !depots.includes(i) && (c.royal || c.imperial)
+        ? [i]
+        : [],
+    ),
+  ];
   const local = s.cities[city].owner === s.side ? city : CENTRAL;
   const [chosen, change] = useState(local > 0 ? local : CENTRAL);
   const sources = [
@@ -548,7 +557,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
     PERSONAL,
     ...royalPosts(s),
     ...posts(s),
-    ...ids.slice(1),
+    ...depots.slice(1),
   ];
   const src = sources.includes(chosen) ? chosen : CENTRAL;
   const [dest, move] = useState(local > 0 ? capital(s) : 1);
@@ -556,7 +565,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
     String(Math.min(1000, strength(s, src))),
   );
   const [filter, search] = useState("");
-  const destinations = ids.filter((i) =>
+  const destinations = (src < 0 ? ids : depots).filter((i) =>
     src < 0
       ? station(s, i) !== station(s, src) && (i === CENTRAL || i !== capital(s))
       : i !== src && i !== CENTRAL,
@@ -680,7 +689,7 @@ function Logistics({ s, update, city }: Props & { city: number }) {
           <Columns s={s} rows={s.moves} />
         </>
       )}
-      <h4>各军区大营 · 点人数选调出兵源</h4>
+      <h4>大营与前哨 · 点人数选调出兵源</h4>
       <input
         type="search"
         className="camp-search"
@@ -725,7 +734,11 @@ function Logistics({ s, update, city }: Props & { city: number }) {
                   }}
                 >
                   {c.name}
-                  <small>{district(i, s).name.slice(0, -2)}</small>
+                  <small>
+                    {depots.includes(i)
+                      ? district(i, s).name.slice(0, -2)
+                      : "前哨"}
+                  </small>
                 </button>
                 {cityTroops(s, i).map((n, k) => (
                   <button
@@ -1254,6 +1267,7 @@ function Muster({
     const local = depot(s, target);
     ids.sort(
       (a, b) =>
+        Number(station(s, b) === target) - Number(station(s, a) === target) ||
         travel(station(s, a), target) - travel(station(s, b), target) ||
         Number(b === local) - Number(a === local),
     );
@@ -3147,6 +3161,7 @@ export function Command({
           </button>
         ))}
       </div>
+      {tab === 3 && <ForwardPanel s={s} city={city} update={update} />}
       {tab === 0 && (
         <>
           <OverviewForces s={s} />

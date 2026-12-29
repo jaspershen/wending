@@ -335,6 +335,7 @@ import {
   bases,
   depot,
   district,
+  distance,
   assigned,
   regions,
   type Zone,
@@ -499,6 +500,7 @@ type Unit = {
 export type Contingent = { source: number; count: number };
 type Route = { origin: number; arrival: number };
 export type Move = {
+  forward?: true;
   kind: "调防" | "增援" | "转援" | "撤军" | "休整" | "回营";
   origin: number;
   target: number;
@@ -645,6 +647,7 @@ export function fresh() {
         works: vacantWorks(),
         taxOrder: "照常" as TaxOrder,
         lastTax: -1,
+        ...({} as { outpost?: true }),
         imperial: 0,
         royal: 0,
         guests: [] as Guest[],
@@ -707,20 +710,23 @@ export function organize(s: Game) {
   if (!s.zones.length) s.zones = structuredClone(regions);
   // Preserve the exact formation of an old garrison fight until it resolves.
   if (s.battle?.garrison && !s.battle.outcome) return s;
-  const seat = capital(s);
+  // Garrison levies share a depot. Imperial detachments hold the exact
+  // province named in their orders until reassigned, recalled or displaced.
   for (const [id, c] of s.cities.entries()) {
     if (c.owner !== s.side) continue;
-    const base = depot(s, id),
-      dest = s.cities[base];
+    const base = depot(s, id);
+    if (base === id) delete c.outpost;
     if (base !== id) {
-      if (base === seat) {
-        s.personal += c.royal;
-        s.regular += c.imperial;
-      } else {
-        dest.royal += c.royal;
-        dest.imperial += c.imperial;
+      if (!c.outpost) {
+        if (base === capital(s)) {
+          s.personal += c.royal;
+          s.regular += c.imperial;
+        } else {
+          s.cities[base].royal += c.royal;
+          s.cities[base].imperial += c.imperial;
+        }
+        c.royal = c.imperial = 0;
       }
-      c.royal = c.imperial = 0;
       if (c.guards)
         settleLocal(s, base, {
           source: id,
@@ -1044,7 +1050,8 @@ export function reformPlan(s: Game, order: Reform) {
     const base = depot(next, incoming[0]);
     const troops = [0, 0, 0];
     for (const i of zone.cities.filter(own))
-      cityTroops(s, i).forEach((n, k) => (troops[k] += n));
+      if (!s.cities[i].outpost || i === base)
+        cityTroops(s, i).forEach((n, k) => (troops[k] += n));
     return [{ zone, base, incoming, troops }];
   });
   return {
@@ -1869,8 +1876,14 @@ export function selection(s: Game, tier: number, area = -1) {
           id: i,
           pool: Math.max(0, s.cities[i].pop - 5000),
         }));
-    const id = tier === 0 ? (base === capital(s) ? CENTRAL : post(base)) : base;
-    return [{ base, id, pool: strength(s, id) }];
+    if (tier === 0)
+      return (s.regional ? zone.cities : [base])
+        .filter((i) => s.cities[i].owner === s.side)
+        .map((i) => {
+          const id = i === capital(s) ? CENTRAL : post(i);
+          return { base, id, pool: strength(s, id) };
+        });
+    return [{ base, id: base, pool: strength(s, base) }];
   });
   const used = s.eliteUsed[tier] ?? 0;
   const ratio =
@@ -2206,6 +2219,7 @@ export function check(s: Game) {
   const seat = capital(s);
   s.cities.forEach((c, i) => {
     if (c.owner !== s.side) {
+      delete c.outpost;
       c.guests = [];
       c.taxOrder = "照常";
       c.rate = defaultRate;
@@ -3438,6 +3452,19 @@ function loseCity(s: Game, id: number, enemy: number, recipient?: number) {
   c.guests = [];
   c.guards = enemy;
 }
+export function districtRelief(s: Game) {
+  const base = depot(s, s.ambush);
+  const posts = incoming(s) && s.ambush !== base ? [base, s.ambush] : [base];
+  return [
+    { source: base, count: s.cities[base].guards },
+    ...posts.flatMap((i) => [
+      { source: post(i), count: s.cities[i].imperial },
+      { source: royalPost(i), count: s.cities[i].royal },
+    ]),
+  ].filter((u) => u.count);
+}
+export const reliefStrength = (s: Game) =>
+  sum(districtRelief(s).map((u) => u.count));
 export function choose(s: Game, i: number) {
   const event = s.event;
   if (
@@ -3456,8 +3483,7 @@ export function choose(s: Game, i: number) {
     )
       return "没有空闲将领";
     if (i === 0 && army(s) < 1000) return "京师兵力不足一千";
-    if (i === 3 && cityDefense(s, depot(s, s.ambush)) < 1000)
-      return "守军不足一千";
+    if (i === 3 && reliefStrength(s) < 1000) return "守军不足一千";
     if (i === 1 && s.money < 1800) return "府库钱财不足";
   }
   if (event === "陈桥驿变") {
@@ -3520,15 +3546,8 @@ export function choose(s: Game, i: number) {
     if (r && rescueFor(s, r)) return "已有援军在途";
     if (i === 0 || i === 3) {
       if (r) {
-        const base = depot(s, s.ambush);
         const rows =
-          i === 0
-            ? [{ source: JOINT, count: army(s) }]
-            : [
-                { source: base, count: s.cities[base].guards },
-                { source: post(base), count: s.cities[base].imperial },
-                { source: royalPost(base), count: s.cities[base].royal },
-              ].filter((u) => u.count);
+          i === 0 ? [{ source: JOINT, count: army(s) }] : districtRelief(s);
         const staff =
           i === 0 ? { leader: defender(s), deputy: -1 } : districtDefense(s);
         return relieve(
@@ -5244,12 +5263,7 @@ export function relocate(s: Game, id: number) {
 }
 // Approximate stage length on the scenario map, independent of the ruler's location.
 export function travel(from: number, to: number) {
-  const a = seats[from],
-    b = seats[to];
-  return Math.max(
-    1,
-    Math.ceil(Math.hypot((a[2] - b[2]) * 91, (a[3] - b[3]) * 111) / 90),
-  );
+  return Math.max(1, Math.ceil(distance(from, to) / 90));
 }
 export function position(
   s: Pick<Game, "day">,
@@ -5436,6 +5450,7 @@ function send(
   };
   s.moves.push(m);
   log(s, moveLabel(s, m) + "，预计" + date(m.arrival) + "抵达。");
+  return m;
 }
 export function moveLabel(s: Game, m: Move) {
   const officers = m.officers.map((i) => s.officers[i].name).join("、");
@@ -5472,12 +5487,14 @@ export function transfer(
   source: number,
   target: number,
   count: number,
+  forward = false,
 ) {
   if (
     s.battle ||
     source === target ||
     (source < 0 && station(s, source) === station(s, target)) ||
     source === JOINT ||
+    (forward && (source >= 0 || target < 0)) ||
     (source === PERSONAL && target === CENTRAL) ||
     (target !== CENTRAL && s.cities[target]?.owner !== s.side)
   )
@@ -5490,7 +5507,8 @@ export function transfer(
     return "禁军空额不足，请先调整编制上限";
   const unit = draw(s, source, count);
 
-  send(s, "调防", station(s, source), target, [unit], []);
+  const m = send(s, "调防", station(s, source), target, [unit], []);
+  if (forward) m.forward = true;
   return "";
 }
 export function reinforce(
@@ -5885,7 +5903,9 @@ function moveColumns(s: Game) {
     if (
       !isAid(m) &&
       m.target !== CENTRAL &&
-      s.cities[m.target].owner !== s.side
+      (s.cities[m.target].owner !== s.side ||
+        (m.forward &&
+          s.invasions.some((r) => r.target === m.target && r.siege)))
     ) {
       divert(s, m);
       continue;
@@ -5927,6 +5947,8 @@ function moveColumns(s: Game) {
       // Settle guards first so a mixed column never double-counts them
       // against the cap when the garrison component joins the reserve.
       s.moves.splice(s.moves.indexOf(m), 1);
+      if (m.forward && m.target >= 0 && depot(s, m.target) !== m.target)
+        s.cities[m.target].outpost = true;
       for (const u of m.units) if (u.source < 0) credit(s, m.target, u);
       for (const u of m.units)
         if (u.source >= 0)
@@ -6133,6 +6155,7 @@ export function valid(obj: unknown): obj is Game {
       const { guests, ...shape } = cities[i];
       return (
         matches(shape, c) &&
+        (c.outpost === undefined || c.outpost === true) &&
         validWorks(c) &&
         c.wealth >= 1 &&
         c.wealth <= 100 &&
@@ -6648,6 +6671,11 @@ export function valid(obj: unknown): obj is Game {
         ? active(s).some((f) => f.target === m.target)
         : m.target === CENTRAL || !!s.cities[m.target]) &&
       roster(m.units) &&
+      (m.forward === undefined ||
+        (m.forward === true &&
+          m.kind === "调防" &&
+          m.target >= 0 &&
+          m.units.every((u) => u.source < 0))) &&
       routesValid(m) &&
       Array.isArray(m.officers) &&
       (m.kind === "调防"

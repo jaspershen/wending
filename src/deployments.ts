@@ -17,7 +17,7 @@ import {
   type Game,
   type Move,
 } from "./game.ts";
-import { district } from "./regions.ts";
+import { depot, district } from "./regions.ts";
 import { rivalFor } from "./command.ts";
 
 export type March = { origin: number; departed: number; arrival: number };
@@ -75,7 +75,9 @@ export function deployments(s: Game) {
       count,
       counts: own ? counts : undefined,
       name: own
-        ? z.name + "大营"
+        ? depot(s, target) === target
+          ? z.name + "大营"
+          : c.name + "前哨"
         : realmName(s, c.owner) + " · " + c.name + "守军",
       commander: own ? names([z.chief, z.deputy]) : (f?.rival ?? ""),
       status: f ? (s.day >= f.arrival ? "迎战" : "备战") : "驻防",

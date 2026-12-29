@@ -479,6 +479,11 @@ export function CitySearch({
               </small>
             )}
             <CityTroops s={s} id={base} />
+            {base !== i && !!(c.royal || c.imperial) && (
+              <small className="area-hint">
+                另驻本州 · 亲军 {fmt(c.royal)}　禁军 {fmt(c.imperial)}
+              </small>
+            )}
           </button>
         );
       })}
