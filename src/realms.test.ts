@@ -128,10 +128,7 @@ test("周末州府、同名州及陆海通路全图连通", () => {
       4,
       ...factions.slice(76, 100).map(() => 0),
       7,
-      0,
-      0,
-      0,
-      0,
+      ...factions.slice(101).map(() => 0),
     ],
   );
   assert.equal(new Set(s.cities.map((c) => c.id)).size, seats.length);

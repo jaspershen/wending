@@ -1,4 +1,5 @@
 import {
+  songStaff,
   realmsOfFrontier,
   oldOfficers,
   frontierId,
@@ -35,7 +36,7 @@ export const historical = [
   "王昭远 赵崇韬",
   "沈承礼 孙承祐",
   "梁延嗣 孙光宪",
-  "赵普 石守信 赵光义",
+  "赵普 石守信 赵光义 " + songStaff.join(" "),
   "赵普 石守信 赵光义",
   "潘崇彻 龚澄枢",
   "张文表 李观象",
@@ -63,6 +64,7 @@ export const roster = [
   "李筠",
   "王彦超",
   ...realmsOfFrontier.flatMap((r) => r.staff),
+  ...songStaff,
 ];
 export const rebelBase = courts.length;
 export const rebelLeaders = roster.slice(1, oldOfficers);

@@ -60,7 +60,7 @@ test("V0.49 迁档只添列国朝廷，不追扣钱粮或补算政变", () => {
     },
     withFrontier(old),
   );
-  assert.equal(version, 66);
+  assert.equal(version, 67);
   assert.equal(foreign.courts.length, 15);
   assert.equal(foreign.news.length, 0);
 });

@@ -1,3 +1,4 @@
+import { currentPetition, refreshPetition } from "./appointments.ts";
 import { Mandates, AtlasOrders } from "./council-view.tsx";
 import { CampaignDesk } from "./planning-view.tsx";
 import { warnings as alertsFor, runSpan } from "./overview.ts";
@@ -583,6 +584,7 @@ function App({
     }
     reconcile(g);
     reconcileStory(g);
+    refreshPetition(g);
     reconcileMarches(g);
     reconcileHistory(g);
     set(g);
@@ -754,6 +756,7 @@ function App({
         return hall(0, id);
       case "组军":
         return military(1);
+      case "军区换将":
       case "军区":
         return military(4);
       case "军务":
@@ -1068,6 +1071,7 @@ function App({
   const alertCount = useMemo(
     () =>
       alertsFor(s).length +
+      Number(!!currentPetition(s)) +
       urgentCount +
       s.conflicts.filter((w) => !w.result && w.budget?.hold).length +
       (s.courtBook?.grants.filter((a) => a.ask).length ?? 0),
@@ -2307,7 +2311,7 @@ function App({
                   </p>
                   <h3>划区与选兵</h3>
                   <p>
-                    地图切到「军区」，点色块查看辖州与将领。可设立、合并、撤销军区，也可调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
+                    新局十三军区自动配齐主副将。军务的「军区」可补空缺。每月视军情择一件大臣荐将或将领请调上呈，在御览台准奏、另选或驳回。地图切到「军区」，点色块查看辖州与将领。可设立、合并、撤销军区，也可调整辖区或任免主副将。辖区遇袭时军区将领领兵迎战。军务里的「募兵」可从百姓招募城防军，从城防军中选拔禁军，再从禁军中选拔亲军。训练越高，每旬可入选的比例越大。
                   </p>
                   <h3>攻取京师</h3>
                   <p>
@@ -3074,7 +3078,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.79　{cache}</p>
+                  <p>陈桥风云　V0.80　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

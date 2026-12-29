@@ -1,3 +1,4 @@
+import { currentPetition, postName } from "./appointments.ts";
 import {
   type Game,
   fmt,
@@ -220,6 +221,20 @@ export function business(s: Game) {
         priority: 10,
         info: w.budget.hold,
       });
+  const staff = currentPetition(s);
+  if (staff)
+    add(
+      "军区换将",
+      staff.p.author + (staff.p.personal ? "上表请调" : "奏请换将"),
+      staff.z.name +
+        " · " +
+        postName(staff.p.role) +
+        " · " +
+        (staff.p.current || "空缺") +
+        " → " +
+        staff.p.nominee,
+      18,
+    );
   const referrals = s.courtBook?.grants.filter((a) => a.ask);
   if (referrals?.length)
     add(
@@ -332,6 +347,7 @@ export function runDay(s: Game, random = Math.random, quiet = false) {
     s.chronicle.pending,
     s.annals.pending,
   ];
+  const priorRequest = currentPetition(s);
   const day = s.day;
   advance(s, 1, random, true);
   if (
@@ -361,6 +377,7 @@ export function runDay(s: Game, random = Math.random, quiet = false) {
   );
   if (p) return (p.urgent ? "急奏" : "新奏") + " · " + subject(p.motion);
   if (month && s.day % 30 === 0) return "月初结算";
+  if (regular && !priorRequest && currentPetition(s)) return "军区换将待批";
   if (quiet) return "";
   if (army && before[0] !== s.reports[0]) return "收到新军报";
   if (

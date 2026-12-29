@@ -113,7 +113,7 @@ test("休闲难度保持两成上缴，购粮、守边、建宋及夜市增收�
     // A flood can change the tax base before the night market opens.
     if (d === 210) {
       assert.equal(s.taxTotal, expected);
-      assert.equal(expected, 10755);
+      assert.equal(expected, 32372);
     }
   }
   assert.equal(s.reforms[2], -1);

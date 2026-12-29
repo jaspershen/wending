@@ -1,3 +1,4 @@
+import { StaffRequest, Vacancies } from "./appointments-view.tsx";
 import { useSubpage } from "./navigation.tsx";
 import { CampaignDesk } from "./planning-view.tsx";
 import { ForwardPanel } from "./forward-view.tsx";
@@ -2366,6 +2367,7 @@ export function Deployment({
   );
 }
 function Districts({
+  update,
   query,
   find,
   s,
@@ -2374,6 +2376,7 @@ function Districts({
   transfer,
   zone,
 }: {
+  update: Props["update"];
   query: string;
   find: (value: string) => void;
   zone: (i: number) => void;
@@ -2386,6 +2389,7 @@ function Districts({
   const list = bases(s).sort((a, b) => Number(b === base) - Number(a === base));
   return (
     <>
+      <Vacancies s={s} update={update} />
       <button className="wide" onClick={() => zone(-1)}>
         ＋ 新设军区
       </button>
@@ -3201,6 +3205,7 @@ export function Command({
           />
         </>
       )}
+      {tab === 4 && <StaffRequest s={s} update={update} />}
       {(tab === 0 || tab === 1 || tab === 4) && (
         <div className="military-tools" aria-label="军务分项">
           <button className="wide watch-link" onClick={rivals}>
@@ -3229,6 +3234,7 @@ export function Command({
       {tab === 3 && <Logistics s={s} update={update} city={base} />}
       {tab === 4 && (
         <Districts
+          update={update}
           query={query}
           find={find}
           s={s}

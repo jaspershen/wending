@@ -9,7 +9,9 @@ export type TaxOrder = (typeof taxOrders)[number];
 export const grainPrice = 8; // stones per tael of silver
 export const daysToTax = (s: Game) => 30 - (s.day % 30);
 export const taxBase = (c: City, uplift = 0) =>
-  Math.floor((c.pop * c.wealth * (100 + uplift)) / 1000000);
+  Math.floor(
+    (c.pop * c.wealth * (100 + uplift) * (c.owner === 7 ? 3 : 1)) / 1000000,
+  );
 export function assessment(
   c: City,
   rate = c.rate,

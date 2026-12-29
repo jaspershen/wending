@@ -90,8 +90,8 @@ export function production(s: Game, base = tradeBase(s)) {
       if (c.works[2] === -1) water++;
     }
   return {
-    盐茶专营: Math.floor(prosperity / 5),
-    边市互易: base.partners.length * 100,
+    盐茶专营: Math.floor((prosperity * (s.side === 7 ? 3 : 2)) / 10),
+    边市互易: base.partners.length * (s.side === 7 ? 150 : 100),
     官营矿冶: base.mines * 22 + base.foundries * 30,
     官舟揽运:
       base.wharves * (s.reforms[0] === -1 ? 72 : 48) +

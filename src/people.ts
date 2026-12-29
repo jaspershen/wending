@@ -1,5 +1,5 @@
 import { enemyCamps, encounters, titleOf } from "./encounter.ts";
-import { realmsOfFrontier } from "./frontier.ts";
+import { priorOfficers, songStaff, realmsOfFrontier } from "./frontier.ts";
 import { realmName } from "./foreign.ts";
 import { onThrone } from "./foreign-state.ts";
 import { inactive } from "./careers.ts";
@@ -21,6 +21,24 @@ import { assigned } from "./regions.ts";
 // Historical sketches are keyed by the same immutable names as the roster.
 // Separate historical titles from the current campaign assignments.
 export const people: Record<string, [string, string]> = {
+  ...Object.fromEntries(
+    songStaff.map((name, i) => [
+      name,
+      [
+        "宋军将领",
+        "本剧本中，" +
+          name +
+          "出身军中，" +
+          [
+            "为人忠厚，与同袍共战时易结交。",
+            "性情骁勇，领兵进击时历练更快。",
+            "行事谨慎，败退时不易重伤。",
+            "长于谋划，随师学习进步较快。",
+            "好胜心切，胜时进步快，败时易生嫌隙。",
+          ][((priorOfficers + i) * 7) % 5],
+      ] as [string, string],
+    ]),
+  ),
   李煜: ["南唐嗣主", "新君即位，南唐须在保境与奉表称臣之间作出取舍。"],
   周保权: ["武平幼主", "年少承袭，由军府重臣辅政。邻国或借机插手。"],
   高继冲: ["荆南嗣主", "坐守江陵，面对大国借道与兼并之险，外交进退尤为关键。"],

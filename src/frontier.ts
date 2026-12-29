@@ -2,6 +2,13 @@
 // Western coordinates are compressed for the atlas only. Travel uses lon/lat.
 // V0.62–65 assigned 70–75 to courts, 76–87 to their rebel generals
 // and 88–99 to civil wars. Append subsequent realms in blocks of five.
+// Save 67 appends Song officers and a rebellion slot per officer, after Hetao.
+export const priorOfficers = 58,
+  priorFactions = 105;
+export const songStaff =
+  "李继勋 田重进 崔彦进 米信 张琼 王继勋 郭守文 李汉琼 李怀忠 刘廷让 曹翰 侯章 张永安 赵延进 郭廷谓 马仁瑀 韩重赟 桑珪 赵赞 刘遇 王仁赡 张铎 白重赞 马怀德".split(
+    " ",
+  );
 export const hetao = 100;
 export const townsBeforeHetao = 312,
   officersBeforeHetao = 56;
@@ -141,17 +148,20 @@ export function frontierSlots<T>(realms: T[], rebels: T[], splits: T[]) {
         ...rebels.slice(12 + 2 * i, 14 + 2 * i),
         ...splits.slice(12 + 2 * i, 14 + 2 * i),
       ]),
+    ...rebels.slice(priorOfficers - oldOfficers),
   ];
 }
 export const rebelId = (index: number) =>
-  index < oldOfficers
-    ? 11 + index - 1
-    : index < officersBeforeHetao
-      ? 76 + index - oldOfficers
-      : hetao +
-        5 * Math.floor((index - officersBeforeHetao) / 2) +
-        1 +
-        ((index - officersBeforeHetao) % 2);
+  index >= priorOfficers
+    ? priorFactions + index - priorOfficers
+    : index < oldOfficers
+      ? 11 + index - 1
+      : index < officersBeforeHetao
+        ? 76 + index - oldOfficers
+        : hetao +
+          5 * Math.floor((index - officersBeforeHetao) / 2) +
+          1 +
+          ((index - officersBeforeHetao) % 2);
 export const splitId = (k: number) =>
   k < 8 ? oldSplit + 2 * k : k < 14 ? 88 + 2 * (k - 8) : frontierId(k - 8) + 3;
 const additionalSlot = (id: number) =>
@@ -161,7 +171,8 @@ const additionalSlot = (id: number) =>
 export const isRebel = (id: number) =>
   (id >= 11 && id < oldSplit) ||
   (id >= 76 && id < 88) ||
-  [1, 2].includes(additionalSlot(id));
+  [1, 2].includes(additionalSlot(id)) ||
+  (id >= priorFactions && id < priorFactions + songStaff.length);
 export const isSplit = (id: number) =>
   (id >= oldSplit && id < oldFactions) ||
   (id >= 88 && id < hetao) ||

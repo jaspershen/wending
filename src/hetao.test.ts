@@ -106,7 +106,12 @@ test("已统一旧档不再出现敌国或额外兵力", () => {
       owner: s.side,
       guards: c.owner === s.side ? c.guards : 0,
     })),
-    zones: s.zones.slice(0, 34),
+    zones: s.zones.slice(0, 34).map((z) => ({
+      ...z,
+      chief: z.chief < 56 ? z.chief : -1,
+      deputy: -1,
+    })),
+    careers: { ...s.careers, files: [] },
     officers: s.officers.slice(0, 56),
     rivals: s.rivals.slice(0, 14),
     foreign: { ...s.foreign, courts: s.foreign.courts.slice(0, 14) },

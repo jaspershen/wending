@@ -1,3 +1,4 @@
+import { priorOfficers } from "./frontier.ts";
 import { abdicate, designate, teach } from "./dynasty.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -41,7 +42,10 @@ test("各难度直接建宋，承接后周州府和编制，开局白银两万�
     );
     assert.deepEqual([s.money, s.grain], [25000, old.grain]);
     for (const [i, o] of old.officers.entries()) {
-      if (!s.authority.marches.some((m) => m.lord === o.id))
+      if (
+        i < priorOfficers &&
+        !s.authority.marches.some((m) => m.lord === o.id)
+      )
         assert.deepEqual(s.officers[i], o);
     }
     assert.equal(ledger(s).start, SONG_START);

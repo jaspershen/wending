@@ -9373,3 +9373,24 @@ details.edict,
     padding: 4px;
   }
 }
+.staff-order {
+  margin: 8px 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.staff-order > :is(small, b) {
+  display: block;
+  margin: 3px 0;
+}
+.staff-order > label {
+  display: flex;
+  margin: 8px 0;
+}
+.staff-order summary {
+  font-weight: bold;
+  color: #20554f;
+  cursor: pointer;
+}
+.staff-order .tabs {
+  grid-template-columns: 1fr 2fr;
+}

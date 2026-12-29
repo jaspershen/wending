@@ -132,6 +132,13 @@ export function Treasury({
       </div>
       <RevenueLink s={s} open={revenue} />
       <FiscalLink s={s} open={budget} />
+      {s.side === 7 && tab === 0 && (
+        <small>
+          大宋财赋 ·
+          州税税基为原来的三倍，商路计税货值、盐茶与边市收入提高五成。默认上缴仍为
+          20%。
+        </small>
+      )}
       {tab !== 1 && <Retirement s={s} update={update} />}
       {tab === 0 && (
         <>
@@ -335,7 +342,8 @@ function TaxEditor({
         </div>
         <small>
           基础税额 {fmt(taxBase(c))} 两 · 兴业加成 +{uplift}%。每万人在富裕度
-          100 时产生 100 两基础月税。地方留用未上缴部分。
+          100 时产生 {c.owner === 7 ? 300 : 100}{" "}
+          两基础月税。地方留用未上缴部分。
         </small>
       </section>
       <div className="field-action">

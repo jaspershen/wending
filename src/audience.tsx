@@ -1,3 +1,5 @@
+import { StaffRequest } from "./appointments-view.tsx";
+import { currentPetition } from "./appointments.ts";
 import { useSubpage } from "./navigation.tsx";
 import { dual } from "./era.ts";
 import { useState } from "react";
@@ -37,7 +39,9 @@ export function AudienceLinks({
     <div className="tabs audience-links">
       <button className={urgent ? "red" : "teal"} onClick={() => open(0)}>
         <ScrollText size={16} />
-        {urgent ? "急奏 " + urgent : "待批奏折 " + pending.length}
+        {urgent
+          ? "急奏 " + urgent
+          : "待批奏折 " + (pending.length + Number(!!currentPetition(s)))}
       </button>
       <button onClick={() => open(1)}>
         <Landmark size={16} />
@@ -328,18 +332,21 @@ export function Audience({
         </small>
       </div>
       <div className="tabs court-tabs">
-        {["奏折 " + waiting.length, d.meeting ? "朝议中" : "早朝", "批录"].map(
-          (name, i) => (
-            <button
-              key={i}
-              className={tab === i ? "teal" : ""}
-              onClick={() => go(i)}
-            >
-              {name}
-            </button>
-          ),
-        )}
+        {[
+          "奏折 " + (waiting.length + Number(!!currentPetition(s))),
+          d.meeting ? "朝议中" : "早朝",
+          "批录",
+        ].map((name, i) => (
+          <button
+            key={i}
+            className={tab === i ? "teal" : ""}
+            onClick={() => go(i)}
+          >
+            {name}
+          </button>
+        ))}
       </div>
+      {tab === 0 && <StaffRequest s={s} update={update} />}
       {tab !== 2 && party.length < 2 && !d.meeting && (
         <div className="edict-box">
           <h3>中枢待任</h3>
@@ -400,7 +407,7 @@ export function Audience({
               )}
             </>
           ) : (
-            <p>暂无待批奏折。</p>
+            !currentPetition(s) && <p>暂无待批奏折。</p>
           )}
           {held.length > 0 && (
             <div className="edict-box">

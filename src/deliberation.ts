@@ -609,7 +609,7 @@ function opinion(s: Game, p: Post, m: Motion): Voice {
 }
 
 const paperLimit = 8;
-function file(
+export function recordDecision(
   s: Game,
   topic: Topic,
   title: string,
@@ -635,7 +635,7 @@ export function reconcile(s: Game) {
     if (validSubject(s, p)) continue;
     if (d.meeting?.source === p.id) d.meeting = null;
     remove(s, p.id);
-    file(
+    recordDecision(
       s,
       p.topic,
       subject(p.motion),
@@ -873,7 +873,7 @@ export function rule(
     lines.push(detail);
   }
   remove(s, id);
-  file(s, p.topic, subject(p.motion), decision, lines, note.trim());
+  recordDecision(s, p.topic, subject(p.motion), decision, lines, note.trim());
   reconcile(s);
   return "";
 }
@@ -906,7 +906,7 @@ export function resolve(s: Game, id: number, index: number, note = "") {
       if (same(p.motion, v.motion)) remove(s, p.id);
   }
   d.meeting = null;
-  file(s, t.topic, "早朝 · " + t.topic, result, minutes, note.trim());
+  recordDecision(s, t.topic, "早朝 · " + t.topic, result, minutes, note.trim());
   reconcile(s);
   return "";
 }

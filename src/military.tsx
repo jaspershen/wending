@@ -1,3 +1,4 @@
+import { Exchange } from "./appointments-view.tsx";
 import { useSubpage } from "./navigation.tsx";
 import { shortStats } from "./ratings-view.tsx";
 import { marchFor, musterState } from "./authority.ts";
@@ -535,6 +536,9 @@ export function ZonePanel({
             </small>
           )}
         </>
+      )}
+      {mode === 2 && (
+        <Exchange s={s} update={update} z={z} done={() => select(city)} />
       )}
       {titles.map((role, k) => (
         <label className="field-action" key={role}>

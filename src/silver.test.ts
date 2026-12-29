@@ -32,7 +32,7 @@ test("新局白银与免本开源，零余额可收租，租银按年入账且�
   let s = start();
   assert.equal(s.money, 25000);
   assert.equal(ledger(s).opening, 25000);
-  assert.equal(monthlyTax(s), 3531);
+  assert.equal(monthlyTax(s), 10726);
   assert.ok(s.cities.every((c) => c.rate === 20));
   assert.equal(tradeBase(s).rent, 2448);
   s.money = 0;
@@ -77,8 +77,8 @@ test("免本项目预检政令和已办项目，不扣银，不重办，不冲�
   assert.equal(openFree(s), "");
   assert.equal(s.points, 0);
   assert.equal(s.money, salt);
-  assert.equal(yieldOf(s).money, 800);
-  assert.equal(yieldOf(s, 2).money, 2759);
+  assert.equal(yieldOf(s).money, 1200);
+  assert.equal(yieldOf(s, 2).money, 4138);
   const old = reload(s);
   assert.ok(openFree(s));
   assert.deepEqual(old, s);
@@ -86,7 +86,7 @@ test("免本项目预检政令和已办项目，不扣银，不重办，不冲�
 test("月初项目实收、年度预计与账面相符，兴业预算只扣一次", () => {
   const s = start();
   assert.equal(openFree(s), "");
-  assert.deepEqual(yieldOf(s), { money: 1959, grain: 14000 });
+  assert.deepEqual(yieldOf(s), { money: 2938, grain: 14000 });
   s.fiscal.plan.caps.兴业 = 1200;
   assert.equal(establishVenture(s, "官营矿冶"), "");
   assert.match(establishVenture(s, "官舟揽运"), /预算/);
@@ -95,14 +95,14 @@ test("月初项目实收、年度预计与账面相符，兴业预算只扣一�
   assert.equal(establishVenture(s, "官舟揽运"), "");
   assert.equal(ledger(s).amounts.兴业, 2000);
   const o = outlook(s);
-  assert.equal(o.added.money, 3161 * o.months);
+  assert.equal(o.added.money, 4140 * o.months);
   assert.equal(rentShops(s), "");
   assert.equal(outlook(s).added.money, o.added.money);
   for (let i = 0; i < 30; i++) advance(s, 1, () => 0.999);
-  assert.equal(s.revenue.money, 3185);
+  assert.equal(s.revenue.money, 4177);
   assert.equal(s.revenue.grain, 14000);
-  assert.equal(s.money, 29000);
-  assert.equal(ledger(s).amounts.官营, 2448 + 3185);
+  assert.equal(s.money, 37242);
+  assert.equal(ledger(s).amounts.官营, 2448 + 4177);
   const t = reload(s);
   collectRevenue(t);
   assert.deepEqual(t, s);
@@ -111,9 +111,9 @@ test("边市随战争收缩，工坊、市集、漕运和新商路带来不同�
   const s = start();
   const p = production(s),
     rent = tradeBase(s).rent;
-  assert.equal(p.边市互易, 800);
+  assert.equal(p.边市互易, 1200);
   assert.equal(declareWar(s, 1), "");
-  assert.equal(production(s).边市互易, p.边市互易 - 100);
+  assert.equal(production(s).边市互易, p.边市互易 - 150);
   const hill = s.cities.find((c, i) => c.owner === s.side && terrain(i) === 1)!;
   hill.works[1] = -1;
   assert.equal(production(s).官营矿冶, p.官营矿冶 + 30);

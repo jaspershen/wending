@@ -136,7 +136,8 @@ export function quote(s: Game, r: Line, net = network(s, id(r.from))) {
     10,
     Math.floor(
       (Math.max(farm, craft) + market + buyer) *
-        (end.owner === s.side ? 0.55 : 0.85) -
+        (end.owner === s.side ? 0.55 : 0.85) *
+        (s.side === 7 ? 1.5 : 1) -
         5 * steps +
         12 * path.filter((i) => relay(s, i)).length,
     ),

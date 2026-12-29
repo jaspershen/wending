@@ -80,9 +80,12 @@ test("开局密报、招抚、交印，原日续档后保留官职与兵力", ()
   choose(s, "御前议潞", 2);
   const g = load(s);
   pass(g, 10);
+  const deputy = g.zones[2].deputy;
   choose(g, "李筠回奏", 0);
   assert.equal(g.authority.marches.length, 3);
-  assert.equal(g.zones[2].chief, -1);
+  assert.ok(deputy > 0);
+  assert.equal(g.zones[2].chief, deputy);
+  assert.equal(g.zones[2].deputy, -1);
   assert.equal(totalArmy(g), 280000);
   assert.match(
     biographyText(g),
@@ -296,7 +299,7 @@ test("V0.48 自动迁移不补写历史，拒绝篡改的事件与未来国史�
     },
     withFrontier(data),
   );
-  assert.equal(version, 66);
+  assert.equal(version, 67);
   assert.equal(annals.records.length, 0);
   pass(g, 12);
   assert.equal(g.annals.pending?.key, "昭义密报");

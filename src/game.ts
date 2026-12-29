@@ -1,3 +1,11 @@
+import { priorOfficers } from "./frontier.ts";
+import {
+  type StaffPetition,
+  postOpening,
+  staffDay,
+  validStaffPetition,
+  refreshPetition,
+} from "./appointments.ts";
 import {
   type CourtBook,
   governingDay,
@@ -548,13 +556,14 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 66;
+export const SAVE_VERSION = 67;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    ...({} as { staffPetition?: StaffPetition }),
     ...({} as { courtBook?: CourtBook }),
     authority: newAuthority(),
     annals: newAnnals(),
@@ -670,9 +679,19 @@ export function fresh() {
     officers: roster.map((name, i) => ({
       id: name,
       name,
-      skill: [96, 90, 88, 80, 70, 91][i] || 72 + ((i * 7) % 21),
+      skill:
+        i >= priorOfficers
+          ? 69 + ((i * 11) % 19)
+          : [96, 90, 88, 80, 70, 91][i] || 72 + ((i * 7) % 21),
       style: i % 5,
-      loyal: i === 0 ? 100 : i < 8 ? 82 - i * 3 : 28 + ((i * 7) % 28),
+      loyal:
+        i >= priorOfficers
+          ? 64 + ((i * 13) % 27)
+          : i === 0
+            ? 100
+            : i < 8
+              ? 82 - i * 3
+              : 28 + ((i * 7) % 28),
       hired: i < 8,
       merit: 0,
       honors: honors(),
@@ -823,11 +842,12 @@ export function newCampaign(difficulty = normalDifficulty, seed?: number) {
   s.fear = 0;
   for (const c of s.cities) if (c.owner === 0) c.owner = s.side;
   establish(s, true);
+  postOpening(s);
   s.annals.since = s.day;
   inscribe(
     s,
     "朝政",
-    "陈桥诸军拥立赵匡胤。帝即位于开封，建国号宋，领一百一十八州。",
+    "陈桥诸军拥立赵匡胤。帝即位于开封，建国号宋，领一百一十八州，十三军区主副将均已就任。",
   );
   s.log = [
     "【开封】大宋立国，定都开封。府库有白银 25,000 两。点顶部白银，在开源筹粮中招租官铺、开办边市。",
@@ -879,6 +899,12 @@ export function zonePlan(s: Game, order: ZoneOrder) {
   else if (selected.has(capital(s)) && hub !== capital(s))
     error = "京师所在军区须以京师为大营";
   else if (dropped.length && !target) error = "请选择划出州府的接收军区";
+  else if (
+    old &&
+    ((old.chief > 0 && old.chief !== chief && committed(s, old.chief)) ||
+      (old.deputy > 0 && old.deputy !== deputy && committed(s, old.deputy)))
+  )
+    error = "将领正在迎敌，请待战事结束后换将";
   else if (deputy !== -1 && (chief === -1 || chief === deputy))
     error = "请先任命主将，主副将须为不同的人";
   else if (
@@ -973,6 +999,7 @@ export function issueZone(s: Game, order: ZoneOrder) {
   if (p.error) return p.error;
   s.zones = p.zones;
   organize(s);
+  refreshPetition(s);
   log(
     s,
     p.zone.name +
@@ -1078,6 +1105,7 @@ export function reform(s: Game, order: Reform) {
   if (p.error) return p.error;
   s.zones = p.zones;
   organize(s);
+  refreshPetition(s);
   log(
     s,
     "撤销" +
@@ -3117,6 +3145,7 @@ export function advance(
     processIntel(s);
     if (!s.ending) {
       governingDay(s);
+      staffDay(s);
       reviewBudgets(s);
       refillDay(s);
       runTheaters(s);
@@ -6312,6 +6341,7 @@ export function valid(obj: unknown): obj is Game {
     !validWorld(s) ||
     !validLeague(s) ||
     !validArsenal(s) ||
+    !validStaffPetition(s) ||
     !validSurvey(s) ||
     !sound(s) ||
     !validRivals(s) ||

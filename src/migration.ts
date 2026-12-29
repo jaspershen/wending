@@ -1,3 +1,4 @@
+import { priorOfficers, priorFactions } from "./frontier.ts";
 import { calendar } from "./era.ts";
 import {
   oldFactions,
@@ -362,6 +363,22 @@ const migrations: Record<
   // Unclassified prisoners from older saves are materialized on first disposition.
   // War ceilings and replacement policies are opt-in, including for wars in progress.
   // The court register is created on first use. Never grant authority retroactively.
+  66: (old) => {
+    if (
+      !Array.isArray(old.wars) ||
+      !Array.isArray(old.truce) ||
+      old.wars.length !== old.truce.length ||
+      ![priorFactions, factions.length].includes(old.wars.length)
+    )
+      invalid();
+    const extra = factions.length - old.wars.length;
+    return {
+      ...old,
+      version: 67,
+      wars: [...old.wars, ...Array(extra).fill(false)],
+      truce: [...old.truce, ...Array(extra).fill(0)],
+    };
+  },
   65: (old) => ({ ...old, version: 66 }),
   64: (old) => ({ ...old, version: 65 }),
   63: (old) => {
@@ -833,7 +850,11 @@ export function migrate(input: unknown): Game {
             )
           : model.officers.slice(
               0,
-              input.version < 63 ? officersBeforeHetao : undefined,
+              input.version < 63
+                ? officersBeforeHetao
+                : input.version < 67
+                  ? priorOfficers
+                  : undefined,
             )
         ).map((o) => o.id),
   );
