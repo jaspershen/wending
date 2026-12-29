@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { dual } from "./era.ts";
 import { useState } from "react";
 import { BookOpen, ScrollText, Landmark } from "lucide-react";
@@ -126,12 +127,11 @@ function Convenor({
   update,
   source,
   draft,
-  back,
   court,
 }: {
   source?: Petition;
   draft: string;
-  back: () => void;
+
   court: () => void;
 } & Props) {
   const attending = ministers(s);
@@ -147,9 +147,6 @@ function Convenor({
           <small>原奏 · {author(source)}</small>
           <b>{subject(source.motion)}</b>
           <p>{source.reason}</p>
-          <button className="wide" onClick={back}>
-            返回原折
-          </button>
         </div>
       ) : (
         <>
@@ -312,6 +309,7 @@ export function Audience({
   const held = d.papers.filter((p) => p.defer > s.day);
   const proposed = cabinetSlate(s);
   const src = waiting.find((p) => p.id === source);
+  useSubpage(tab === 1 && src && !d.meeting ? "召集朝议" : "", () => go(0));
   function go(i: number) {
     setSource(0);
     show(i);
@@ -437,7 +435,6 @@ export function Audience({
               update={update}
               court={court}
               source={src}
-              back={() => go(0)}
             />
           )
         ))}

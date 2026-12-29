@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { Ratings, PowerLine, shortStats } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
 import { warning } from "./patronage.ts";
@@ -169,15 +170,7 @@ function Found({ s, update, back }: Props & { back: () => void }) {
       ...o,
       roster: roster.map((old, i) => (i === index ? { ...old, ...r } : old)),
     });
-  if (!enemies.length)
-    return (
-      <p>
-        暂无其他接壤国家可设战区。
-        <button className="wide" onClick={back}>
-          返回
-        </button>
-      </p>
-    );
+  if (!enemies.length) return <p>暂无其他接壤国家可设战区。</p>;
   const corps = draft.error
     ? []
     : draft.g.theaters.plans[0].slots.map(
@@ -188,9 +181,6 @@ function Found({ s, update, back }: Props & { back: () => void }) {
   const title = o.name + " · " + o.goal + " · " + fmt(n) + " 人";
   return (
     <div className="edict-form theater-form">
-      <button className="wide" onClick={back}>
-        返回战区总览
-      </button>
       <div className="theater-grid">
         <label>
           目标势力
@@ -750,6 +740,7 @@ export function Theaters({ s, update, watch }: Props & { watch: () => void }) {
     const parent = desk.current?.closest(".content");
     if (parent) parent.scrollTop = 0;
   }, [create, archive]);
+  useSubpage(create ? "新设战区" : "", () => set(false));
   if (create)
     return (
       <Found

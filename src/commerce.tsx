@@ -411,9 +411,6 @@ export function Commerce({ s, local, report, back, update }: Props) {
           )}
         </section>
       )}
-      <button className="wide" onClick={() => back(-1)}>
-        返回发展经济
-      </button>
     </section>
   );
 }

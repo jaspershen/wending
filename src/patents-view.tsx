@@ -38,13 +38,11 @@ export function Patents({
   initial,
   update,
   court,
-  back,
 }: {
   s: Game;
   initial: string;
   update: (op: (g: Game) => string, msg: string) => void;
   court: () => void;
-  back: () => void;
 }) {
   const [tab, show] = useState(0),
     [chosen, pick] = useState(initial),
@@ -430,9 +428,6 @@ export function Patents({
           {!list.length && <small>未找到匹配的官员。</small>}
         </>
       )}
-      <button className="wide" onClick={back}>
-        返回将领
-      </button>
     </section>
   );
 }

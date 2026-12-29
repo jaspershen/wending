@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { batches, screen, canAbsorb } from "./prisoners.ts";
 import {
   strength,
@@ -753,9 +754,11 @@ function Summary({ s, w, update, back, recover }: Detail) {
       {(w.captives.length > 0 || w.prisoners > 0 || w.generals.length > 0) && (
         <Captives s={s} w={w} update={update} />
       )}
-      <button className="wide teal" onClick={back}>
-        {w.notice ? "收阅 · 存入战史" : "返回"}
-      </button>
+      {w.notice && (
+        <button className="wide teal" onClick={back}>
+          收阅 · 存入战史
+        </button>
+      )}
     </section>
   );
 }
@@ -1047,9 +1050,11 @@ function Parley({ s, w, update, back }: Detail) {
           拒绝来使 · 继续交战
         </button>
       )}
-      <button className="wide" onClick={back}>
-        {w.notice ? "暂缓答复 · 稍后从外交查看" : "返回外交"}
-      </button>
+      {w.notice && (
+        <button className="wide" onClick={back}>
+          暂缓答复 · 稍后从外交查看
+        </button>
+      )}
       <Ledger s={s} w={w} />
     </section>
   );
@@ -1092,15 +1097,34 @@ export function Diplomacy({
   const queue = [...s.conflicts.filter((w) => !w.result), ...history].filter(
     pending,
   );
+  useSubpage(
+    notice >= 0
+      ? ""
+      : w
+        ? w.result
+          ? "战后总结"
+          : tab === 2
+            ? "处置俘虏"
+            : "议和条款"
+        : tab === 5
+          ? "合纵连横"
+          : tab === 4 && client >= 0
+            ? "遣使干涉"
+            : "",
+    () => {
+      if (w) show(-1);
+      else {
+        targetClient(-1);
+        select(3);
+      }
+    },
+  );
   if (w && !w.result && tab === 2 && notice < 0)
     return (
       <section className="relations pact">
         <Banner s={s} w={w} />
         <Captives key={index} s={s} w={w} update={update} />
         <small>降将初始忠诚为 55。获救的将领归队后可重新任命。</small>
-        <button className="wide teal" onClick={() => show(-1)}>
-          返回俘虏名册
-        </button>
       </section>
     );
   if (w) {
@@ -1127,15 +1151,7 @@ export function Diplomacy({
     );
   }
   if (tab === 5)
-    return (
-      <LeagueDesk
-        s={s}
-        back={() => select(0)}
-        parley={show}
-        locate={locate}
-        update={update}
-      />
-    );
+    return <LeagueDesk s={s} parley={show} locate={locate} update={update} />;
   return (
     <section className="relations pact">
       <div className="tabs">
@@ -1163,10 +1179,10 @@ export function Diplomacy({
           </button>
         ))}
       </div>
-      {(tab === 0 || tab === 3) && <LeagueLink s={s} open={() => select(5)} />}
-      {(tab === 0 || tab === 4) && <VassalLink s={s} open={vassals} />}
-      {(tab === 0 || tab === 3) && <CourtsLink s={s} open={courts} />}
-      {(tab === 0 || tab === 3) && <SchismLink s={s} open={schisms} />}
+      {tab === 3 && <LeagueLink s={s} open={() => select(5)} />}
+      {tab === 4 && <VassalLink s={s} open={vassals} />}
+      {tab === 3 && <CourtsLink s={s} open={courts} />}
+      {tab === 3 && <SchismLink s={s} open={schisms} />}
       {tab === 4 ? (
         <Embassy s={s} update={update} initial={client} subvert={client >= 0} />
       ) : tab === 3 ? (

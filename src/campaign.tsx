@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { CampaignDesk } from "./planning-view.tsx";
 import { ForwardPanel } from "./forward-view.tsx";
 import { RivalLines, DuelOrders, HostInfo } from "./encounter-view.tsx";
@@ -83,7 +84,7 @@ import {
 } from "./game.ts";
 import { MusterRoll, CityTroops } from "./administration.tsx";
 import { useEffect, useState } from "react";
-import { Flag, MapPin, Swords, ScrollText, ChevronRight } from "lucide-react";
+import { Flag, MapPin, ScrollText, ChevronRight } from "lucide-react";
 import {
   PERSONAL,
   post,
@@ -2365,29 +2366,26 @@ export function Deployment({
   );
 }
 function Districts({
+  query,
+  find,
   s,
   city,
   locate,
   transfer,
-  raise,
   zone,
 }: {
+  query: string;
+  find: (value: string) => void;
   zone: (i: number) => void;
   s: Game;
   city: number;
   locate: (i: number) => void;
   transfer: (i: number) => void;
-  raise: () => void;
 }) {
-  const [query, find] = useState("");
   const base = s.cities[city].owner === s.side ? depot(s, city) : capital(s);
   const list = bases(s).sort((a, b) => Number(b === base) - Number(a === base));
   return (
     <>
-      <button className="wide teal" onClick={raise}>
-        <Swords size={16} />
-        组建野战军团
-      </button>
       <button className="wide" onClick={() => zone(-1)}>
         ＋ 新设军区
       </button>
@@ -3052,6 +3050,8 @@ export function Command({
     s.cities[city].owner === s.side ? depot(s, city) : capital(s),
   );
   const [focus, focusOn] = useState(featured);
+  const [query, find] = useState("");
+  const [supplyFrom, rememberTab] = useState(0);
   const [tab, show] = useState(initial),
     [filter, setFilter] = useState(-1),
     [planning, planWar] = useState(false),
@@ -3065,34 +3065,31 @@ export function Command({
         document.getElementById("watch-target-" + featured)
       )?.scrollIntoView({ block: "start" });
   }, [featured, initial]);
+  useSubpage(
+    peace
+      ? "组建常备军"
+      : planning
+        ? "战役筹划"
+        : task
+          ? "下达战略任务"
+          : tab === 6 && initial !== 6
+            ? "战争后勤"
+            : "",
+    () => {
+      if (peace) form(false);
+      else if (planning) planWar(false);
+      else if (task) draftTask(false);
+      else show(supplyFrom);
+    },
+  );
+  if (tab === 6) return <SupplyDesk s={s} update={update} focus={focus} />;
   if (peace)
-    return (
-      <>
-        <button className="wide" onClick={() => form(false)}>
-          返回军务
-        </button>
-        <Deployment s={s} update={update} city={capital(s)} rally peace />
-      </>
-    );
+    return <Deployment s={s} update={update} city={capital(s)} rally peace />;
   if (planning)
     return (
-      <CampaignDesk
-        s={s}
-        update={update}
-        back={() => planWar(false)}
-        selected={filter}
-        enlist={enlist}
-      />
+      <CampaignDesk s={s} update={update} selected={filter} enlist={enlist} />
     );
-  if (task)
-    return (
-      <NewTask
-        s={s}
-        update={update}
-        selected={filter}
-        back={() => draftTask(false)}
-      />
-    );
+  if (task) return <NewTask s={s} update={update} selected={filter} />;
   const possible = s.cities.flatMap((c, i) =>
     c.owner !== s.side && near(s, i) && !s.fronts.some((f) => f.target === i)
       ? [i]
@@ -3141,14 +3138,18 @@ export function Command({
             : "尚未与其他势力交战"}
         </div>
       </div>
-      {s.regional && (
-        <button className="wide teal" onClick={() => planWar(true)}>
-          战役筹划 ·{" "}
-          {s.conflicts.some((w) => !w.result && w.budget?.hold)
-            ? "有待复核军令"
-            : "战争预算"}
-        </button>
-      )}
+      {s.regional &&
+        (tab === 0 ||
+          tab === 1 ||
+          tab === 4 ||
+          s.conflicts.some((w) => !w.result && w.budget?.hold)) && (
+          <button className="wide teal" onClick={() => planWar(true)}>
+            战役筹划 ·{" "}
+            {s.conflicts.some((w) => !w.result && w.budget?.hold)
+              ? "有待复核军令"
+              : "战争预算"}
+          </button>
+        )}
       <div className="tabs military-tabs">
         {[
           "军团 " +
@@ -3188,41 +3189,48 @@ export function Command({
           <RivalLines s={s} update={update} locate={locate} />
         </>
       )}
-      <button className="wide watch-link" onClick={rivals}>
-        <b>敌情研判</b>
-        <span>
-          {s.invasions.length
-            ? s.invasions.length + " 路来袭"
-            : "列国主力与军备"}{" "}
-          ›
-        </span>
-      </button>
-      {(tab === 0 || tab === 2) && <Maneuvers s={s} update={update} />}
-      <TheaterLink s={s} open={theaters} />
-      <ArsenalLink s={s} open={arsenal} />
-      <ArmsLink open={armory} />
-      <WatchLink s={s} open={watch} />
-      {!!s.invasions.length && <SpecialCouncil s={s} update={update} />}
-      <Retirement s={s} update={update} />
-      <SupplyEntry
-        s={s}
-        active={tab === 6}
-        open={() => show(tab === 6 ? 0 : 6)}
-      />
-      {tab === 6 && (
-        <SupplyDesk s={s} update={update} focus={focus} back={() => show(0)} />
+      {tab === 0 && (
+        <>
+          <Maneuvers s={s} update={update} />
+          {!!s.invasions.length && <SpecialCouncil s={s} update={update} />}
+          <EnemyOrders
+            s={s}
+            locate={locate}
+            resume={(i) => update((g) => resumeSiege(g, i))}
+            repair={(i) => update((g) => repairUnderSiege(g, i), "已抢修城垣")}
+          />
+        </>
       )}
-      {(tab === 0 || tab === 2) && (
-        <EnemyOrders
-          s={s}
-          locate={locate}
-          resume={(i) => update((g) => resumeSiege(g, i))}
-          repair={(i) => update((g) => repairUnderSiege(g, i), "已抢修城垣")}
-        />
+      {(tab === 0 || tab === 1 || tab === 4) && (
+        <div className="military-tools" aria-label="军务分项">
+          <button className="wide watch-link" onClick={rivals}>
+            <b>敌情研判</b>
+            <span>
+              {s.invasions.length
+                ? s.invasions.length + " 路来袭"
+                : "主力与军备"}
+            </span>
+          </button>
+          <TheaterLink s={s} open={theaters} />
+          <WatchLink s={s} open={watch} />
+          <SupplyEntry
+            s={s}
+            active={false}
+            open={() => {
+              rememberTab(tab);
+              show(6);
+            }}
+          />
+          <ArsenalLink s={s} open={arsenal} />
+          <ArmsLink open={armory} />
+        </div>
       )}
+      {tab === 3 && <Retirement s={s} update={update} />}
       {tab === 3 && <Logistics s={s} update={update} city={base} />}
       {tab === 4 && (
         <Districts
+          query={query}
+          find={find}
           s={s}
           city={city}
           locate={locate}
@@ -3230,7 +3238,6 @@ export function Command({
             setBase(i);
             show(3);
           }}
-          raise={() => show(1)}
           zone={zone}
         />
       )}
@@ -3253,6 +3260,7 @@ export function Command({
             .map((b) => (
               <FrontCard
                 supply={() => {
+                  rememberTab(tab);
                   focusOn(b.target);
                   show(6);
                 }}
@@ -3263,12 +3271,8 @@ export function Command({
                 update={update}
               />
             ))}
-          <button className="wide teal" onClick={() => show(1)}>
-            <Swords size={16} />
-            组建野战军团
-          </button>
+
           <Columns s={s} rows={s.moves.filter((m) => !isAid(m))} />
-          <Position s={s} city={city} update={update} />
         </>
       )}
       {tab === 1 && (
@@ -3349,11 +3353,6 @@ export function Command({
       )}
       {tab === 2 && (
         <>
-          <button className="wide teal" onClick={() => show(0)}>
-            <ScrollText size={15} />
-            调度各军
-            <ChevronRight size={14} />
-          </button>
           {!s.reports.length && (
             <p>
               暂时没有军报。分路出征后推进时间，抵达、交战和胜负会在这里呈报。
@@ -3424,12 +3423,7 @@ function StrategyConfig({
     </div>
   );
 }
-function NewTask({
-  s,
-  update,
-  back,
-  selected,
-}: Props & { back: () => void; selected: number }) {
+function NewTask({ s, update, selected }: Props & { selected: number }) {
   const ids = factions.flatMap((_, i) =>
     i !== s.side && s.truce[i] <= s.day && stagingSites(s, i).length ? [i] : [],
   );
@@ -3439,10 +3433,6 @@ function NewTask({
   const city = s.cities.findIndex((c, i) => c.owner === enemy && near(s, i));
   return (
     <section className="command">
-      <div className="row">
-        <strong>下达战略任务</strong>
-        <button onClick={back}>返回组军</button>
-      </div>
       {city < 0 ? (
         <p>暂无可进军的邻国。停战期满后可再下令。</p>
       ) : (

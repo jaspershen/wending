@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { dual } from "./era.ts";
 import { useState } from "react";
 import { ChevronRight, Landmark } from "lucide-react";
@@ -60,16 +61,20 @@ type Props = {
   initial: number;
   update: (f: (g: Game) => string, ok: string) => void;
   inspect: (id: number) => void;
-  back: () => void;
 };
-export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
+export function ForeignDesk({ s, initial, update, inspect }: Props) {
   const [id, select] = useState(initial),
     [mode, tab] = useState(0),
     [choice, choose] = useState(0);
+  const [directory, browse] = useState(initial === 0);
   const rows = s.foreign.courts
     .filter((c) => alive(s, c.id))
     .sort((a, b) => Number(!!b.crisis) - Number(!!a.crisis));
   const c = rows.find((x) => x.id === id);
+  useSubpage(c && directory ? "列国朝廷 · " + realmName(s, id) : "", () => {
+    select(0);
+    tab(0);
+  });
   const news = s.foreign.news.filter((e) => !c || e.id === id);
   const dispatches = (
     <div className="watch-line">
@@ -119,6 +124,7 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
                 key={r.id}
                 className={r.crisis ? "danger" : ""}
                 onClick={() => {
+                  browse(true);
                   select(r.id);
                   tab(0);
                   choose(0);
@@ -135,9 +141,6 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
         <small>
           点国号查看三派与干预方案。宗室候选、文臣与新朝君主为本局推演，武将代表随实际任职变化。国号改变后承继疆域、条约与战事。
         </small>
-        <button className="wide" onClick={back}>
-          返回外交
-        </button>
       </section>
     );
   const held = rulerHeld(s, id),
@@ -148,14 +151,17 @@ export function ForeignDesk({ s, initial, update, inspect, back }: Props) {
   return (
     <section className="watch-desk">
       <div className="watch-title">
-        <button
-          onClick={() => {
-            select(0);
-            tab(0);
-          }}
-        >
-          ‹ 全部朝廷
-        </button>
+        {!directory && (
+          <button
+            onClick={() => {
+              browse(true);
+              select(0);
+              tab(0);
+            }}
+          >
+            全部朝廷
+          </button>
+        )}
         <button onClick={() => inspect(id)}>查看势力 ›</button>
       </div>
       <div className="watch-banner">

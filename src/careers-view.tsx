@@ -140,12 +140,7 @@ function place(s: Game, i: number) {
       .join(" · ") || "在野"
   );
 }
-export function Careers({
-  s,
-  initial,
-  back,
-  update,
-}: Props & { initial: number; back: () => void }) {
+export function Careers({ s, initial, update }: Props & { initial: number }) {
   const [id, set] = useState(initial);
   const [tab, show] = useState(0);
   const ids = s.officers.flatMap((_, i) => (i ? [i] : []));
@@ -234,7 +229,6 @@ export function Careers({
   return (
     <section className="watch-desk career-book">
       <div className="career-tools">
-        <button onClick={back}>返回将领</button>
         <select
           aria-label="将录筛选"
           value={scope}

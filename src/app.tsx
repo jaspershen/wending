@@ -1,3 +1,4 @@
+import { MenuStack, useMenus } from "./navigation.tsx";
 import { enemyLosses } from "./war.ts";
 import { DuelOrders } from "./encounter-view.tsx";
 import { assaultAfterDuel, titleOf } from "./encounter.ts";
@@ -19,18 +20,18 @@ import { AuthorityLink, AuthorityDesk } from "./authority-view.tsx";
 import { reconcileMarches } from "./provinces.ts";
 import { pursue, pursuit } from "./maneuvers.ts";
 import { SiegeDesk } from "./siege-view.tsx";
-import { RevenueDesk, RevenueLink } from "./revenue-view.tsx";
+import { RevenueDesk } from "./revenue-view.tsx";
 import { awaitingOrders } from "./blockade.ts";
 import { RecoveryDesk, RecoveryLink } from "./recovery-view.tsx";
 import { pendingTowns } from "./recovery.ts";
-import { FiscalDesk, FiscalLink } from "./fiscal-view.tsx";
+import { FiscalDesk } from "./fiscal-view.tsx";
 import { PoliticsLink, Politics } from "./politics-view.tsx";
 import { PatentLink, Patents } from "./patents-view.tsx";
 import { rankOf, proposal, commands } from "./patents.ts";
 import { Careers, CareerBrief } from "./careers-view.tsx";
 import { inactive } from "./careers.ts";
 import { Armory, Weather, BattleGround } from "./arms-view.tsx";
-import { Theaters, TheaterLink } from "./theater-view.tsx";
+import { Theaters } from "./theater-view.tsx";
 import { WatchLink, WatchDesk } from "./watch-view.tsx";
 import { SpecialCouncil } from "./special-view.tsx";
 import { gearNames } from "./supply.ts";
@@ -87,8 +88,8 @@ import {
   FieldCard,
   FrontCard,
   Command,
-  Deployment,
   Position,
+  Deployment,
 } from "./campaign.tsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -118,7 +119,6 @@ import {
   Map as MapIcon,
   ChartNoAxesColumn,
   Crown,
-  CircleHelp,
   UserRound,
   Handshake,
   Download,
@@ -446,7 +446,8 @@ function App({
 }) {
   const [s, set] = useState(() => organize(structuredClone(initial))),
     [city, select] = useState(0),
-    [view, open] = useState(opening ? "黄袍加身" : ""),
+    menus = useMenus(opening ? "黄袍加身" : ""),
+    view = menus.view,
     [toast, tell] = useState(notice);
   const [zoom, scale] = useState(() => {
       try {
@@ -501,7 +502,7 @@ function App({
   const capitals = new Set(all.map((r) => courtSeat(s, r.id)));
   function inspect(id: number) {
     setCountry(id);
-    open("势力详情");
+    open("势力详情", id !== country);
   }
   function switchMap(mode: "districts" | "territory") {
     if (mode === "districts" && !defense) {
@@ -710,8 +711,7 @@ function App({
     [lesson, setLesson] = useState(0);
   const [hallTab, chooseHall] = useState(0),
     [paperId, setPaperId] = useState(0),
-    [pickedCorps, chooseCorps] = useState(0),
-    [fromDesk, rememberDesk] = useState(false);
+    [pickedCorps, chooseCorps] = useState(0);
   const [overviewTab, changeOverviewTab] = useState(0);
   const stationed = s.legions.find((a) => a.banner.id === pickedCorps);
   const engaged = s.fronts.find((f) => f.banner?.id === pickedCorps);
@@ -720,7 +720,6 @@ function App({
     open("军团调度");
   }
   function visit(route: string, id = -1) {
-    rememberDesk(true);
     switch (route) {
       case "市集购粮":
         return finance(2);
@@ -765,9 +764,9 @@ function App({
     }
   }
   useEffect(() => {
-    if (!scene || busy || scene === "皇帝御览台") rememberDesk(false);
+    if (busy && view) menus.close();
     if (!scene || busy) changeOverviewTab(0);
-  }, [scene, busy]);
+  }, [scene, busy, view]);
   const pendingPapers = due(s);
   const urgentCount = pendingPapers.filter((p) => p.urgent).length;
   const [spy, selectSpy] = useState({ enemy: -1, reports: false });
@@ -829,6 +828,38 @@ function App({
     open(v);
   }
   const [rally, setRally] = useState(false);
+  // Restore only navigation parameters. Money, orders and other game changes persist.
+  function open(next: string, changed = false) {
+    menus.enter(
+      next,
+      () => {
+        select(city);
+        setCountry(country);
+        setKey(zoneKey);
+        setArea(recruitAt);
+        feature(featured);
+        chooseTab(militaryTab);
+        chooseCourt(courtTab);
+        chooseHall(hallTab);
+        setPaperId(paperId);
+        chooseCorps(pickedCorps);
+        selectSpy(spy);
+        readHouse(houseRecords);
+        showTreasury(treasury);
+        setNewTown(newTown);
+        setRally(rally);
+        setRivalId(rivalId);
+        filter(officerTab);
+        sortOfficers(orderBy);
+        readCareer(careerId);
+        focusOfficial(officialName);
+        setChosenForce(chosenForce);
+        setLesson(lesson);
+      },
+      !!busy || next === "黄袍加身",
+      changed,
+    );
+  }
   function deploy(id: number, stage = false) {
     const no = reason(s, id);
     if (
@@ -976,14 +1007,10 @@ function App({
     const pause = () => {
       if (document.hidden) run(0);
     };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") open("");
-    };
     document.addEventListener("visibilitychange", pause);
-    window.addEventListener("keydown", key);
+
     return () => {
       document.removeEventListener("visibilitychange", pause);
-      window.removeEventListener("keydown", key);
     };
   }, []);
   async function upload(file?: File) {
@@ -1032,11 +1059,13 @@ function App({
     [Handshake, "外交"],
   ] as const;
   const title =
-    scene === "出征"
-      ? "出征 · " + c.name
-      : scene === "地方治理"
-        ? "内政"
-        : scene;
+    scene === "军务" && militaryTab === 6
+      ? "战争后勤"
+      : scene === "出征"
+        ? "出征 · " + c.name
+        : scene === "地方治理"
+          ? "内政"
+          : scene;
   const stepText = step === 1 ? "一日" : step === 10 ? "一旬" : "一月";
   const short = (i: number) =>
     ["周", "汉", "辽", "唐", "蜀", "越", "荆", "宋", "赵", "南", "武"][
@@ -1062,8 +1091,8 @@ function App({
   const defeat = ["奉诏解甲", "山河破碎"].includes(s.ending);
   return (
     <main>
-      <header>
-        <button className="identity" onClick={() => open("皇帝御览台")}>
+      <header inert={!!scene}>
+        <div className="identity">
           {s.house.gen === 1 ? image("zhao") : <Crown className="house-seal" />}
           <span>
             <strong>{s.officers[0].name}</strong>
@@ -1072,7 +1101,7 @@ function App({
               {s.side === 0 ? "殿前都点检" : s.side === 7 ? "皇帝" : "节度使"}
             </small>
           </span>
-        </button>
+        </div>
         <div className="resources">
           {metrics.map(([Icon, name, n]) => (
             <button
@@ -1083,7 +1112,13 @@ function App({
                   : name
               }
               onClick={() =>
-                name === "兵力" ? military(3) : finance(name === "粮草" ? 2 : 0)
+                name === "声望"
+                  ? open("朝堂")
+                  : name === "政令"
+                    ? jump("内政")
+                    : name === "兵力"
+                      ? military(3)
+                      : finance(name === "粮草" ? 2 : 0)
               }
             >
               <Icon />
@@ -1114,14 +1149,12 @@ function App({
             </button>
           ))}
         </div>
-        <button className="help" aria-label="玩法" onClick={() => open("玩法")}>
-          <CircleHelp />
-        </button>
         <button aria-label="菜单" onClick={() => open("菜单")}>
           <Menu />
         </button>
       </header>
       <div
+        inert={!!scene}
         className={
           "map political " + (defense ? "defense" : panel ? "withPanel" : "")
         }
@@ -1570,7 +1603,7 @@ function App({
           </aside>
         )}
       </div>
-      <footer>
+      <footer inert={!!scene}>
         <nav>
           {nav.map(([Icon, n]) => (
             <button key={n} onClick={() => jump(n)}>
@@ -1635,16 +1668,21 @@ function App({
       </footer>
       {scene && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           className={"overlay " + (b ? "combat" : "")}
           onClick={(e) => {
             if (!busy && e.target === e.currentTarget) open("");
           }}
         >
-          <article
-            key={
-              scene + audience + (s.event === "边关急报" ? "/" + s.ambush : "")
-            }
-            className={
+          <MenuStack
+            nav={menus}
+            locked={!!busy}
+            combat={!!b}
+            close={menus.close}
+            title={title}
+            styleName={
               b
                 ? "war"
                 : scene === "皇帝御览台"
@@ -1654,27 +1692,15 @@ function App({
                     : ""
             }
           >
-            {!b && (
-              <div className="heading">
-                <div className="diamond" /> <h2>{title}</h2>
-                {fromDesk && !busy && scene !== "皇帝御览台" && (
-                  <button
-                    className="ov-return"
-                    onClick={() => open("皇帝御览台")}
-                  >
-                    御览台
-                  </button>
-                )}
-                {!busy && (
-                  <button aria-label="关闭" onClick={() => open("")}>
-                    <X />
-                  </button>
-                )}
-              </div>
-            )}
             <div
               className="content"
-              key={scene === "势力详情" ? country : scene}
+              key={
+                scene === "势力详情"
+                  ? country
+                  : scene +
+                    audience +
+                    (s.event === "边关急报" ? "/" + s.ambush : "")
+              }
             >
               {scene === "皇帝御览台" && (
                 <Overview
@@ -1750,7 +1776,12 @@ function App({
                   update={update}
                   creating={scene === "新设军区"}
                   select={zone}
-                  back={() => military(4)}
+                  back={
+                    menus.parents.at(-1)?.scene === "军务"
+                      ? undefined
+                      : () => military(4)
+                  }
+                  cancel={menus.back}
                   locate={locate}
                   move={() => military(3)}
                   enlist={() => enlist(depot(s, city))}
@@ -1781,7 +1812,6 @@ function App({
                   initial={country}
                   inspect={inspect}
                   update={update}
-                  back={() => open("外交")}
                 />
               )}
               {scene === "天下势力" && (
@@ -1790,7 +1820,6 @@ function App({
               {scene === "议定年号" && <EraDesk s={s} update={update} />}
               {scene === "国史" && (
                 <>
-                  <EraLink s={s} open={open} />
                   <HistoryDesk s={s} open={open} update={update} />
                 </>
               )}
@@ -1803,7 +1832,7 @@ function App({
                     filter(0);
                     open("将领");
                   }}
-                  back={() => open("")}
+                  back={menus.back}
                 />
               )}
               {scene === "皇室与继承" && (
@@ -1850,7 +1879,11 @@ function App({
                   <RealmProfile
                     s={s}
                     info={all.find((r) => r.id === country)!}
-                    back={() => open("天下势力")}
+                    back={
+                      menus.parents.at(-1)?.scene === "天下势力"
+                        ? undefined
+                        : () => open("天下势力")
+                    }
                     inspect={inspect}
                     locate={locate}
                   />
@@ -1861,7 +1894,6 @@ function App({
               )}
               {scene === "奏折与早朝" && (
                 <>
-                  <PoliticsLink s={s} open={() => open("朝廷派系")} />
                   <Audience
                     s={s}
                     update={update}
@@ -1873,8 +1905,6 @@ function App({
               )}
               {scene === "文官与朝廷" && (
                 <>
-                  <EraLink s={s} open={open} />
-                  <PatentLink s={s} open={() => patents()} />
                   <Court s={s} initial={courtTab} city={city} update={update} />
                 </>
               )}
@@ -2005,9 +2035,15 @@ function App({
                   >
                     新手引导
                   </button>
+                  <h3>菜单与返回</h3>
+                  <p>
+                    左上角「返回」回到上一层，右上角「×」直接回到地图。电脑上也可按
+                    Esc
+                    逐层返回。平级标签可直接切换。遇到必须裁决的军报、战斗或朝廷大事，请先处理。
+                  </p>
                   <h3>皇帝御览台</h3>
                   <p>
-                    点头像或底部日期查看急务、军情和国势，点齿轮调整四个常用入口与连续推进的停表条件。常奏可勾选合批，先核对合计钱粮和政令。国势按月末记录，保留最近十二期。点地图军标后可按番号调度军团。
+                    点底部日期查看急务、军情和国势，点齿轮调整四个常用入口与连续推进的停表条件。常奏可勾选合批，先核对合计钱粮和政令。国势按月末记录，保留最近十二期。点地图军标后可按番号调度军团。
                   </p>
                   <h3>奏折与早朝</h3>
                   <p>
@@ -2022,11 +2058,13 @@ function App({
                   </p>
                   <h3>朝廷派系与权力斗争</h3>
                   <p>
-                    从「朝堂」「将领」或「奏折与早朝」查看派系。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
+                    在「朝堂 →
+                    朝廷派系」查看各派动向。实职、官爵、兵权、亲友与任期影响权势。特别会议可展开各派表态，修改主将后重新听议。每月初一可能出现弹章，也可指定人物听取异议。立案后可查证、调和、驳回或处罚，三十日未决自动存案。权势高不等同于谋反，不会直接导致失败。
                   </p>
                   <h3>议定年号</h3>
                   <p>
-                    朝堂和御览台可随时议定年号。群臣在立国满月、岁首或新君即位后会请改元。可选臣议、另定年号，或驳回奏请。以颁诏当年为元年。
+                    在「朝堂 →
+                    改元」可随时议定年号。群臣在立国满月、岁首或新君即位后会请改元。可选臣议、另定年号，或驳回奏请。以颁诏当年为元年。
                   </p>
                   <h3>敌情研判</h3>
                   <p>
@@ -2063,11 +2101,13 @@ function App({
                   </p>
                   <h3>国家财政与年度预算</h3>
                   <p>
-                    点顶部「白银」或进入「内政」，选择「国家财政」。可给州政、兴业、募兵和购粮分别定全年限额。每年元旦结算，沿用上年限额，重新累计支出。军饷、官俸和到期债务照常支付。借债救急须留意到期日，封存款需手动启用。可按月购粮，或让储备粮自动补足当日缺口。
+                    点顶部「白银」或「内政 →
+                    府库收支」，选择「国家财政」。可给州政、兴业、募兵和购粮分别定全年限额。每年元旦结算，沿用上年限额，重新累计支出。军饷、官俸和到期债务照常支付。借债救急须留意到期日，封存款需手动启用。可按月购粮，或让储备粮自动补足当日缺口。
                   </p>
                   <h3>官职与封爵</h3>
                   <p>
-                    从「将领」或「朝堂」进入。战功与政绩合计，依次升官加爵。文官履职按月记功。军印只强化本人领军的相应战场。受爵后可选一州为食邑，按实缴州税分成，不转移州政与兵权。月初收税发饷后支付官俸和食邑，领俸不足会损及忠诚。
+                    从「朝堂 →
+                    官职与封爵」进入，也可在将领本人的封赏栏办理。战功与政绩合计，依次升官加爵。文官履职按月记功。军印只强化本人领军的相应战场。受爵后可选一州为食邑，按实缴州税分成，不转移州政与兵权。月初收税发饷后支付官俸和食邑，领俸不足会损及忠诚。
                   </p>
                   <h3>将录与交游</h3>
                   <p>
@@ -2109,7 +2149,8 @@ function App({
                   </p>
                   <h3>御前督战</h3>
                   <p>
-                    军务、朝堂或奏报可查看各路进攻。开启全军或单路督报，定时听报，折损、士气或营粮触及警戒线时暂停推进。每次告急可召集特别会议，核对援兵、粮队和撤退路线后再下令。停报不改变军令。军令与督报页可回看最近六十条记录。
+                    在「军务 →
+                    御前督战」查看各路进攻。新到督报也会列入奏报。开启全军或单路督报，定时听报，折损、士气或营粮触及警戒线时暂停推进。每次告急可召集特别会议，核对援兵、粮队和撤退路线后再下令。停报不改变军令。军令与督报页可回看最近六十条记录。
                   </p>
                   <h3>特别会议</h3>
                   <p>
@@ -2117,7 +2158,8 @@ function App({
                   </p>
                   <h3>裁军与使节</h3>
                   <p>
-                    军务和国库可以遣散部分留守士兵或待命军团士兵，确认前可查节省的钱粮。在外交的使节页可结盟、招为附庸、邀战、离间或索款。使节在途时战局可能变化。
+                    「军务 →
+                    调防」和府库可以遣散部分留守士兵或待命军团士兵，确认前可查节省的钱粮。在外交的使节页可结盟、招为附庸、邀战、离间或索款。使节在途时战局可能变化。
                   </p>
                   <h3>文官与朝廷</h3>
                   <p>
@@ -2130,11 +2172,13 @@ function App({
                   </p>
                   <h3>国史与大事</h3>
                   <p>
-                    朝堂、奏报或菜单可进入国史。建宋后的大事由当时局势决定，三十日内可裁定或先去调兵。编年页可导出帝王纪，人物页可寻访贤才、查阅列国继位。
+                    在「朝堂 →
+                    国史」查看历代大事，待批史事也会列入奏报。建宋后的大事由当时局势决定，三十日内可裁定或先去调兵。编年页可导出帝王纪，人物页可寻访贤才、查阅列国继位。
                   </p>
                   <h3>天下纪事</h3>
                   <p>
-                    从「奏报」或「朝堂」看人物、灾情与时局。点选方案核对得失，再按「裁定」。可暂缓三十日，逾期按第三案办理。延揽的文官可以任职，救灾拨款可能引出后续。故事及数值均为本局推演。
+                    从「朝堂 →
+                    天下纪事」看人物、灾情与时局。点选方案核对得失，再按「裁定」。可暂缓三十日，逾期按第三案办理。延揽的文官可以任职，救灾拨款可能引出后续。故事及数值均为本局推演。
                   </p>
                   <h3>皇室与继承</h3>
                   <p>
@@ -2179,7 +2223,7 @@ function App({
                   </p>
                   <h3>附庸与纳土</h3>
                   <p>
-                    建宋后从「外交 →
+                    建宋后从「外交 → 使节 →
                     附庸与纳土」招抚列国。可减贡、赐金、互市兴学，归心达到 55
                     后派禁军协防。驻军抵达满三十日、归心达 70、融合达 45
                     可接掌兵权。再过三十日，归心达 85、融合达 75、声望达
@@ -2187,12 +2231,13 @@ function App({
                   </p>
                   <h3>内战与干涉</h3>
                   <p>
-                    建宋后从「外交 →
+                    建宋后从「外交 → 列国 →
                     内战与干涉」查看分裂与叛乱。每个原属国家可分裂一次。可以观望、联络宗室、送交钱粮与军备、扶立附庸、派军夺都或主持和谈。资助只可选一边。内战各方按月收税耗粮，钱粮不足削弱战力。叛军得到外援时可截断。开封陷落后只要尚有州城可继续抵抗。
                   </p>
                   <h3>列国朝廷</h3>
                   <p>
-                    建宋后，从外交进入「列国朝廷」，或在势力详情点「查看朝廷」。每月初一宗室、文臣和武将争权。可派使扶植一派，也可在三十日危机期内扶保国主。武将兵变成功会改国号，军队、疆域、俘虏、条约与战事由新朝继承。朝局影响使节、议和与出兵。推演结果载入国史。
+                    建宋后，进入「外交 → 列国 →
+                    列国朝廷」，或在势力详情点「查看朝廷」。每月初一宗室、文臣和武将争权。可派使扶植一派，也可在三十日危机期内扶保国主。武将兵变成功会改国号，军队、疆域、俘虏、条约与战事由新朝继承。朝局影响使节、议和与出兵。推演结果载入国史。
                   </p>
                   <h3>列国形势</h3>
                   <p>
@@ -2281,7 +2326,7 @@ function App({
                   <h3>敌军与联军</h3>
                   <p>
                     敌国提前十日从相连州城抽兵，任命将领，集中攻打薄弱边城。普通来袭按难度最多一、二、三路。天下威胁达到
-                    60 后，反宋联盟可再增一路。会盟后有二十日可在「外交 →
+                    60 后，反宋联盟可再增一路。会盟后有二十日可在「外交 → 列国 →
                     合纵连横」劝退或离间各国。点「军务 →
                     军报」看各路主副将、兵源和目标。分别议和可拆散联军，攻下出发地能迫使该路撤回。
                   </p>
@@ -2363,9 +2408,7 @@ function App({
                   spy={(i) => spies(i)}
                 />
               )}
-              {scene === "军器监" && (
-                <Arsenal s={s} update={update} back={() => open("军务")} />
-              )}
+              {scene === "军器监" && <Arsenal s={s} update={update} />}
               {scene === "兵种与天时" && (
                 <Armory s={s} city={city} update={update} />
               )}
@@ -2387,26 +2430,24 @@ function App({
               )}
               {scene === "奏报" && (
                 <>
-                  <button
-                    className="wide teal"
-                    onClick={() => open("皇帝御览台")}
-                  >
-                    <Crown size={17} />
-                    皇帝御览台
-                  </button>
-                  <HistoryLink s={s} open={open} />
-                  <AuthorityLink s={s} open={open} />
-                  <PoliticsLink s={s} open={() => open("朝廷派系")} />
-                  <TheaterLink s={s} open={() => open("战区与会战")} />
-                  <WatchLink s={s} open={() => open("御前督战")} />
-                  <SpecialCouncil s={s} update={update} />
+                  {(pendingPapers.length > 0 || s.counsel.meeting) && (
+                    <AudienceLinks s={s} open={hall} />
+                  )}
                   {s.calendar.petition && <EraLink s={s} open={open} />}
-                  <AudienceLinks s={s} open={hall} />
-                  <StoryLink s={s} open={() => open("天下纪事")} />
+                  {s.annals.pending && <HistoryLink s={s} open={open} />}
+                  {s.chronicle.pending && (
+                    <StoryLink s={s} open={() => open("天下纪事")} />
+                  )}
+                  {s.desk.unread > 0 && (
+                    <WatchLink s={s} open={() => open("御前督战")} />
+                  )}
+                  {s.intel.reports.length > 0 && (
+                    <SpyLink s={s} reports open={() => spies(-1, true)} />
+                  )}
                   {s.house.news.length > 0 && (
                     <HouseLink s={s} records open={() => household(true)} />
                   )}
-                  <SpyLink s={s} reports open={() => spies(-1, true)} />
+
                   {s.economy.reports.length > 0 && (
                     <button
                       className="choice court-link"
@@ -2433,6 +2474,7 @@ function App({
                       </small>
                     </button>
                   )}
+                  <h3>近日纪要</h3>
                   {s.log.map((l, i) => (
                     <p className="log" key={i}>
                       {l}
@@ -2468,16 +2510,9 @@ function App({
                 />
               )}
               {scene === "开源筹粮" && (
-                <RevenueDesk
-                  s={s}
-                  update={update}
-                  finance={() => finance(0)}
-                  buy={() => finance(2)}
-                />
+                <RevenueDesk s={s} update={update} buy={() => finance(2)} />
               )}
-              {scene === "国家财政" && (
-                <FiscalDesk s={s} update={update} back={() => finance(0)} />
-              )}
+              {scene === "国家财政" && <FiscalDesk s={s} update={update} />}
               {scene === "府库" && (
                 <Treasury
                   revenue={() => open("开源筹粮")}
@@ -2494,12 +2529,6 @@ function App({
                   <RecoveryLink
                     s={s}
                     open={() => recoverTown(scene === "地方治理" ? c.id : "")}
-                  />
-                  <RevenueLink s={s} open={() => open("开源筹粮")} />
-                  <FiscalLink s={s} open={() => open("国家财政")} />
-                  <CourtLink
-                    s={s}
-                    open={() => court(scene === "地方治理" ? 2 : 0)}
                   />
                   <Administration
                     s={s}
@@ -2561,16 +2590,10 @@ function App({
                   initial={officialName}
                   update={update}
                   court={() => court(1)}
-                  back={() => open("将领")}
                 />
               )}
               {scene === "将录与交游" && (
-                <Careers
-                  s={s}
-                  initial={careerId}
-                  update={update}
-                  back={() => open("将领")}
-                />
+                <Careers s={s} initial={careerId} update={update} />
               )}
               {scene === "将领" && (
                 <>
@@ -2597,8 +2620,7 @@ function App({
                     <b>将录与交游</b>
                     <span>成长 · 师承 · 履历</span>
                   </button>
-                  <PatentLink s={s} open={() => patents()} />
-                  <PoliticsLink s={s} open={() => open("朝廷派系")} />
+
                   <p>
                     声望 {s.glory}　白银 {fmt(s.money)} 两　政令 {s.points}/
                     {ORDERS_PER_TEN_DAYS}
@@ -2799,8 +2821,7 @@ function App({
                   <HistoryLink s={s} open={open} />
                   <AuthorityLink s={s} open={open} />
                   <PoliticsLink s={s} open={() => open("朝廷派系")} />
-                  <TheaterLink s={s} open={() => open("战区与会战")} />
-                  <WatchLink s={s} open={() => open("御前督战")} />
+
                   <SpecialCouncil s={s} update={update} />
                   <AudienceLinks s={s} open={hall} />
                   <StoryLink s={s} open={() => open("天下纪事")} />
@@ -2808,6 +2829,7 @@ function App({
                   <CourtLink s={s} open={() => court()} />
                   <PatentLink s={s} open={() => patents()} />
                   <Position s={s} city={city} update={update} />
+
                   <div className="row">
                     亲军 {fmt(rolls(s)[0].total)}　禁军 {fmt(rolls(s)[1].total)}
                     {"　"}
@@ -2950,8 +2972,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.69　{cache}</p>
-                  <HistoryLink s={s} open={open} />
+                  <p>陈桥风云　V0.69.1　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -3668,7 +3689,7 @@ function App({
                 </>
               )}
             </div>
-          </article>
+          </MenuStack>
         </div>
       )}
       {writeFailed && !toast && (

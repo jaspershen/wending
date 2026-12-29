@@ -58,12 +58,12 @@ export function RevenueLink({ s, open }: { s: Game; open: () => void }) {
 export function RevenueDesk({
   s,
   update,
-  finance,
+
   buy,
 }: {
   s: Game;
   update: (fn: (g: Game) => string, msg: string) => void;
-  finance: () => void;
+
   buy: () => void;
 }) {
   const [value, set] = useState("1000"),
@@ -327,9 +327,6 @@ export function RevenueDesk({
           </button>
         </div>
       </section>
-      <button className="wide" onClick={finance}>
-        查看府库 · 购粮与预算
-      </button>
     </section>
   );
 }

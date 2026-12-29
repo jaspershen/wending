@@ -85,10 +85,10 @@ export function KitLine({ s, b }: { s: Game; b: Battle }) {
 }
 type Props = {
   s: Game;
-  back: () => void;
+
   update: (fn: (g: Game) => string, msg: string) => void;
 };
-export function Arsenal({ s, back, update }: Props) {
+export function Arsenal({ s, update }: Props) {
   const z = s.arsenal,
     p = z.project;
   const [tab, show] = useState(0),
@@ -459,9 +459,6 @@ export function Arsenal({ s, back, update }: Props) {
           )}
         </>
       )}
-      <button className="wide forge-back" onClick={back}>
-        返回军务
-      </button>
     </section>
   );
 }

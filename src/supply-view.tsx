@@ -341,12 +341,7 @@ function TrainPanel({ s, b, update }: { b: Front } & Props) {
     </div>
   );
 }
-export function SupplyDesk({
-  s,
-  update,
-  focus,
-  back,
-}: Props & { focus: number; back: () => void }) {
+export function SupplyDesk({ s, update, focus }: Props & { focus: number }) {
   const armies = s.fronts.filter((b) => b.train);
   const [target, change] = useState(focus);
   const b = armies.find((f) => f.target === target) ?? armies[0];
@@ -380,9 +375,6 @@ export function SupplyDesk({
           </small>
         </section>
       )}
-      <button className="wide" onClick={back}>
-        返回军团
-      </button>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { dual } from "./era.ts";
 import { marchFor, remitRate } from "./authority.ts";
 import { RevenueLink } from "./revenue-view.tsx";
@@ -61,6 +62,9 @@ export function Treasury({
 } & Props) {
   const [tab, pick] = useState(initial);
   const [city, select] = useState(local);
+  useSubpage(tab === 1 && city >= 0 && local !== city ? "州府赋税" : "", () =>
+    select(-1),
+  );
   const [search, find] = useState("");
   const [sort, sortBy] = useState("预计上缴");
   const own = s.cities.flatMap((c, i) => (c.owner === s.side ? [i] : []));
@@ -191,13 +195,9 @@ export function Treasury({
                 : "可在国家财政启用月初购粮。"}
             </small>
           </section>
-          <div className="tabs">
-            <button onClick={growth}>发展经济</button>
-            <button onClick={() => pick(1)}>调整赋税</button>
-            <button className="teal" onClick={() => pick(2)}>
-              前往购粮
-            </button>
-          </div>
+          <button className="wide" onClick={growth}>
+            发展经济
+          </button>{" "}
           <small>
             日耗 {fmt(daily)} 石，现粮可供 {duration(s.grain, daily)}
             。城防军队平日就地供给。军饷每日扣除，欠饷优先补发，首次欠饷及每旬仍欠饷时军心减
@@ -323,7 +323,6 @@ function TaxEditor({
       <section className="ledger">
         <div className="tax-name">
           <h3>{c.name}</h3>
-          <button onClick={back}>返回各州</button>
         </div>
         <div>
           人口 {fmt(c.pop)}

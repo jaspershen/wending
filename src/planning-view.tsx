@@ -1,5 +1,5 @@
 import { useState, useRef, useLayoutEffect } from "react";
-import { ScrollText, Flag } from "lucide-react";
+import { Flag } from "lucide-react";
 import {
   type Game,
   type Front,
@@ -127,10 +127,9 @@ export function RefillOrders({ s, a, update }: Props & { a: Legion | Front }) {
 export function CampaignDesk({
   s,
   update,
-  back,
   selected,
   enlist,
-}: Props & { back: () => void; selected: number; enlist: () => void }) {
+}: Props & { selected: number; enlist: () => void }) {
   const ids = factions.flatMap((_, i) =>
     i !== s.side &&
     (s.wars[i] || (s.truce[i] <= s.day && stagingSites(s, i).length))
@@ -145,12 +144,6 @@ export function CampaignDesk({
   );
   return (
     <section className="command war-desk">
-      <div className="row">
-        <strong>
-          <ScrollText size={18} /> 战役筹划
-        </strong>
-        <button onClick={back}>返回军务</button>
-      </div>
       {!ids.length ? (
         <p>暂无接壤或交战的势力。</p>
       ) : (

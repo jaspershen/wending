@@ -511,7 +511,7 @@ function Books({ s }: { s: Game }) {
     </>
   );
 }
-export function FiscalDesk({ s, update, back }: Props & { back: () => void }) {
+export function FiscalDesk({ s, update }: Props) {
   const [tab, pick] = useState(0),
     due = dueBy(s, s.day),
     net = totals(ledger(s)).net;
@@ -553,9 +553,6 @@ export function FiscalDesk({ s, update, back }: Props & { back: () => void }) {
       {tab === 1 && <Bonds s={s} update={update} />}
       {tab === 2 && <Stores s={s} update={update} />}
       {tab === 3 && <Books s={s} />}
-      <button className="wide" onClick={back}>
-        返回府库 · 赋税与购粮
-      </button>
     </section>
   );
 }

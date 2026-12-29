@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { dual } from "./era.ts";
 import { EraLink } from "./era-view.tsx";
 import { daysToTax, monthlyTax } from "./finance.ts";
@@ -303,6 +304,9 @@ export function Overview({
     [left, remaining] = useState(0),
     [span, limit] = useState(30),
     [reason, explain] = useState("");
+  useSubpage(setup ? "常用与停表" : "", () => configure(false));
+  const pinned = (name: string) =>
+    s.survey.pinned.some((i) => shortcuts[i] === name);
   const alerts = warnings(s),
     tasks = business(s),
     papers = due(s),
@@ -366,7 +370,7 @@ export function Overview({
   return (
     <section className="overview">
       <div className="ov-scroll">
-        <EraLink s={s} open={read} />
+        {s.calendar.petition && <EraLink s={s} open={read} />}
         <div className="ov-seal">
           <div className="ov-row">
             <span>
@@ -377,10 +381,7 @@ export function Overview({
           </div>
           <div className="ov-numbers">
             {[Coins, Wheat, Swords].map((Icon, i) => (
-              <button
-                key={i}
-                onClick={() => read(["国家财政", "市集购粮", "军务"][i])}
-              >
+              <div key={i}>
                 <span>
                   <Icon size={14} />
                   {measures[i]}
@@ -390,14 +391,14 @@ export function Overview({
                   {i === 0
                     ? prev
                       ? "较上月 " + signed(values[0] - prev.values[0])
-                      : "两 · 查财政"
+                      : "两"
                     : i === 1
                       ? grain === null
                         ? "暂无日耗"
                         : "约 " + grain + " 日"
                       : "在外 " + fmt(values[3])}
                 </small>
-              </button>
+              </div>
             ))}
           </div>
         </div>
@@ -540,10 +541,7 @@ export function Overview({
                 {!tasks.length && !papers.length && !s.unread && (
                   <small>今日无待办。可查看国势或推进时间。</small>
                 )}
-                <button
-                  className="ov-line ov-flow"
-                  onClick={() => read("国家财政")}
-                >
+                <div className="ov-line ov-flow">
                   <span>
                     <b>
                       {flow.name} {signed(flow.value)} 两
@@ -552,10 +550,14 @@ export function Overview({
                       {daysToTax(s)} 日后预计收州税 {fmt(monthlyTax(s))} 两
                     </small>
                   </span>
-                  <ChevronRight size={16} />
-                </button>
+                  {!pinned("国家财政") && (
+                    <button onClick={() => read("国家财政")}>财政 ›</button>
+                  )}
+                </div>
                 <div className="ov-row ov-links">
-                  <button onClick={() => read("局势")}>天下局势</button>
+                  {!pinned("局势") && (
+                    <button onClick={() => read("局势")}>天下局势</button>
+                  )}
                   <button onClick={() => read("奏报")}>全部奏报</button>
                   <button onClick={() => setTab(3)}>
                     <TrendingUp size={16} />
@@ -606,7 +608,9 @@ export function Overview({
                   ))}
                 <div className="ov-row ov-links">
                   <button onClick={() => read("军务")}>各路军团</button>
-                  <button onClick={() => read("御前督战")}>御前督战</button>
+                  {!pinned("御前督战") && (
+                    <button onClick={() => read("御前督战")}>御前督战</button>
+                  )}
                   <button onClick={() => read("军报")}>军报簿</button>
                 </div>
                 <h4>未读军报 · {s.unread}</h4>

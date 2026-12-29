@@ -40,12 +40,12 @@ export function LeagueLink({ s, open }: { s: Game; open: () => void }) {
 
 type Props = {
   s: Game;
-  back: () => void;
+
   parley: (index: number) => void;
   locate: (target: number) => void;
   update: (fn: (g: Game) => string, msg: string) => void;
 };
-export function LeagueDesk({ s, back, parley, locate, update }: Props) {
+export function LeagueDesk({ s, parley, locate, update }: Props) {
   const z = s.league,
     list = z.members,
     lead = list[0],
@@ -116,7 +116,6 @@ export function LeagueDesk({ s, back, parley, locate, update }: Props) {
   return (
     <section ref={panel} className="relations pact league">
       <div className="league-title">
-        <button onClick={back}>‹ 邦交</button>
         <b>合纵连横</b>
         <small>声望 {s.glory}</small>
       </div>

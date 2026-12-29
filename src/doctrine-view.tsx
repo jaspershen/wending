@@ -219,7 +219,6 @@ export function RivalDesk({
       </section>
       <div className="rival-actions">
         <button onClick={() => spy(v.id)}>派遣密探</button>
-        <button onClick={() => defend(-1)}>返回军务</button>
       </div>
       <details className="watch-line">
         <summary>如何对付敌军</summary>

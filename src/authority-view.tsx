@@ -244,7 +244,7 @@ function Council({ s, update }: Props) {
   );
 }
 export function AuthorityDesk(props: Props) {
-  const { s, update, open } = props,
+  const { s, update } = props,
     a = s.authority,
     v = authority(s),
     [tab, setTab] = useState(0),
@@ -397,9 +397,6 @@ export function AuthorityDesk(props: Props) {
           )}
         </div>
       )}
-      <button className="wide" onClick={() => open("朝堂")}>
-        返回朝堂
-      </button>
     </section>
   );
 }

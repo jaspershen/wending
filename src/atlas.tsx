@@ -695,7 +695,7 @@ export function RealmProfile({
 }: {
   s: Game;
   info: Realm;
-  back: () => void;
+  back?: () => void;
   inspect: (id: number) => void;
   locate: (i: number) => void;
 }) {
@@ -715,10 +715,12 @@ export function RealmProfile({
   const throne = courtSeat(s, id);
   return (
     <section className="realm-profile" key={id}>
-      <button className="back-to-realms" onClick={back}>
-        <ArrowLeft size={16} />
-        全部势力
-      </button>
+      {back && (
+        <button className="back-to-realms" onClick={back}>
+          <ArrowLeft size={16} />
+          全部势力
+        </button>
+      )}
       <div
         className="realm-banner"
         style={{

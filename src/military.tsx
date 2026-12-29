@@ -1,3 +1,4 @@
+import { useSubpage } from "./navigation.tsx";
 import { shortStats } from "./ratings-view.tsx";
 import { marchFor, musterState } from "./authority.ts";
 import { useState } from "react";
@@ -235,13 +236,15 @@ export function ZonePanel({
   creating,
   select,
   back,
+  cancel,
   locate,
   move,
   enlist,
 }: Props & {
   creating: boolean;
   select: (i: number) => void;
-  back: () => void;
+  back?: () => void;
+  cancel: () => void;
   locate: (i: number) => void;
   move: () => void;
   enlist: () => void;
@@ -249,6 +252,10 @@ export function ZonePanel({
   const base = depot(s, city),
     z = district(city, s);
   const [mode, edit] = useState(creating ? 1 : 0);
+  useSubpage(
+    creating ? "" : ["", "调整辖区", "任命将领", "合并军区", "撤销军区"][mode],
+    () => (mode >= 3 ? edit(0) : select(city)),
+  );
   const members = z.cities.filter((i) => s.cities[i].owner === s.side);
   const [label, rename] = useState(creating ? "" : z.name.slice(0, -2));
   const [chief, appoint] = useState(creating ? -1 : z.chief),
@@ -394,9 +401,11 @@ export function ZonePanel({
           <button onClick={move}>军区调防</button>
           <button onClick={enlist}>军队招募</button>
         </div>
-        <button className="wide" onClick={back}>
-          全部军区
-        </button>
+        {back && (
+          <button className="wide" onClick={back}>
+            全部军区
+          </button>
+        )}
       </section>
     );
   const candidates = s.cities.flatMap((c, i) =>
@@ -558,7 +567,9 @@ export function ZonePanel({
       <small>军区将领负责辖区迎战。卸任后可编入野战军团。</small>
       {plan.error && <small className="caution">{plan.error}</small>}
       <div className="tabs">
-        <button onClick={() => (creating ? back() : select(city))}>取消</button>
+        <button onClick={() => (creating ? cancel() : select(city))}>
+          取消
+        </button>
         <button className="teal" disabled={!!plan.error} onClick={save}>
           {creating ? "设立军区" : mode === 2 ? "确认任命" : "保存辖区"}
         </button>
