@@ -9211,3 +9211,165 @@ details.spy-letter summary small {
   font-size: 12px;
   white-space: normal;
 }
+
+/* Imperial decisions, orders and annual records */
+.edict {
+  font-size: 15px;
+  line-height: 1.6;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #342b1f;
+}
+.edict > header {
+  display: block;
+  position: static;
+  height: auto;
+  background: linear-gradient(120deg, #153d3a, #2d6457);
+  color: #fff4cc;
+  border: 1px solid #bd9858;
+  padding: 14px;
+  border-radius: 5px;
+  margin-bottom: 10px;
+}
+.edict > header strong {
+  display: block;
+  font-size: 21px;
+  letter-spacing: 1px;
+  color: #ffdda1;
+}
+.edict > header p,
+.edict > header small {
+  color: #fff6de;
+  margin: 3px 0;
+}
+.edict > section,
+details.edict,
+.edict > details {
+  background: #fff9eb;
+  border: 1px solid #bea675;
+  border-radius: 5px;
+  padding: 10px;
+  margin: 10px 0;
+  min-width: 0;
+}
+.edict summary {
+  color: #174d44;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.65;
+  min-height: 26px;
+}
+.edict p {
+  font-size: 14px;
+  margin: 7px 0;
+  line-height: 1.65;
+}
+.edict small {
+  display: block;
+  line-height: 1.6;
+  font-size: 13px;
+  color: #655437;
+}
+.edict label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 9px 0;
+  font-size: 14px;
+}
+.edict input:not([type="checkbox"]),
+.edict select,
+.speedbar select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+  background: #fffdf4;
+  color: #283d35;
+  border: 1px solid #b69c67;
+  border-radius: 4px;
+  padding: 7px;
+  font-size: 16px;
+  min-height: 40px;
+}
+.edict select {
+  width: 100%;
+  margin: 7px 0;
+}
+.edict button.wide {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 44px;
+}
+.edict .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.edict .tabs button {
+  font-size: 14px;
+  line-height: 1.25;
+  min-width: 0;
+  padding: 6px 2px;
+  min-height: 43px;
+  white-space: normal;
+}
+.edict .ov-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.edict .ov-grid button {
+  min-height: 42px;
+}
+.edict .corps-order,
+.city-search .search-hit {
+  background: #fff9eb;
+  border: 1px solid #beaa7b;
+  width: 100%;
+  border-radius: 5px;
+  padding: 10px;
+  min-height: 44px;
+  color: #234d46;
+  text-align: left;
+  display: block;
+  white-space: normal;
+  margin-bottom: 7px;
+}
+.edict .corps-order {
+  display: flex;
+}
+.corps-order input {
+  width: 22px;
+  height: 22px;
+  accent-color: #245c50;
+}
+.ov-clock .speedbar {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  margin-bottom: 6px;
+  gap: 6px;
+}
+.map .map-order {
+  font-size: 14px;
+  min-width: 42px;
+  width: auto;
+  min-height: 34px;
+  padding: 0 5px;
+  color: #fff3d5;
+  border: 1px solid #b78e50;
+  border-radius: 4px;
+  background: #215248;
+}
+@media (max-width: 410px) {
+  .edict .tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .edict .tabs button {
+    min-height: 38px;
+  }
+  .ov-clock .speedbar select {
+    font-size: 14px;
+    min-height: 34px;
+    padding: 4px;
+  }
+}

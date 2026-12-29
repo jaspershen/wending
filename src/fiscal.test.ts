@@ -72,7 +72,7 @@ test("V43 升级逐项保留旧政令和战局，既往开支不追记", () => {
     s = decode(raw);
   assert.deepEqual(s, {
     ...withGovernors(JSON.parse(raw)),
-    version: 65,
+    version: 66,
     schisms: newSchisms(),
     league: newLeague(),
     arsenal: newArsenal(),

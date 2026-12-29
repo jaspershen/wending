@@ -83,7 +83,7 @@ export function newSurvey() {
   return {
     months: [] as Month[],
     pinned: [0, 1, 2, 3],
-    stops: [true, true, true, true, false, false, true, true],
+    stops: [true, true, true, false, false, false, true, true],
   };
 }
 export function closeMonth(s: Game) {
@@ -210,11 +210,29 @@ export function business(s: Game) {
   const rows: Notice[] = [];
   const add = (route: string, title: string, info: string, priority = 45) =>
     rows.push({ route, title, info, priority, key: route });
+  for (const w of s.conflicts)
+    if (!w.result && w.budget?.hold)
+      rows.push({
+        key: "war" + w.enemy,
+        route: "战争预算",
+        target: w.enemy,
+        title: realmName(s, w.enemy) + "战役 · 待复核",
+        priority: 10,
+        info: w.budget.hold,
+      });
+  const referrals = s.courtBook?.grants.filter((a) => a.ask);
+  if (referrals?.length)
+    add(
+      "中枢授权",
+      "中枢请旨 · " + referrals.length + " 件",
+      referrals[0].ask,
+      15,
+    );
   if (s.annals.pending) add("国史", s.annals.pending.key, "国史待裁", 24);
   if (s.chronicle.pending)
     add("天下纪事", s.chronicle.pending.kind, "纪事待裁", 25);
   if (!ministers(s).length)
-    add("补任中枢", "中枢待任", "补齐中枢，让大臣按旬上奏", 44);
+    add("补任中枢", "中枢待任", "补齐中枢，让大臣按旬上奏", 25);
   if (s.counsel.meeting) add("早朝", "继续朝议", s.counsel.meeting.topic, 27);
   const p = s.politics.petition;
   if (p)
@@ -282,7 +300,17 @@ export function approve(s: Game, ids: number[]) {
   if (g) Object.assign(s, g);
   return error;
 }
-export function runDay(s: Game, random = Math.random) {
+export function runSpan(s: Game, n: number, random = Math.random) {
+  for (let i = 0; i < n; i++) {
+    const note = runDay(s, random);
+    if (note) return note;
+  }
+  return "";
+}
+export function runDay(s: Game, random = Math.random, quiet = false) {
+  const pending = business(s)
+    .filter((x) => x.priority <= 15)
+    .map((x) => x.key + x.info);
   if (
     s.event ||
     s.ending ||
@@ -320,6 +348,10 @@ export function runDay(s: Game, random = Math.random) {
     (s.annals.pending && before[6] !== s.annals.pending)
   )
     return "有新史事待裁";
+  const newAsk = business(s).find(
+    (x) => x.priority <= 15 && !pending.includes(x.key + x.info),
+  );
+  if (newAsk) return newAsk.title;
   const notice = warnings(s).find(
     (w) => !seen.has(w.key) && (w.target !== undefined ? war : treasury),
   );
@@ -329,6 +361,7 @@ export function runDay(s: Game, random = Math.random) {
   );
   if (p) return (p.urgent ? "急奏" : "新奏") + " · " + subject(p.motion);
   if (month && s.day % 30 === 0) return "月初结算";
+  if (quiet) return "";
   if (army && before[0] !== s.reports[0]) return "收到新军报";
   if (
     foreign &&

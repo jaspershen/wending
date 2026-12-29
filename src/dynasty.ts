@@ -1,3 +1,4 @@
+import { successionFavor } from "./council.ts";
 import { record as inscribe } from "./annals.ts";
 import { cash as postCash } from "./accounts.ts";
 import { inactive } from "./careers.ts";
@@ -190,7 +191,10 @@ export function forecastHeir(s: Game, p: Prince) {
   const minor = age(s, p.birth) < 16,
     unnamed = !s.house.heir;
   const support =
-    Math.floor((virtue - 65) / 5) - (minor ? 3 : 0) - (unnamed ? 5 : 0);
+    successionFavor(s, p.name) +
+    Math.floor((virtue - 65) / 5) -
+    (minor ? 3 : 0) -
+    (unnamed ? 5 : 0);
   const glory = clamp(
     Math.round(s.glory * 0.65 + virtue * 0.35) -
       (minor ? 6 : 0) -
@@ -258,6 +262,11 @@ function succeed(s: Game, reason: Reign["reason"]) {
   h.health = 100;
   h.care = -1;
   h.politics = effect.politics;
+  if (s.courtBook) {
+    s.courtBook.ward = "";
+    s.courtBook.palace = 0;
+    s.courtBook.audience = -1;
+  }
   h.children = [];
   h.heir = "";
   births(s, false);

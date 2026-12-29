@@ -1,3 +1,4 @@
+import { relay } from "./council.ts";
 import { cash as postCash, ceilingError } from "./accounts.ts";
 import { type Game, log, clamp } from "./game.ts";
 import { roads, seats } from "./prefectures.ts";
@@ -136,7 +137,8 @@ export function quote(s: Game, r: Line, net = network(s, id(r.from))) {
     Math.floor(
       (Math.max(farm, craft) + market + buyer) *
         (end.owner === s.side ? 0.55 : 0.85) -
-        5 * steps,
+        5 * steps +
+        12 * path.filter((i) => relay(s, i)).length,
     ),
   );
   return { path, cost, duty, goods: farm >= craft ? "粮蔬" : "器物", reason };

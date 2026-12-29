@@ -1,3 +1,4 @@
+import { Review } from "./council-view.tsx";
 import { reign } from "./era.ts";
 import { dual } from "./era.ts";
 import { court } from "./foreign-state.ts";
@@ -212,6 +213,7 @@ export function HistoryDesk({ s, update, open }: Props) {
           </span>
         </div>
       </div>
+      <Review s={s} />
       <div className="tabs">
         {[p ? "大事 1" : "大事", "编年", "人物"].map((t, i) => (
           <button

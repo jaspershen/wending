@@ -1,3 +1,4 @@
+import { exposed, strategicPressure } from "./council.ts";
 import { engagedHost } from "./encounter.ts";
 import { type Plan, threatScore, planOrders, validPlan } from "./doctrine.ts";
 import { modifiers } from "./foreign-state.ts";
@@ -98,10 +99,16 @@ export function mobilize(
           owner: c.owner,
           origin,
           target,
-          score: threatScore(s, c.owner, target, score),
+          score: threatScore(s, c.owner, target, score) - exposed(s, target),
         };
       });
   });
+  const pressure = new Map(
+    [...new Set(borders.map((x) => x.owner))].map((id) => [
+      id,
+      strategicPressure(s, id),
+    ]),
+  );
   const joint =
     s.difficulty === 2 ||
     (s.difficulty === 1 &&
@@ -132,6 +139,7 @@ export function mobilize(
       (s.authority.crisis && !i && owner === 1 ? 12 : 0) +
       (joint && i === 1 && !partners.has(owner) ? 4 : 0) +
       (s.wars[owner] ? 2 : 0) +
+      (pressure.get(owner) ?? 0) +
       modifiers(s, owner).aggression +
       (joint &&
       i === 1 &&

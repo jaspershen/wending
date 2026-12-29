@@ -80,7 +80,19 @@ async function write(key: string, json: string) {
 let pending = Promise.resolve();
 export async function save(s: Game, slot: Slot = "auto") {
   if (!valid(s)) throw new SaveError("状态异常，未写入存档");
+  return enqueue(JSON.stringify(s), slot);
+}
+// Checkpoints and automatic saves capture the same immutable turn.
+export async function persistTurn(s: Game) {
+  if (!valid(s)) throw new SaveError("状态异常，未写入存档");
   const json = JSON.stringify(s);
+  const jobs = [];
+  if (!s.ending && !s.event && !s.battle && !s.defenses.length)
+    jobs.push(enqueue(json, "checkpoint"));
+  jobs.push(enqueue(json, "auto"));
+  await Promise.all(jobs);
+}
+function enqueue(json: string, slot: Slot) {
   const entry = { key: keyFor(slot, SAVE_VERSION), json };
   if (slot === "auto") leaving = entry;
   const task = pending

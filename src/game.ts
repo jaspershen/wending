@@ -1,3 +1,9 @@
+import {
+  type CourtBook,
+  governingDay,
+  sound,
+  battleReview,
+} from "./council.ts";
 import { type Policy, validPolicy, refillDay } from "./replacement.ts";
 import { permit, charge, reviewBudgets, fromCapital } from "./war-budget.ts";
 import { registerCaptives, takeBatch } from "./prisoners.ts";
@@ -542,13 +548,14 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 65;
+export const SAVE_VERSION = 66;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
 export function fresh() {
   return {
     version: SAVE_VERSION,
+    ...({} as { courtBook?: CourtBook }),
     authority: newAuthority(),
     annals: newAnnals(),
     foreign: newForeign(),
@@ -3109,6 +3116,7 @@ export function advance(
     embassyTurn(s);
     processIntel(s);
     if (!s.ending) {
+      governingDay(s);
       reviewBudgets(s);
       refillDay(s);
       runTheaters(s);
@@ -4317,6 +4325,7 @@ export function finish(
     );
   if (captive)
     note(b, "俘获敌将" + b.rival + "，可在「外交 → 俘虏」招降或释放。");
+  battleReview(s, b, result);
   afterAction(s, b, win);
   b.outcome = result;
   inscribe(
@@ -6304,6 +6313,7 @@ export function valid(obj: unknown): obj is Game {
     !validLeague(s) ||
     !validArsenal(s) ||
     !validSurvey(s) ||
+    !sound(s) ||
     !validRivals(s) ||
     !validCalendar(s) ||
     !validEmbassy(s) ||

@@ -1,3 +1,4 @@
+import { reliefOdds, odds } from "./council.ts";
 import { dual } from "./era.ts";
 import { OrdersHint } from "./doctrine-view.tsx";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import {
   relieve,
 } from "./game.ts";
 import { type Invasion, strengthOf } from "./invasions.ts";
-import { suggestions, pressure, type ReliefOption } from "./blockade.ts";
+import { pressure, type ReliefOption } from "./blockade.ts";
 type Props = {
   s: Game;
   r: Invasion;
@@ -21,7 +22,7 @@ export function SiegeDesk({ s, r, update }: Props) {
     h = r.siege,
     days = h ? s.day - h.since : 0,
     remaining = r.march?.food ?? 99;
-  const list = suggestions(s, r);
+
   const [all, expand] = useState(false);
   const candidates = commandCandidates(s, undefined, true).sort(
     (i, j) => s.officers[j].skill - s.officers[i].skill,
@@ -29,6 +30,7 @@ export function SiegeDesk({ s, r, update }: Props) {
   const [leader, set] = useState(
     candidates.find((i) => i !== 0) ?? candidates[0] ?? -1,
   );
+  const list = reliefOdds(s, r, leader);
   const [chosen, pick] = useState<ReliefOption | null>(null);
   const [value, write] = useState("");
   const n = /^\d+$/.test(value) ? Number(value) : 0;
@@ -103,7 +105,7 @@ export function SiegeDesk({ s, r, update }: Props) {
       <section className="watch-line">
         <strong>就近驰援 · 按抵达时间排序</strong>
         <small>
-          点选一营或待命军团，城中同时固守。折算战力按亲军五倍、禁军三倍，未计将略与地形。
+          点选一营或待命军团，城中同时固守。按主将、守军、城防和敌军战力粗估，未计途中损耗与临阵变数。
         </small>
         {(all ? list : list.slice(0, 3)).map((o, i) => {
           const late = o.days >= p.days || o.days >= remaining;
@@ -124,7 +126,7 @@ export function SiegeDesk({ s, r, update }: Props) {
               </div>
               <small>
                 {o.key !== undefined ? s.cities[o.origin].name + " · " : ""}
-                {fmt(o.count)} 人 · 折算 {fmt(o.power)} ·{" "}
+                {fmt(o.count)} 人 · {late ? "" : "估计胜算 " + o.rate + "% · "}{" "}
                 <span className={late ? "caution" : ""}>
                   {late
                     ? "恐赶不上"
@@ -184,6 +186,12 @@ export function SiegeDesk({ s, r, update }: Props) {
                   {max?.name}可调 {fmt(strength(s, chosen.rows[0].source))}{" "}
                   人，至少一千。当前折算{" "}
                   {fmt(Math.round((n * chosen.power) / chosen.count))}。
+                  {n >= 1000 &&
+                    n <= strength(s, chosen.rows[0].source) &&
+                    chosen.days < Math.min(p.days, remaining) &&
+                    "改令后估计胜算 " +
+                      odds(s, r, (n * chosen.power) / chosen.count, leader) +
+                      "%。"}
                   {n * chosen.power < strengthOf(r) * chosen.count && (
                     <span className="caution">战力低于来敌。</span>
                   )}

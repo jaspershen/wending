@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
-import { type Game, fmt, date, advance } from "./game.ts";
+import { type Game, fmt, date } from "./game.ts";
 import { author, subject, due, evaluate } from "./deliberation.ts";
 import { observe } from "./watch.ts";
 import { realmName } from "./foreign.ts";
@@ -37,6 +37,7 @@ import {
   approve,
   preview,
   runDay,
+  runSpan,
   type Notice,
 } from "./overview.ts";
 
@@ -303,6 +304,8 @@ export function Overview({
   const [setup, configure] = useState(false),
     [left, remaining] = useState(0),
     [span, limit] = useState(30),
+    [rate, setRate] = useState(1),
+    [until, setUntil] = useState(0),
     [reason, explain] = useState("");
   useSubpage(setup ? "常用与停表" : "", () => configure(false));
   const pinned = (name: string) =>
@@ -322,6 +325,16 @@ export function Overview({
       s.unread,
       0,
     ];
+  const arrivals = (g: Game) =>
+    [
+      ...g.rescues.map((f) => f.arrival),
+      ...g.moves.map((m) => m.arrival),
+      ...g.legions.filter((a) => a.routes.length).map((a) => a.ready),
+      ...g.fronts.flatMap((f) => [
+        f.arrival,
+        ...f.pending.map((p) => p.arrival),
+      ]),
+    ].filter((d) => d > g.day);
   const read = (route: string, id?: number) => {
     remaining(0);
     visit(route, id);
@@ -340,28 +353,50 @@ export function Overview({
       if (document.hidden) return pause();
       update(
         (g) => {
-          const message = runDay(g);
+          const prior = g.conflicts.filter((w) => !w.result);
+          const arrival = until === 1 ? Math.min(...arrivals(g)) : Infinity;
+          const message =
+            runDay(g, Math.random, until !== 0) ||
+            (until === 1 && (g.day >= arrival || !arrivals(g).length)
+              ? "部队行程结束"
+              : until === 2 &&
+                  prior.some(
+                    (w) =>
+                      !g.conflicts.some(
+                        (n) =>
+                          n.enemy === w.enemy &&
+                          n.started === w.started &&
+                          !n.result,
+                      ),
+                  )
+                ? "已有战事结束"
+                : until === 3 && g.day % 30 === 0
+                  ? "已到下月"
+                  : until === 4 && g.day % 360 === 180
+                    ? "已到新年"
+                    : "");
           if (message || left === 1) stop(message || "已到连续推进上限");
           else remaining(left - 1);
         },
         "",
         true,
       );
-    }, 500);
+    }, 500 / rate);
     return () => {
       clearTimeout(t);
       document.removeEventListener("visibilitychange", pause);
     };
-  }, [left, s]);
+  }, [left, s, rate, until]);
   const single = (n: number) =>
     update(
       (g) => {
         const d = g.day;
-        advance(g, n, Math.random, true);
+        const message = runSpan(g, n);
         explain(
-          g.day - d < n
-            ? "推进 " + (g.day - d) + " 日后收到新消息"
-            : "已推进 " + n + " 日",
+          message ||
+            (g.day - d < n
+              ? "推进 " + (g.day - d) + " 日后收到新消息"
+              : "已推进 " + n + " 日"),
         );
       },
       "",
@@ -452,7 +487,7 @@ export function Overview({
               ))}
             </div>
             <small>
-              战斗、使臣入朝、军团请旨、待裁史事等要事始终停表。关闭御览台或切到后台也会停止。
+              选择抵达、停战或日期时最多推一年，略过例行军报与来信。预算告急、战斗、使臣入朝、军团请旨、待裁史事等要事始终停表。关闭御览台或切到后台也会停止。
             </small>
             <div className="ov-row">
               <label>
@@ -462,7 +497,7 @@ export function Overview({
                   value={span}
                   onChange={(e) => limit(+e.target.value)}
                 >
-                  {[10, 30, 90].map((n) => (
+                  {[10, 30, 90, 180, 360].map((n) => (
                     <option key={n} value={n}>
                       {n} 日
                     </option>
@@ -522,11 +557,26 @@ export function Overview({
                 )}
                 <h4>
                   <ScrollText size={16} />
-                  待办与奏报
+                  请示与待办
                 </h4>
-                {tasks.map((n) => (
-                  <Line key={n.key} n={n} visit={read} />
-                ))}
+                {tasks
+                  .filter((n) => n.priority < 30)
+                  .map((n) => (
+                    <Line key={n.key} n={n} visit={read} />
+                  ))}
+                {tasks.some((n) => n.priority >= 30) && (
+                  <details className="edict">
+                    <summary>
+                      例行通知 · {tasks.filter((n) => n.priority >= 30).length}{" "}
+                      件
+                    </summary>
+                    {tasks
+                      .filter((n) => n.priority >= 30)
+                      .map((n) => (
+                        <Line key={n.key} n={n} visit={read} />
+                      ))}
+                  </details>
+                )}
                 {papers.length > urgent.length && (
                   <button className="ov-line" onClick={() => setTab(1)}>
                     常奏待批 · {papers.length - urgent.length} 封
@@ -639,6 +689,38 @@ export function Overview({
         )}
       </div>
       <div className="ov-clock">
+        {!left && (
+          <div className="speedbar">
+            <select
+              aria-label="时间倍速"
+              value={rate}
+              onChange={(e) => setRate(+e.target.value)}
+            >
+              {[1, 2, 5, 10].map((x) => (
+                <option key={x} value={x}>
+                  {x} 倍速
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="推进目标"
+              value={until}
+              onChange={(e) => setUntil(+e.target.value)}
+            >
+              {[
+                "最多 " + span + " 日",
+                "部队抵达",
+                "一场战争结束",
+                "下月初一",
+                "新年正月",
+              ].map((x, i) => (
+                <option key={i} value={i}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {(!!left || reason) && (
           <small role="status">
             {left ? dual(s) + " · 还将推进至多 " + left + " 日" : reason}
@@ -658,7 +740,11 @@ export function Overview({
               onClick={() => {
                 configure(false);
                 explain("");
-                remaining(span);
+                if (until === 1 && !arrivals(s).length)
+                  return explain("暂无在途部队");
+                if (until === 2 && !s.conflicts.some((w) => !w.result))
+                  return explain("尚无战事");
+                remaining(until ? 360 : span);
               }}
             >
               <ChevronsRight size={16} />

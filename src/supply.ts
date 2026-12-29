@@ -1,3 +1,4 @@
+import { freightLoss } from "./council.ts";
 import { permit, charge } from "./war-budget.ts";
 import { cash as postCash } from "./accounts.ts";
 import { meal } from "./arms.ts";
@@ -94,7 +95,9 @@ export function roadTo(s: Game, target: number, local = false) {
 }
 export function freight(s: Game, b: Front, load: number, local = false) {
   const route = roadTo(s, b.target, local);
-  const waste = Math.ceil((load * Math.min(20, route.days * 2)) / 100);
+  const waste = Math.ceil(
+    (load * freightLoss(s, route.path, route.days)) / 100,
+  );
   const cost = local ? Math.ceil(load / 5) : 0;
   const error =
     !b.train || b.train.convoy

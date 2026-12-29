@@ -361,6 +361,8 @@ const migrations: Record<
   // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
   // Unclassified prisoners from older saves are materialized on first disposition.
   // War ceilings and replacement policies are opt-in, including for wars in progress.
+  // The court register is created on first use. Never grant authority retroactively.
+  65: (old) => ({ ...old, version: 66 }),
   64: (old) => ({ ...old, version: 65 }),
   63: (old) => {
     if (!record(old.revenue)) invalid();

@@ -1,3 +1,4 @@
+import { Palace } from "./council-view.tsx";
 import { dual } from "./era.ts";
 import { useState } from "react";
 import { Crown, BookOpen, Landmark, Swords, ScrollText } from "lucide-react";
@@ -109,6 +110,7 @@ export function House({ s, records, update }: Props) {
           <span>{h.heir ? rank(s) + " " + h.heir : "未立" + rank(s)}</span>
         </small>
       </div>
+      <Palace s={s} update={update} />
       <div className="tabs court-tabs">
         {["教养", "传位", "纪事" + (h.unread ? " " + h.unread : "")].map(
           (t, i) => (

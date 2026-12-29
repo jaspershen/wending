@@ -1,3 +1,4 @@
+import { strategicPressure } from "./council.ts";
 import { engagedHost } from "./encounter.ts";
 import { HostInfo } from "./encounter-view.tsx";
 import { useState } from "react";
@@ -110,6 +111,14 @@ export function RivalDesk({
           : "驻营";
   return (
     <section className="watch-desk rival-desk">
+      {!!s.courtBook?.surveys.length && (
+        <details className="edict">
+          <summary>敌国互援 · {s.courtBook.surveys.length} 报</summary>
+          {s.courtBook.surveys.map((e, i) => (
+            <p key={i}>{e.text}</p>
+          ))}
+        </details>
+      )}
       <div className="rival-list">
         {living.map((n) => {
           const active = s.invasions.some((r) => r.owner === n.id);
@@ -134,6 +143,13 @@ export function RivalDesk({
           <span>{status}</span>
         </div>
         <div>
+          {s.day >= 210 && s.difficulty > 0
+            ? (strategicPressure(s, v.id) > 1
+                ? "伺机出兵"
+                : strategicPressure(s, v.id) < 0
+                  ? "倾向自保"
+                  : "常备") + " · "
+            : ""}
           {count} 州 · 擅长{landNames[school.land]}
           <span>
             {v.wins} 胜 {v.losses} 负

@@ -1,3 +1,4 @@
+import { Forecast } from "./council-view.tsx";
 import { useState, useRef, useLayoutEffect } from "react";
 import { Flag } from "lucide-react";
 import {
@@ -137,7 +138,8 @@ export function CampaignDesk({
       : [],
   );
   const [enemy, select] = useState(
-    s.conflicts.find((w) => !w.result && w.budget?.hold)?.enemy ??
+    (ids.includes(selected) ? selected : undefined) ??
+      s.conflicts.find((w) => !w.result && w.budget?.hold)?.enemy ??
       (ids.includes(selected)
         ? selected
         : (ids.find((i) => s.wars[i]) ?? (ids.includes(3) ? 3 : ids[0]))),
@@ -504,6 +506,7 @@ function Desk({
             <small>
               按敌情、将领、兵种、目标与难度估算，含攻城器械预留。实际战况会变，预备兵不提前征调。
             </small>
+            <Forecast s={s} extra={q.silver} grain={q.grain} />
             {risk && (
               <b className="war-alert">按推演可能超出授权，中途需再请示。</b>
             )}

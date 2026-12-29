@@ -1,3 +1,4 @@
+import { rankOf } from "./patents.ts";
 import { general } from "./ratings.ts";
 import { GeneralStats, shortStats } from "./ratings-view.tsx";
 import { frontier, frontierIndex, hetao } from "./frontier.ts";
@@ -413,10 +414,16 @@ export function CitySearch({
   s,
   locate,
   ids,
+  personnel,
+  dispatch,
+  realm,
 }: {
   s: Game;
   locate: (i: number) => void;
   ids?: number[];
+  personnel?: (id: number) => void;
+  dispatch?: (id: number) => void;
+  realm?: (id: number) => void;
 }) {
   const [text, setText] = useState("");
   const query = text.trim();
@@ -429,25 +436,90 @@ export function CitySearch({
       c.owner === 10 ? "湖南武平军" : c.owner === 2 ? "契丹" : "",
     ].some((t) => t.includes(query));
   });
+  const officers =
+    query && personnel
+      ? s.officers.flatMap((o, i) => (i && o.name.includes(query) ? [i] : []))
+      : [];
+  const forces = [...s.legions, ...s.fronts].filter(
+    (b) => query && dispatch && b.banner?.name.includes(query),
+  );
+  const nations =
+    query && realm
+      ? [...new Set(s.cities.map((c) => c.owner))].filter((i) =>
+          realmName(s, i).includes(query),
+        )
+      : [];
   return (
     <section className="city-search">
       <label>
         <input
           type="search"
-          placeholder="州名、别称、今地或势力"
+          placeholder={
+            ids ? "州名、别称、今地或势力" : "州府、将领、军团或势力"
+          }
           aria-label="搜索州府"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <b>{found.length} 城</b>
+        <b>
+          {ids
+            ? found.length + " 城"
+            : found.length +
+              officers.length +
+              forces.length +
+              nations.length +
+              " 项"}
+        </b>
       </label>
-      {found.length === 0 && <p>未找到州府，请试试简体州名或所属势力。</p>}
-      <div className="realm-columns realm-head">
-        <span>州府</span>
-        <span>{ids ? "城防" : "势力"}</span>
-        <span>防区兵力</span>
-        <span>人口</span>
-      </div>
+      {nations.map((i) => (
+        <button className="search-hit" key={i} onClick={() => realm?.(i)}>
+          势力 · {realmName(s, i)} ›
+        </button>
+      ))}
+      {forces.map((a) => (
+        <button
+          className="search-hit"
+          key={a.banner!.id}
+          onClick={() => dispatch?.(a.banner!.id)}
+        >
+          军团 · {a.banner!.name} ·{" "}
+          {s.cities["city" in a ? a.city : a.target].name} ›
+        </button>
+      ))}
+      {officers.map((i) => {
+        const rank = rankOf(s, s.officers[i].id),
+          a = [...s.legions, ...s.fronts, ...s.rescues, ...s.defenses].find(
+            (a) => a.leader === i || a.deputy === i || a.support.includes(i),
+          );
+        return (
+          <button className="search-hit" key={i} onClick={() => personnel?.(i)}>
+            将领 · {s.officers[i].name} · {general(s, i).age} 岁 · 忠诚{" "}
+            {s.officers[i].loyal}
+            <small>
+              {rank.active ? rank.ranks[rank.office] + " · " : ""}
+              {a
+                ? (a.banner?.name ?? "出征") +
+                  " · " +
+                  s.cities["city" in a ? a.city : a.target].name +
+                  " · " +
+                  (a.banner?.mission?.status ?? ("city" in a ? "驻营" : "作战"))
+                : (posting(s, i) || "在野") + " · 将录与交游"}{" "}
+              ›
+            </small>
+          </button>
+        );
+      })}
+      {!(found.length + officers.length + forces.length + nations.length) && (
+        <p>未找到，请试试简称或别名。</p>
+      )}
+      {!!found.length && (
+        <div className="realm-columns realm-head">
+          <span>州府</span>
+          <span>{ids ? "城防" : "势力"}</span>
+          <span>防区兵力</span>
+          <span>人口</span>
+        </div>
+      )}
       {found.map((i) => {
         const base = s.cities[i].owner === s.side ? depot(s, i) : i;
         const c = s.cities[i],

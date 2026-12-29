@@ -1,3 +1,4 @@
+import { Sponsor } from "./council-view.tsx";
 import { GeneralStats } from "./ratings-view.tsx";
 import { dual } from "./era.ts";
 import { realmName } from "./foreign.ts";
@@ -496,6 +497,7 @@ export function Careers({ s, initial, update }: Props & { initial: number }) {
                           </option>
                         ))}
                       </select>
+                      <Sponsor s={s} update={update} id={id} peer={peer} />
                       <Compatibility s={s} team={[id, peer]} />
                       {t && t.teacher === s.officers[peer]?.id
                         ? row("出师", "解除师徒之约")

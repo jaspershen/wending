@@ -1,3 +1,6 @@
+import { Mandates, AtlasOrders } from "./council-view.tsx";
+import { CampaignDesk } from "./planning-view.tsx";
+import { warnings as alertsFor, runSpan } from "./overview.ts";
 import { MenuStack, useMenus } from "./navigation.tsx";
 import { enemyLosses } from "./war.ts";
 import { DuelOrders } from "./encounter-view.tsx";
@@ -91,7 +94,7 @@ import {
   Position,
   Deployment,
 } from "./campaign.tsx";
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { useMemo, useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Coins,
@@ -132,7 +135,6 @@ import {
   raidStrength,
   guardsAt,
   districtDefense,
-  advance,
   army,
   rations,
   fmt,
@@ -176,7 +178,7 @@ import {
   districts,
 } from "./atlas.tsx";
 import { realms, inks } from "./realms.ts";
-import { save, read, latest, type Slot } from "./store.ts";
+import { persistTurn, save, read, latest, type Slot } from "./store.ts";
 import { decode, SaveError } from "./migration.ts";
 function message(e: unknown) {
   return e instanceof SaveError
@@ -498,8 +500,11 @@ function App({
     open("军队招募");
   }
   const [country, setCountry] = useState(0);
-  const all = realms(s);
-  const capitals = new Set(all.map((r) => courtSeat(s, r.id)));
+  const all = useMemo(() => realms(s), [s]);
+  const capitals = useMemo(
+    () => new Set(all.map((r) => courtSeat(s, r.id))),
+    [s, all],
+  );
   function inspect(id: number) {
     setCountry(id);
     open("势力详情", id !== country);
@@ -605,6 +610,15 @@ function App({
     )
       open("天下纪事");
     else if (
+      close &&
+      !busy &&
+      !g.event &&
+      !g.battle &&
+      !g.ending &&
+      menus.parents.at(-1)?.scene === "皇帝御览台"
+    )
+      menus.back();
+    else if (
       (close && scene !== "皇帝御览台") ||
       g.event ||
       g.ending ||
@@ -628,22 +642,23 @@ function App({
   const [showForces, setForces] = useState(true);
   const [chosenForce, setChosenForce] = useState(0);
   const tactical = zoom >= 3 && showForces;
-  const rows =
-    !b && (tactical || scene === "兵势" || scene === "兵力部署")
-      ? deployments(s)
-      : [];
+  const showRows = !b && (tactical || scene === "兵势" || scene === "兵力部署");
+  const rows = useMemo(() => (showRows ? deployments(s) : []), [s, showRows]);
   const theaterTown = rows[chosenForce]?.target ?? city;
-  const layout =
-    tactical && !b
-      ? placeForces(
-          s,
-          rows,
-          width,
-          height,
-          panel && !defense ? city : -1,
-          capitals,
-        )
-      : null;
+  const layout = useMemo(
+    () =>
+      tactical && !b
+        ? placeForces(
+            s,
+            rows,
+            width,
+            height,
+            panel && !defense ? city : -1,
+            capitals,
+          )
+        : null,
+    [tactical, b, s, rows, width, height, panel, defense, city, capitals],
+  );
   function showDeployment(d: MapForce) {
     setChosenForce(rows.indexOf(d));
     open("兵力部署");
@@ -666,14 +681,18 @@ function App({
         );
     }
   }
-  const named = labels(
-    s,
-    panel ? city : -1,
-    width,
-    height,
-    zoom === 1,
-    capitals,
-    layout?.boxes,
+  const named = useMemo(
+    () =>
+      labels(
+        s,
+        panel ? city : -1,
+        width,
+        height,
+        zoom === 1,
+        capitals,
+        layout?.boxes,
+      ),
+    [s, panel, city, width, height, zoom, capitals, layout],
   );
   const keepCenter = useRef<[number, number] | null>(null);
   function changeZoom(next: number) {
@@ -719,8 +738,12 @@ function App({
     chooseCorps(id);
     open("军团调度");
   }
+  const [warFocus, focusWar] = useState(-1);
   function visit(route: string, id = -1) {
     switch (route) {
+      case "战争预算":
+        focusWar(id);
+        return open("战役筹划");
       case "市集购粮":
         return finance(2);
       case "补任中枢":
@@ -854,6 +877,7 @@ function App({
         readCareer(careerId);
         focusOfficial(officialName);
         setChosenForce(chosenForce);
+        focusWar(warFocus);
         setLesson(lesson);
       },
       !!busy || next === "黄袍加身",
@@ -949,10 +973,8 @@ function App({
   useLayoutEffect(() => {
     // Keep a playable position before a blocking event or battle. A loss
     // may be saved in the auto slot, but never replaces this checkpoint.
-    if (!s.ending && !s.event && !s.battle && !s.defenses.length)
-      save(s, "checkpoint").catch(failed);
     if (s !== initial)
-      save(s)
+      persistTurn(s)
         .then(() => setWriteFailed(false))
         .catch((e) => {
           setWriteFailed(true);
@@ -1043,6 +1065,14 @@ function App({
       failed(e);
     }
   }
+  const alertCount = useMemo(
+    () =>
+      alertsFor(s).length +
+      urgentCount +
+      s.conflicts.filter((w) => !w.result && w.budget?.hold).length +
+      (s.courtBook?.grants.filter((a) => a.ask).length ?? 0),
+    [s, urgentCount],
+  );
   const metrics = [
     [Coins, "白银", s.money],
     [Wheat, "粮草", s.grain],
@@ -1117,7 +1147,7 @@ function App({
                   : name === "政令"
                     ? jump("内政")
                     : name === "兵力"
-                      ? military(3)
+                      ? jump("军务")
                       : finance(name === "粮草" ? 2 : 0)
               }
             >
@@ -1320,6 +1350,18 @@ function App({
             {alert}
             <ChevronRight size={15} />
           </button>
+        ) : !defense && alertCount > urgentCount ? (
+          <button
+            className="objective risk-alert"
+            onClick={() => {
+              changeOverviewTab(0);
+              open("皇帝御览台");
+            }}
+          >
+            <ScrollText size={16} />
+            {s.invasions.length ? "军情与待办" : "要务待裁"} · {alertCount}
+            <ChevronRight size={15} />
+          </button>
         ) : !defense && urgentCount ? (
           <button className="objective risk-alert" onClick={() => hall(0)}>
             <ScrollText size={16} />
@@ -1494,9 +1536,9 @@ function App({
           >
             <Focus />
           </button>
-          <button className="lookup" onClick={() => open("查找州府")}>
+          <button className="lookup" onClick={() => open("天下检索")}>
             <Search />
-            查城
+            搜索
           </button>
           <button
             className="forces-key"
@@ -1530,6 +1572,9 @@ function App({
                       : "州城"}
                 </small>
               </div>
+              <button className="map-order" onClick={() => open("军令与驿路")}>
+                军令
+              </button>
               <button aria-label="收起" onClick={() => show(false)}>
                 <X size={18} />
               </button>
@@ -1638,15 +1683,15 @@ function App({
         <button
           className="date ov-entry"
           aria-label="皇帝御览台"
-          onClick={() => open("皇帝御览台")}
+          onClick={() => {
+            if (alertCount) changeOverviewTab(0);
+            open("皇帝御览台");
+          }}
         >
           <small>
             <Crown size={14} />
-            {s.calendar.petition ? "请议改元" : "御览台"}
-            {s.invasions.length + urgentCount > 0 && (
-              <i>{s.invasions.length + urgentCount}</i>
-            )}{" "}
-            <ChevronRight size={13} />
+            {s.calendar.petition ? "请议改元" : alertCount ? "待裁" : "御览台"}
+            {alertCount > 0 && <i>{alertCount}</i>} <ChevronRight size={13} />
           </small>
           <strong>{date(s.day)}</strong>
           <span className="era-current">{reign(s)}</span>
@@ -1655,7 +1700,14 @@ function App({
           <button
             onClick={() => {
               tell("");
-              update((g) => advance(g, step, Math.random, true), "", true);
+              update(
+                (g) => {
+                  const msg = runSpan(g, step);
+                  if (msg) say(msg);
+                },
+                "",
+                true,
+              );
             }}
           >
             推进{stepText}
@@ -1687,7 +1739,7 @@ function App({
                 ? "war"
                 : scene === "皇帝御览台"
                   ? "ov-modal"
-                  : scene.includes("势力") || scene === "查找州府"
+                  : scene.includes("势力") || scene === "天下检索"
                     ? "realm-modal"
                     : ""
             }
@@ -1709,6 +1761,31 @@ function App({
                   visit={visit}
                   tab={overviewTab}
                   setTab={changeOverviewTab}
+                />
+              )}
+              {scene === "战役筹划" && (
+                <CampaignDesk
+                  s={s}
+                  update={update}
+                  selected={warFocus}
+                  enlist={() => enlist()}
+                />
+              )}
+              {scene === "中枢授权" && (
+                <Mandates
+                  s={s}
+                  update={update}
+                  appoint={() => court()}
+                  orders={() => open("战区与会战")}
+                />
+              )}
+              {scene === "军令与驿路" && (
+                <AtlasOrders
+                  s={s}
+                  update={update}
+                  city={city}
+                  defend={() => military(0, city)}
+                  locate={locate}
                 />
               )}
               {scene === "军团调度" && (
@@ -1787,7 +1864,18 @@ function App({
                   enlist={() => enlist(depot(s, city))}
                 />
               )}
-              {scene === "查找州府" && <CitySearch s={s} locate={locate} />}
+              {scene === "天下检索" && (
+                <CitySearch
+                  s={s}
+                  locate={locate}
+                  personnel={(i) => {
+                    readCareer(i);
+                    open("将录与交游");
+                  }}
+                  dispatch={dispatchUnit}
+                  realm={inspect}
+                />
+              )}
               {scene === "附庸与纳土" && (
                 <VassalDesk
                   s={s}
@@ -2040,6 +2128,10 @@ function App({
                     左上角「返回」回到上一层，右上角「×」直接回到地图。电脑上也可按
                     Esc
                     逐层返回。平级标签可直接切换。遇到必须裁决的军报、战斗或朝廷大事，请先处理。
+                  </p>
+                  <h3>新政与军令</h3>
+                  <p>
+                    点地图「搜索」查州、将领、势力与军团。选州点「军令」移驻多军、出击或设驿。点日期查看分级待办，选择倍速、日期或停表目标。朝堂可设中枢授权，宗室安排后宫教养，国史看帝王考评与战场复盘。将录的交游页可以保举同僚。国家财政与战役筹划显示钱粮预估。
                   </p>
                   <h3>皇帝御览台</h3>
                   <p>
@@ -2827,6 +2919,16 @@ function App({
                   <StoryLink s={s} open={() => open("天下纪事")} />
                   <HouseLink s={s} open={() => household()} />
                   <CourtLink s={s} open={() => court()} />
+                  <button
+                    className="wide watch-link"
+                    onClick={() => open("中枢授权")}
+                  >
+                    中枢授权{" "}
+                    <span>
+                      {s.courtBook?.grants.filter((a) => a.enabled).length ?? 0}{" "}
+                      职代办 ›
+                    </span>
+                  </button>
                   <PatentLink s={s} open={() => patents()} />
                   <Position s={s} city={city} update={update} />
 
@@ -2972,7 +3074,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.69.1　{cache}</p>
+                  <p>陈桥风云　V0.79　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

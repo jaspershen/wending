@@ -1,3 +1,4 @@
+import { Forecast } from "./council-view.tsx";
 import { dual } from "./era.ts";
 import { useState } from "react";
 import { Landmark } from "lucide-react";
@@ -531,6 +532,7 @@ export function FiscalDesk({ s, update }: Props) {
           未清本息 <span>{fmt(dueBy(s, Infinity))} 两</span>
         </div>
       </div>
+      <Forecast s={s} />
       {due > 0 && (
         <button className="wide caution" onClick={() => pick(1)}>
           逾期 {fmt(due)} 两 · 查看国债
