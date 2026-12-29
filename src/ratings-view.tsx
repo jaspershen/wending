@@ -42,7 +42,7 @@ export function GeneralStats({
       {explain && (
         <div className="age-effect">
           {g.age} 岁 · 年龄修正　战力 {delta(g.vigor)}　防守{" "}
-          {delta(g.experience)}
+          {delta(g.experience)} · 武学修为对攻防各 +{g.martial}
           {g.injury > 0 && " · 负伤，战防与鼓舞各 −8"}
           <p>
             各项满分 100。25 至 35 岁进攻加成最高，45 至 60

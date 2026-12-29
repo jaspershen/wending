@@ -40,6 +40,7 @@ export type Roll = {
   taken: number;
   xp: number;
   veterans: number;
+  exercise?: { left: number; size: number };
   gear: number[];
   mode: number;
   history: Entry[];
@@ -85,23 +86,31 @@ export function commander(s: Game, a: Corps, leader: number) {
     name = s.officers[leader].name;
   if (r.chiefs.at(-1) !== name) r.chiefs = [...r.chiefs, name].slice(-30);
 }
-export function recruits(s: Game, a: Corps, n: number) {
+export const attackBonus = (xp: number) => xp / 100;
+export function mixedXp(old: number, xp: number, n: number, incoming: number) {
+  return Math.floor((old * xp + n * incoming) / Math.max(1, old + n));
+}
+export function recruits(s: Game, a: Corps, n: number, incoming = 0) {
   if (!a.banner || !n) return;
   const r = record(s, a),
     old = strength(a);
-  r.xp = Math.floor((r.xp * old) / (old + n));
-  r.veterans = Math.floor((r.veterans * old) / (old + n));
+  if (r.exercise) {
+    if (!old) delete r.exercise;
+    else r.exercise.size = Math.min(r.exercise.size, old);
+  }
+  r.xp = mixedXp(old, r.xp, n, incoming);
+  r.veterans = mixedXp(old, r.veterans, n, incoming >= 2500 ? 10000 : 0);
 }
 export function experience(s: Game, b: Battle) {
   if (!isFront(b) || !b.banner) return 0;
   let size = sum(b.ours),
-    total = size * limits[rank(profile(s, b).xp)];
+    total = size * attackBonus(profile(s, b).xp);
   if (b.allied)
     for (const a of s.legions)
       if (a.wing?.joined && a.wing.main === b.banner.id) {
         const n = strength(a);
         size += n;
-        total += n * limits[rank(profile(s, a).xp)];
+        total += n * attackBonus(profile(s, a).xp);
       }
   return total / Math.max(1, size);
 }
@@ -298,6 +307,7 @@ export function settleCorps(
         r.veterans + Math.ceil((10000 - r.veterans) * 0.3 * survivors),
       );
   } else if (!strength(a)) {
+    delete r.exercise;
     r.xp = 0;
     r.veterans = 0;
   }
@@ -343,6 +353,12 @@ export function validRoll(s: Game, k: Banner) {
     nat(r.mode, 3) &&
     nat(r.taken) &&
     nat(r.xp, 10000) &&
+    (r.exercise === undefined ||
+      (!!r.exercise &&
+        nat(r.exercise.left, 10) &&
+        r.exercise.left > 0 &&
+        nat(r.exercise.size, 1e8) &&
+        r.exercise.size > 0)) &&
     nat(r.veterans, 10000) &&
     Array.isArray(r.chiefs) &&
     r.chiefs.length <= 30 &&

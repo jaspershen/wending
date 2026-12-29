@@ -31,6 +31,10 @@ import {
   edict,
   feasible,
   fieldBonus,
+  seminarError,
+  seminar,
+  tuition,
+  atSchool,
 } from "./careers.ts";
 
 type Props = { s: Game; update: (f: (g: Game) => string, msg: string) => void };
@@ -156,6 +160,7 @@ export function Careers({
   const tutor = ties.find(({ t }) => t.teacher && t.teacher !== o.id);
   const [peer, pick] = useState(tutor?.j ?? applicants[0] ?? -1);
   const [major, study] = useState(p.major);
+  const why = seminarError(s, id, major);
   const [scope, filter] = useState(0);
   const matches = (scope: number) =>
     ids.filter(
@@ -360,6 +365,48 @@ export function Careers({
                         </option>
                       ))}
                     </select>
+                    <section className="practice-box">
+                      <strong>武学进修</strong>
+                      {p.course ? (
+                        <>
+                          <progress
+                            aria-label="进修进度"
+                            max={10}
+                            value={10 - p.course.left}
+                          />
+                          <span>
+                            {subjects[p.course.subject]} ·{" "}
+                            {atSchool(s, id) ? "进修中" : "暂停中"} · 还需{" "}
+                            {p.course.left} 日
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            {subjects[major]} +
+                            {Math.min(20, 100 - p.practice[major])} · 历练 +
+                            {Math.min(20, 500 - p.xp)} · 1 政令
+                          </span>
+                          <button
+                            className="wide teal"
+                            disabled={!!why}
+                            onClick={() =>
+                              update(
+                                (g) => seminar(g, id, major),
+                                "已安排进修，推进日期生效",
+                              )
+                            }
+                          >
+                            进修{subjects[major]}十日 · {tuition} 贯
+                          </button>
+                          {why && <small>{why}</small>}
+                        </>
+                      )}
+                      <small>
+                        五项军事专长合计每 20 点，战力与防守各 +1，最多
+                        +8。出征、负伤或被俘时暂停。
+                      </small>
+                    </section>
                     {major !== p.major && row("研习", "改修" + subjects[major])}
                     <small>
                       {tutor

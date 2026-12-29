@@ -1,9 +1,11 @@
+import { exercise, exercisePlan, drilling } from "./exercise.ts";
 import { dual } from "./era.ts";
 import { useState } from "react";
 import { Award, Shield } from "lucide-react";
 import { type Game, type Front, type Legion, fmt } from "./game.ts";
 import {
   profile,
+  attackBonus,
   strength,
   needs,
   rank,
@@ -30,6 +32,7 @@ export function ServiceRoll({ s, a, update }: Props) {
     [target, set] = useState(String(r.target)),
     [mode, change] = useState(r.mode);
   const stationed = "city" in a && a.ready <= s.day && !a.retreat && !a.wing;
+  const course = "city" in a ? exercisePlan(s, a) : null;
   const need = needs(s, a),
     extra = need.some((v, j) => v < r.gear[j]),
     add = stationed ? supplementGear(s, a, true) : [];
@@ -43,9 +46,11 @@ export function ServiceRoll({ s, a, update }: Props) {
       <summary>
         <span>
           <Award size={17} />
-          {ranks[i]} · 进攻 +{limits[i]}%
+          {ranks[i]} · 进攻 +{attackBonus(r.xp)}%
         </span>
-        <span>军团档案</span>
+        <span>
+          {r.exercise ? "操练 " + r.exercise.left + " 日" : "军团档案"}
+        </span>
       </summary>
       <div className="roll-body">
         <header>
@@ -66,7 +71,7 @@ export function ServiceRoll({ s, a, update }: Props) {
           </div>
           <progress aria-label="军团经验" max={10000} value={r.xp} />
           <small>
-            经验 {(r.xp / 100).toFixed(1)} / 100　老兵约{" "}
+            经验 {attackBonus(r.xp)} / 100　老兵约{" "}
             {Math.floor(r.veterans / 100)}%
           </small>
           <small>
@@ -81,6 +86,53 @@ export function ServiceRoll({ s, a, update }: Props) {
                 "%"}
           </small>
         </header>
+        <section className="practice-box">
+          <strong>军团操练</strong>
+          {r.exercise ? (
+            <>
+              <progress
+                aria-label="操练进度"
+                max={10}
+                value={10 - r.exercise.left}
+              />
+              <span>
+                {!("city" in a) || !drilling(s, a)
+                  ? "暂歇 · 归营后续训"
+                  : "操练中"}{" "}
+                · 还需 {r.exercise.left} 日
+              </span>
+            </>
+          ) : course && course.gain > 0 ? (
+            <>
+              <span>
+                驻营十日 · 经验 +{attackBonus(course.gain)} · 进攻加成可达{" "}
+                {attackBonus(r.xp + course.gain)}%
+              </span>
+              <button
+                className="wide teal"
+                disabled={!!course.error}
+                onClick={() =>
+                  update((g) => exercise(g, k.id), "已下令操练，推进日期生效")
+                }
+              >
+                操练十日 · {fmt(course.money)} 贯 / {fmt(course.grain)} 石
+              </button>
+              <small>
+                {course.error ||
+                  "消耗 1 政令。出征暂停，回营续训。补兵按参训人数折算。"}
+              </small>
+            </>
+          ) : (
+            <small>
+              {r.xp >= 4500
+                ? "已达操练上限，可继续实战精进。"
+                : "驻营后可下令操练。"}
+            </small>
+          )}
+          <small>
+            每点经验提高 1% 进攻。操练最多练到 45 点，实战可达 100 点。
+          </small>
+        </section>
         {r.born === -1 && (
           <small>
             旧档按原战绩估算初始经验与老兵比例。攻城数与逐战记录从本版起计。

@@ -308,6 +308,8 @@ const migrations: Record<
   8: fromV8,
   9: fromV9,
   // Banner records are lazy. Historical saves lack dates, commander lists and equipment ownership.
+  // Unclassified prisoners from older saves are materialized on first disposition.
+  61: (old) => ({ ...old, version: 62 }),
   60: (old) => ({ ...old, version: 61 }),
   59: (old) => {
     if (

@@ -34,6 +34,7 @@ type Career = {
   losses: number;
   major: number;
   practice: number[];
+  course?: { subject: number; left: number };
   injury: number;
   status: "在世" | "致仕" | "辞世";
   history: Entry[];
@@ -248,6 +249,7 @@ export function fieldBonus(s: Game, b: Battle) {
 function gain(s: Game, i: number, subject: number, n: number, reason: string) {
   const p = write(s, i),
     o = s.officers[i],
+    practiced = p.practice[subject],
     before = expertise(p.practice[subject]),
     level = Math.floor(p.xp / 50);
   p.xp = Math.min(500, p.xp + n);
@@ -263,7 +265,16 @@ function gain(s: Game, i: number, subject: number, n: number, reason: string) {
         expertise(p.practice[subject]) +
         " 级"
       : "") + (promote ? "，统率 " + o.skill : "");
-  remember(s, i, reason + " · " + subjects[subject] + "研习 " + n + more);
+  remember(
+    s,
+    i,
+    reason +
+      " · " +
+      subjects[subject] +
+      "研习 " +
+      (p.practice[subject] - practiced) +
+      more,
+  );
   if (more && o.hired) log(s, o.name + " · " + reason + more);
 }
 export function afterAction(s: Game, b: Battle, win: boolean) {
@@ -459,7 +470,71 @@ export function edict(s: Game, act: Edict, i: number, j = -1, subject = 0) {
   postCash(s, "朝廷赏赐", prices[act]);
   return "";
 }
+export const tuition = 120;
+export function atSchool(s: Game, i: number) {
+  return (
+    inService(s, i) &&
+    file(s, i).injury <= s.day &&
+    !s.fronts.some((a) => leaders(a).includes(i)) &&
+    !s.rescues.some((a) => leaders(a).includes(i)) &&
+    !s.defenses.some((a) => leaders(a).includes(i)) &&
+    !s.moves.some((m) => m.officers.includes(i)) &&
+    !s.legions.some(
+      (a) =>
+        leaders(a).includes(i) &&
+        (a.ready > s.day || a.retreat || a.wing || a.routes.length > 0),
+    )
+  );
+}
+export function seminarError(s: Game, i: number, subject: number) {
+  if (
+    !Number.isInteger(i) ||
+    !inService(s, i) ||
+    !Number.isInteger(subject) ||
+    !subjects[subject]
+  )
+    return "请选在任将领与课业";
+  const p = file(s, i);
+  if (p.course) return "已有课业";
+  if (!atSchool(s, i)) return "待将领归营且伤愈后再授课";
+  if (p.practice[subject] >= 100) return "此项专长已修满";
+  if (s.event || s.ending || s.battle) return "请先料理军情";
+  if (s.points < 1 || s.money < tuition)
+    return "需 1 政令与 " + tuition + " 贯";
+  return "";
+}
+export function seminar(s: Game, i: number, subject: number) {
+  const why = seminarError(s, i, subject);
+  if (why) return why;
+  s.points--;
+  postCash(s, "军需", tuition);
+  write(s, i).course = { subject, left: 10 };
+  remember(s, i, "入武学进修" + subjects[subject] + "，限十日");
+  return "";
+}
 export function careerDay(s: Game) {
+  for (const p of s.careers.files) {
+    const c = p.course;
+    if (!c) continue;
+    const i = index(s, p.id);
+    if (!atSchool(s, i)) continue;
+    if (--c.left > 0) continue;
+    delete p.course;
+    const old = p.xp,
+      practice = p.practice[c.subject];
+    gain(s, i, c.subject, 20, "武学结业");
+    report(
+      s,
+      s.officers[i].name +
+        "结业 · " +
+        subjects[c.subject] +
+        " +" +
+        (p.practice[c.subject] - practice) +
+        "，历练 +" +
+        (p.xp - old) +
+        "。",
+    );
+  }
   for (const t of s.careers.ties) {
     if (!t.teacher || t.next > s.day) continue;
     t.next = s.day + 10;
@@ -552,6 +627,11 @@ export function validCareers(s: Game) {
       ids.has(p.id) ||
       !num(p.major, subjects.length - 1) ||
       !num(p.xp, 500) ||
+      (p.course !== undefined &&
+        (!p.course ||
+          !num(p.course.left, 10) ||
+          !p.course.left ||
+          !num(p.course.subject, subjects.length - 1))) ||
       !num(p.wins, 1e9) ||
       !num(p.losses, 1e9) ||
       !num(p.injury, s.day + 20) ||

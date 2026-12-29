@@ -296,7 +296,7 @@ test("V0.48 自动迁移不补写历史，拒绝篡改的事件与未来国史�
     },
     withFrontier(data),
   );
-  assert.equal(version, 61);
+  assert.equal(version, 62);
   assert.equal(annals.records.length, 0);
   pass(g, 12);
   assert.equal(g.annals.pending?.key, "昭义密报");

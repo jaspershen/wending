@@ -8750,3 +8750,105 @@ details.spy-letter summary small {
     font-size: 12px;
   }
 }
+
+.practice-box,
+.prize-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #bca16b;
+  border-radius: 5px;
+  background: #fff9e8;
+  color: #412e18;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.practice-box > strong,
+.prize-list > strong {
+  color: #17544c;
+  font-size: 15px;
+}
+.practice-box progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #146457;
+}
+.practice-box small,
+.prize-list small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #665133;
+}
+.practice-box .wide,
+.prize-list .tabs button {
+  margin: 0;
+  padding: 6px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.prize-list .prize-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.45;
+  padding: 8px;
+}
+.prize-row b,
+.prize-row i {
+  text-align: right;
+}
+.prize-row i {
+  font-size: 12px;
+  font-style: normal;
+}
+.prize-list .prize-row[aria-pressed="true"] {
+  color: #fff7df;
+  background: #1d5149;
+  border-color: #153931;
+}
+.prize-list .prize-row[aria-pressed="true"] small,
+.prize-list .prize-row[aria-pressed="true"] b,
+.prize-list .prize-row[aria-pressed="true"] i {
+  color: #ffe3a2;
+}
+.prize-list label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prize-list label input,
+.prize-list label select {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  min-height: 39px;
+}
+.prize-list .tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+}
+@media (max-width: 360px) {
+  .prize-list,
+  .practice-box {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .prize-list .prize-row {
+    padding: 6px;
+    font-size: 13px;
+  }
+}
+.prize-power {
+  color: #11584c;
+  font-weight: bold;
+  border-top: 1px solid #c2a677;
+  padding-top: 6px;
+}

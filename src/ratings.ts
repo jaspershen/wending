@@ -14,7 +14,7 @@ import {
   sum,
 } from "./game.ts";
 import { biography, cohesion, expertise, file } from "./careers.ts";
-import { limits, profile, rank } from "./service-roll.ts";
+import { attackBonus, profile } from "./service-roll.ts";
 
 // Scenario age modifies performance, never the permanent attributes in a save.
 export function general(s: Game, i: number) {
@@ -39,13 +39,17 @@ export function general(s: Game, i: number) {
     6,
   );
   const injury = p.injury > s.day ? 8 : 0;
+  const martial = Math.floor(
+    p.practice.slice(0, 5).reduce((x, y) => x + y, 0) / 20,
+  );
   const attack = clamp(
     Math.round(
       0.48 * command +
         0.37 * might +
         0.15 * wit +
         [2, 6, -5, 4, 0][o.style] +
-        vigor -
+        vigor +
+        Math.min(8, martial) -
         injury,
     ),
   );
@@ -56,6 +60,7 @@ export function general(s: Game, i: number) {
         0.15 * charm +
         [1, -5, 6, 0, 4][o.style] +
         experience +
+        Math.min(8, martial) +
         expertise(p.practice[4]) -
         injury,
     ),
@@ -71,6 +76,7 @@ export function general(s: Game, i: number) {
     inspiration,
     loyal: o.loyal,
     vigor,
+    martial: Math.min(8, martial),
     experience,
     injury,
   };
@@ -137,7 +143,7 @@ export function readiness(
     ),
   );
   const current = clamp(morale ?? spirit);
-  const veteran = limits[rank(xp)];
+  const veteran = attackBonus(xp);
   const multiplier =
     staff.leader < 0
       ? 0

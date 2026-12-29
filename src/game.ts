@@ -1,3 +1,5 @@
+import { registerCaptives, takeBatch } from "./prisoners.ts";
+import { exerciseDay } from "./exercise.ts";
 import {
   type Host,
   type DuelOrder,
@@ -35,6 +37,8 @@ import {
 import { newSurvey, closeMonth, validSurvey } from "./overview.ts";
 import {
   type Roll,
+  profile as corpsProfile,
+  attackBonus,
   enlistRoll,
   validRoll,
   commander,
@@ -132,6 +136,8 @@ import {
 } from "./patents.ts";
 import {
   newCareers,
+  formationStaff,
+  file as careerFile,
   validCareers,
   careerDay,
   afterAction,
@@ -528,7 +534,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 61;
+export const SAVE_VERSION = 62;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -2914,6 +2920,7 @@ export function advance(
       );
     houseTurn(s);
     careerDay(s);
+    exerciseDay(s);
     const completed = progress(s);
     if (completed.length) log(s, "兴业 · " + completed.join("，") + "。");
     settleTrade(s);
@@ -4209,12 +4216,21 @@ export function finish(
   random: () => number = Math.random,
 ) {
   if (b.outcome) return;
+  const soldiersBefore = isFront(b) && b.banner ? corpsProfile(s, b).xp : 0;
+  const staffBefore = b.duration
+    ? formationStaff(s, b).map((i) => ({ i, xp: careerFile(s, i).xp }))
+    : [];
   returnKit(s, b, result === "大捷", result);
   const c = s.cities[b.target],
     o = s.officers[b.leader],
     win = result === "大捷";
   const gloryGain = Math.min(8, 100 - s.glory);
   const enemy = b.defense ? attacker(s, b.target) : c.owner;
+  const tookSeat =
+    win && !b.defense && !b.clash && courtSeat(s, c.owner) === b.target;
+  if (tookSeat && isFront(b)) b.tookCapital = true;
+  const fall =
+    enemy !== undefined ? recordBattle(s, enemy, b, result) : undefined;
   if (
     (b.duration > 0 || (b.clash && win)) &&
     enemy !== undefined &&
@@ -4231,11 +4247,6 @@ export function finish(
       b.assault,
       b.difficulty ?? 0,
     );
-  const tookSeat =
-    win && !b.defense && !b.clash && courtSeat(s, c.owner) === b.target;
-  if (tookSeat && isFront(b)) b.tookCapital = true;
-  const fall =
-    enemy !== undefined ? recordBattle(s, enemy, b, result) : undefined;
   const captive =
     win &&
     b.rival &&
@@ -4344,6 +4355,24 @@ export function finish(
       if (b.phase) c.wall = Math.max(12, Math.ceil(b.wall / 16));
     }
   }
+  const growth = staffBefore.flatMap(({ i, xp }) => {
+    const delta = careerFile(s, i).xp - xp;
+    return delta ? [s.officers[i].name + " +" + delta] : [];
+  });
+  const added = front?.banner ? corpsProfile(s, front).xp - soldiersBefore : 0;
+  const gains = [
+    added > 0
+      ? "军团经验 +" +
+        attackBonus(added) +
+        "，进攻加成升至 " +
+        attackBonus(corpsProfile(s, front!).xp) +
+        "%"
+      : "",
+    growth.length ? "历练 " + growth.join("、") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  if (gains) note(b, gains);
   const continuing =
     win &&
     front?.banner &&
@@ -4363,6 +4392,7 @@ export function finish(
       o.name +
       " " +
       result +
+      (gains ? " · " + gains : "") +
       (front
         ? "，余 " +
           fmt(sum(b.ours)) +
@@ -4488,7 +4518,7 @@ export function tick(s: Game, b: Battle = s.battle!) {
         const w = theater(s, c.owner),
           captured = Math.floor(lost / 4);
         w.theirs += lost - captured;
-        w.prisoners += captured;
+        registerCaptives(s, w, captured, "援军");
         total -= lost;
         const text =
           "围点打援，截杀 " +
@@ -4887,13 +4917,14 @@ function conclude(s: Game, w: Conflict, result: Conflict["result"]) {
   const v = s.rivals.find((x) => x.id === w.enemy);
   if (v?.host) {
     if (result === "受降" || result === "攻灭")
-      w.prisoners += strengthOf(v.host);
+      registerCaptives(s, w, strengthOf(v.host), "主力");
     else withdrawEnemy(s, v.host);
     delete v.host;
   }
   for (const r of s.invasions.filter((a) => a.owner === w.enemy)) {
     cancelRescue(s, r);
-    if (result === "受降" || result === "攻灭") w.prisoners += strengthOf(r);
+    if (result === "受降" || result === "攻灭")
+      registerCaptives(s, w, strengthOf(r), "出征军", r.plan?.rank);
     else withdrawEnemy(s, r);
     report(
       s,
@@ -5037,7 +5068,7 @@ export function settleWar(s: Game, enemy: number, terms: Terms | null) {
     for (const [i, c] of s.cities.entries())
       if (c.owner === enemy) {
         territory(w, i, true);
-        w.prisoners += c.guards;
+        registerCaptives(s, w, c.guards, "归降州兵");
         c.guards = 0;
         acquire(s, i, "受降");
       }
@@ -5056,6 +5087,7 @@ export function disposeSoldiers(
   if (!w?.result || !Number.isSafeInteger(n) || n < 1 || n > remaining(w))
     return "请核对待处置人数";
   if (base === -1) {
+    takeBatch(w, n);
     w.freed += n;
     log(
       s,
@@ -5068,6 +5100,7 @@ export function disposeSoldiers(
       depot(s, base) !== base
     )
       return "请选择己方大营";
+    takeBatch(w, n);
     w.enlisted += n;
     s.cities[base].guards += n;
     log(

@@ -1,3 +1,4 @@
+import { type Batch, registerCaptives, validBatches } from "./prisoners.ts";
 import { modifiers } from "./foreign-state.ts";
 import { enemyField } from "./invasions.ts";
 import {
@@ -50,6 +51,7 @@ export type Conflict = {
   spent: number;
   expense: number;
   prisoners: number;
+  batches?: Batch[];
   enlisted: number;
   freed: number;
   captives: Hostage[];
@@ -91,6 +93,7 @@ export function begin(
     spent: 0,
     expense: 0,
     prisoners: 0,
+    batches: [],
     enlisted: 0,
     freed: 0,
     captives: [],
@@ -114,7 +117,7 @@ export const remaining = (w: Conflict) => w.prisoners - w.freed - w.enlisted;
 export const pending = (w: Conflict) =>
   needsRuling(w) ||
   w.captives.some((p) => !p.method) ||
-  (!!w.result && remaining(w) > 0) ||
+  remaining(w) > 0 ||
   w.generals.some((g) => g.action === "待处置");
 export type CourtFall = {
   level?: number;
@@ -264,7 +267,13 @@ export function recordBattle(
   w.ours += Math.max(0, b.start - total(b.ours));
   const { loss, prisoners } = enemyLosses(b, win);
   w.theirs += loss;
-  w.prisoners += prisoners;
+  registerCaptives(
+    s,
+    w,
+    prisoners,
+    b.clash ? "主力" : b.assault ? "出征军" : "守军",
+    b.assault?.plan?.rank,
+  );
   if (win) {
     w.wins++;
     if (b.rival) capture(s, w, b.rival);
@@ -442,6 +451,7 @@ export function validRecords(s: Game) {
       ].every(nat) ||
       w.started > s.day ||
       remaining(w) < 0 ||
+      (w.batches !== undefined && !validBatches(w.batches, remaining(w))) ||
       !["", "议和", "受降", "攻灭", "他国吞并", "失国"].includes(w.result) ||
       !["", "求和", "投降"].includes(w.envoy) ||
       !["", "我方", "敌方"].includes(w.initiator) ||
@@ -494,8 +504,6 @@ export function validRecords(s: Game) {
         w.ended !== -1 ||
         active.has(w.enemy) ||
         !s.wars[w.enemy] ||
-        w.freed ||
-        w.enlisted ||
         (w.notice && !w.envoy)
       )
         return false;

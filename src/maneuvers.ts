@@ -1,3 +1,4 @@
+import { registerCaptives } from "./prisoners.ts";
 import { tactics as raidTactic } from "./doctrine.ts";
 import {
   type Game,
@@ -361,7 +362,7 @@ export function pursue(s: Game) {
   s.grain -= cost;
   w.spent += cost;
   b.spent += cost;
-  w.prisoners += take;
+  registerCaptives(s, w, take, "追击残军", b.assault.plan?.rank);
   b.sortie.pursued = take;
   report(s, "乘胜追击，另俘 " + fmt(take) + " 人，耗粮 " + fmt(cost) + " 石。");
   return "";
