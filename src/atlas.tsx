@@ -1,3 +1,4 @@
+import { levelAt } from "./border-watch.ts";
 import { opening, qingyuan, liangzhou } from "./scenario960.ts";
 import { garrisonText, rough, approximate } from "./recon.ts";
 import { steppe } from "./liao.ts";
@@ -120,11 +121,14 @@ export function TerritoryMap({
         {geo.districts.map((d, i) => {
           const owner = s.cities[i].owner;
           const ours = defense && owner === s.side;
+          const risk = ours && s.century ? levelAt(s, i) : 0;
           const fill = land
             ? ["#b7ca80", "#b09068", "#75bed4", "#dc7752"][terrain(i)]
             : defense
               ? ours
-                ? color(district(i, s).id)
+                ? risk >= 2
+                  ? ["", "", "#e69a49", "#c45131", "#982933"][risk]
+                  : color(district(i, s).id)
                 : ["#d5cdb4", "#cfcbbe", "#bccac5"][owner % 3]
               : fills[owner];
           return (

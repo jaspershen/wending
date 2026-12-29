@@ -68,7 +68,7 @@ test("V0.53 已有宗藩和外战逐项保留，不追计威胁和盟期", () =>
     decode(JSON.stringify(old)),
   );
   assert.deepEqual(league, newLeague());
-  assert.equal(version, 71);
+  assert.equal(version, 72);
   assert.deepEqual({ ...rest, version: 54 }, withFrontier(old));
 });
 test("攻州、灭国、割让与和平归附分别计威胁，声望独立，休养按月消退", () => {

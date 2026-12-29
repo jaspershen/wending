@@ -1,3 +1,8 @@
+import { cycle, census, recordDraft, reviewGoals } from "./realm-cycle.ts";
+import { seedPeople } from "./realm-life.ts";
+import { beginCentury, edictActive, recordBorders } from "./century.ts";
+import { type Century, validCentury } from "./century.ts";
+import { answerAlarm, patrol, networkDay, priorityOf } from "./border-watch.ts";
 import { setOpening960 } from "./scenario960.ts";
 import { liaoSites, northStart } from "./liao.ts";
 import {
@@ -574,7 +579,7 @@ export function isFront(b: Battle): b is Front {
   return "units" in b;
 }
 export const stances = ["稳进", "强攻", "固守"];
-export const SAVE_VERSION = 71;
+export const SAVE_VERSION = 72;
 // Day zero remains July 959 for historical saves. Day 180 opens the next game year.
 export const SONG_START = 180;
 export const ORDERS_PER_TEN_DAYS = 100;
@@ -584,6 +589,7 @@ export function fresh() {
     ...({} as {
       staffPetition?: StaffPetition;
       policies?: Statecraft;
+      century?: Century;
       congress?: Congress;
     }),
     ...({} as { courtBook?: CourtBook }),
@@ -851,6 +857,18 @@ export function zhouCampaign(
   return organize(s);
 }
 
+export function founding(difficulty = normalDifficulty, seed?: number) {
+  const s = newCampaign(difficulty, seed);
+  initCentury(s);
+  return s;
+}
+export function initCentury(s: Game) {
+  const e = beginCentury(s);
+  if (e) return e;
+  seedPeople(s);
+  reviewGoals(s);
+  return "";
+}
 export function newCampaign(difficulty = normalDifficulty, seed?: number) {
   const s = zhouCampaign(difficulty, seed);
   // Establish a new realm directly. Playing the old coup would remove troops
@@ -1964,7 +1982,9 @@ export function selection(s: Game, tier: number, area = -1) {
         .map((i) => ({
           base,
           id: i,
-          pool: Math.max(0, s.cities[i].pop - 5000),
+          pool: s.century
+            ? census(s, i).levy
+            : Math.max(0, s.cities[i].pop - 5000),
         }));
     if (tier === 0)
       return (s.regional ? zone.cities : [base])
@@ -1981,7 +2001,10 @@ export function selection(s: Game, tier: number, area = -1) {
   const national = sum(rows.map((r) => r.pool));
   const quota =
     tier === 2
-      ? national
+      ? Math.min(
+          national,
+          Math.max(0, (edictActive(s)?.cap ?? Infinity) - totalArmy(s)),
+        )
       : Math.max(0, Math.floor(((national + used) * ratio) / 100) - used);
   const sources = rows
     .filter((r) => r.pool && (area === -1 || r.base === area))
@@ -1999,6 +2022,7 @@ function takeRecruits(s: Game, tier: number, area: number, n: number) {
     if (!k) continue;
     taken += k;
     if (tier === 2) {
+      recordDraft(s, r.id, k);
       s.cities[r.id].pop -= k;
       s.cities[r.base].guards += k;
     } else draw(s, r.id, k);
@@ -2296,6 +2320,7 @@ export function reason(s: Game, id: number) {
   return "";
 }
 export function check(s: Game) {
+  recordBorders(s);
   pruneTowns(s);
   if (s.policies)
     s.policies.sites = s.policies.sites.filter(
@@ -2920,7 +2945,9 @@ function openRaid(s: Game) {
         "，内外夹击。",
     );
   }
-  const r = s.invasions.find((a) => awaitingOrders(s, a));
+  const r = s.invasions
+    .filter((a) => awaitingOrders(s, a))
+    .sort((a, b) => priorityOf(s, b) - priorityOf(s, a))[0];
   if (!r) {
     if (s.defenses.length) {
       openDefense(s);
@@ -2931,6 +2958,7 @@ function openRaid(s: Game) {
   s.raidOwner = r.owner;
   s.ambush = r.target;
   s.event = "边关急报";
+  answerAlarm(s);
   return true;
 }
 function openDefense(s: Game) {
@@ -3024,6 +3052,7 @@ export function advance(
     if (!s.fiscal.current) beginYear(s);
     closeMonth(s);
     s.day++;
+    networkDay(s);
     arsenalDay(s);
     rivalMonth(s);
     petitionDay(s);
@@ -3042,6 +3071,7 @@ export function advance(
     const rates = levies(s);
     collectTax(s);
     policyDay(s);
+    cycle(s);
     collectRevenue(s);
     settlePay(s);
     settleStipends(s);
@@ -3092,11 +3122,13 @@ export function advance(
       s.eliteUsed = [0, 0];
       s.cities.forEach((c) => {
         if (c.owner !== s.side) {
-          if (!s.fronts.some((b) => s.cities[b.target] === c))
+          if (!s.century && !s.fronts.some((b) => s.cities[b.target] === c))
             c.guards = Math.max(c.guards, Math.min(9500, c.guards + 65));
         } else {
-          c.refugees += 100;
-          c.pop += Math.floor(c.love * 2) + (hasWater(c) ? 180 : 0);
+          if (!s.century) {
+            c.refugees += 100;
+            c.pop += Math.floor(c.love * 2) + (hasWater(c) ? 180 : 0);
+          }
           c.wall = clamp(c.wall + 1);
         }
       });
@@ -3215,6 +3247,7 @@ export function advance(
       !s.invasions.length
     )
       dispatchEnemy(s);
+    patrol(s);
     if (s.day % 30 === 0) {
       if (!s.side) s.fear -= 2;
       log(
@@ -3306,6 +3339,7 @@ export function plan(s: Game, order: Order) {
     if (k === 0) return c.refugees > 0;
     if (k === 1) return c.wealth < 100 || c.love < 100;
     if (k === 2) return false;
+    if (k === 5 && s.century) return census(s, i).levy >= 500;
     if (k === 3 || k === 5) return c.pop >= 5000;
     if (k === 4) return s.drill < 100 || s.trust < 100;
     return true;
@@ -3337,6 +3371,9 @@ export function plan(s: Game, order: Order) {
     : Infinity;
   const max = Math.min(
     budget,
+    k === 5 && edictActive(s)
+      ? Math.max(0, Math.floor((edictActive(s)!.cap - totalArmy(s)) / 500))
+      : Infinity,
     k === 4 ? 1 : eligible.length,
     !imperial && money < 0 ? Math.floor(funds / -money) : Infinity,
     grain < 0 ? Math.floor(s.grain / -grain) : Infinity,
@@ -3436,6 +3473,7 @@ export function enact(s: Game, order: Order) {
       c.wall = clamp(c.wall + 15);
       c.guards += 500;
       c.pop -= 500;
+      recordDraft(s, id, 500);
     }
     c.love = clamp(c.love);
   }
@@ -6411,6 +6449,7 @@ export function valid(obj: unknown): obj is Game {
     !validArsenal(s) ||
     !validStaffPetition(s) ||
     !validPolicies(s) ||
+    !validCentury(s) ||
     !validCongress(s) ||
     !validSurvey(s) ||
     !sound(s) ||

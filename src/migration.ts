@@ -370,6 +370,7 @@ const migrations: Record<
   // War ceilings and replacement policies are opt-in, including for wars in progress.
   // The court register is created on first use. Never grant authority retroactively.
   // Incoming invitations are recorded only after the first letter arrives.
+  71: (old) => ({ ...old, version: 72 }),
   70: (old) => {
     if (
       !Array.isArray(old.wars) ||

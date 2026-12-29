@@ -1,3 +1,4 @@
+import { recordDraft } from "./realm-cycle.ts";
 import { withheld } from "./authority.ts";
 import {
   type Game,
@@ -124,6 +125,7 @@ export function retire(s: Game, o: Reduction) {
     }
     a.units = a.units.filter((u) => u.count > 0);
     s.cities[a.city].pop += count;
+    recordDraft(s, a.city, -count);
   } else {
     const seat = capital(s);
     let cumulative = 0,
@@ -144,6 +146,7 @@ export function retire(s: Game, o: Reduction) {
       } else if (tier === 0) c.royal -= take;
       else c.imperial -= take;
       c.pop += take;
+      recordDraft(s, id, -take);
     }
   }
   if (p.pause) s.autoGuard = false;

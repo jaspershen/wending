@@ -1,3 +1,4 @@
+import { roadDelay, bonusAt } from "./realm-cycle.ts";
 import {
   type Game,
   clamp,
@@ -190,7 +191,10 @@ export function buildSite(s: Game, city: number, k: number) {
   if (!Number.isInteger(k) || !p || !home(s, city) || site(s, city, k))
     return "州府或项目不可用";
   if (k === 2 && terrain(city) !== 2) return "须在江河州府兴建";
-  if (s.policies?.sites.some((x) => x.city === city && x.due))
+  if (
+    s.policies?.sites.some((x) => x.city === city && x.due) ||
+    s.century?.works.some((w) => w.city === city && w.due > s.day)
+  )
     return "本州另有工程在建";
   const error = issue(s, p.silver, 0, "兴业");
   if (error) return error;
@@ -239,6 +243,7 @@ export function studyAdvance(s: Game, k: number) {
 export const reformDone = (s: Game, k: number) =>
   !!s.policies?.tech.includes(k);
 export function marchDays(s: Game, from: number, to: number, days: number) {
+  days = Math.max(1, days + roadDelay(s, from, to));
   if (!s.policies) return days;
   return Math.max(
     1,
@@ -255,9 +260,11 @@ export function militaryBonus(
   leader: number,
   origin = -1,
 ) {
-  if (!s.policies) return 0;
+  const bonus = bonusAt(s, city, defense);
+  if (!s.policies) return bonus;
   const t = terrain(city);
   return (
+    bonus +
     (reformDone(s, 0) ? 8 : 0) +
     (reformDone(s, 1) && defense ? 12 : 0) +
     (reformDone(s, 3) && t === 0 ? 6 : 0) +
@@ -446,6 +453,8 @@ export function orderScore(s: Game) {
     ok:
       land.length === s.cities.length &&
       love >= 65 &&
+      (!s.century ||
+        Math.max(s.century.land, s.century.palace, s.century.fatigue) < 70) &&
       s.money >= 5000 &&
       s.grain >= 10000,
   };

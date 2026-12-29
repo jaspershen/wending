@@ -1,3 +1,4 @@
+import { observeCity } from "./border-watch.ts";
 import { realmName } from "./foreign.ts";
 import { cash as postCash } from "./accounts.ts";
 import {
@@ -33,7 +34,7 @@ export const plans: Record<
     days: 2,
     base: 85,
     description:
-      "查探守将、援军来源及来袭方向。得手后 30 日内，部署图显示该州实数，对该国其他行动成功率加 15 个百分点，多城不叠加。",
+      "查探守将、援军来源及来袭方向。得手当日核实该州守军，30 日内对该国其他行动成功率加 15 个百分点，多城不叠加。",
   },
   破坏粮道: {
     cost: 450,
@@ -277,6 +278,7 @@ function execute(s: Game, r: Target) {
     );
   }
   z.effects.unshift({ enemy, kind, target, until });
+  if (kind === "刺探军情") observeCity(s, cityId(s, target));
   if (kind === "刺探军情")
     return (
       scout(s, r) +

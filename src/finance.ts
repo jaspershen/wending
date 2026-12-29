@@ -1,3 +1,4 @@
+import { taxModifier } from "./realm-cycle.ts";
 import { courtLife } from "./statecraft.ts";
 import { marchFor, remit } from "./authority.ts";
 import { cash as postCash, ceilingError } from "./accounts.ts";
@@ -42,7 +43,9 @@ export function forecast(s: Game, c: City, rate = c.rate, order = c.taxOrder) {
     c,
     rate,
     order,
-    bonus(c, s.reforms, daysToTax(s)) + courtLife(s).admin,
+    bonus(c, s.reforms, daysToTax(s)) +
+      courtLife(s).admin +
+      taxModifier(s, s.cities.indexOf(c)),
     hasWater(c, daysToTax(s)),
   );
   return { ...tax, due: remit(s, s.cities.indexOf(c), tax.due) };
@@ -72,7 +75,7 @@ export function collectTax(s: Game) {
       c,
       c.rate,
       c.taxOrder,
-      bonus(c, s.reforms) + courtLife(s).admin,
+      bonus(c, s.reforms) + courtLife(s).admin + taxModifier(s, i),
       hasWater(c),
     );
     const paid = remit(s, i, tax.due),
@@ -81,7 +84,9 @@ export function collectTax(s: Game) {
       m.retained += tax.due - paid;
       m.treasury += tax.due - paid;
     }
-    s.taxGain += paid - remit(s, i, assessment(c).due);
+    s.taxGain +=
+      paid -
+      remit(s, i, assessment(c, c.rate, c.taxOrder, taxModifier(s, i)).due);
     c.lastTax = paid;
     amount += paid;
     c.love = Math.max(0, Math.min(100, c.love + tax.love));

@@ -1,3 +1,4 @@
+import { frontierBias } from "./realm-cycle.ts";
 import { exposed, strategicPressure } from "./council.ts";
 import { engagedHost } from "./encounter.ts";
 import { type Plan, threatScore, planOrders, validPlan } from "./doctrine.ts";
@@ -99,7 +100,10 @@ export function mobilize(
           owner: c.owner,
           origin,
           target,
-          score: threatScore(s, c.owner, target, score) - exposed(s, target),
+          score:
+            threatScore(s, c.owner, target, score) -
+            exposed(s, target) -
+            frontierBias(s, c.owner, target),
         };
       });
   });

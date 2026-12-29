@@ -7,13 +7,33 @@ export function report(s: Game, i: number) {
   const c = s.cities[i],
     spy = activeIntel(s, "刺探军情", c.owner, c.id);
   if (c.owner === s.side) return { exact: true, source: "我军名册" };
-  if (spy)
+  const seen = s.century?.reports.find(
+    (r) => r.city === i && r.enemy === c.owner,
+  );
+  if (seen && seen.day === s.day)
+    return { exact: true, source: "密探今日核实" };
+  if (spy && !s.century)
     return {
       exact: true,
       source: "密探核实 · 余 " + (spy.until - s.day) + " 日",
     };
   if (s.fronts.some((f) => f.target === i && f.arrival <= s.day && !f.clash))
     return { exact: true, source: "交战军报" };
+  if (seen && s.day - seen.day <= 180) {
+    const ago = s.day - seen.day;
+    if (ago < 30 || !links[i].some((j) => s.cities[j].owner === s.side)) {
+      const uncertainty = Math.max(
+        1000,
+        Math.ceil((seen.men * Math.min(1, 0.06 + ago * 0.025)) / 1000) * 1000,
+      );
+      const n = Math.round(seen.men / 1000) * 1000;
+      return {
+        exact: false,
+        source: ago + " 日前密报" + (ago >= 30 ? " · 旧报，仅供参考" : ""),
+        stale: [Math.max(0, n - uncertainty), n + uncertainty],
+      };
+    }
+  }
   if (links[i].some((j) => s.cities[j].owner === s.side))
     return { exact: false, source: "边哨估计" };
   return { exact: false, source: "尚无军报", unknown: true };
@@ -28,6 +48,10 @@ export function band(n: number, compact = false) {
 export function garrisonText(s: Game, i: number, compact = false) {
   const r = report(s, i),
     n = sum(cityTroops(s, i));
+  if (r.stale)
+    return compact
+      ? r.stale.map((n) => n / 1000).join("–") + "千"
+      : r.stale.map(fmt).join("–");
   return r.exact ? fmt(n) : r.unknown ? "待探" : band(n, compact);
 }
 export const rough = (n: number) =>
@@ -87,7 +111,7 @@ export function mapDeployments(s: Game) {
       result.push({ ...d, source: r.source });
       continue;
     }
-    if (r.unknown && d.kind !== "驻军") continue;
+    if ((r.unknown || r.stale) && d.kind !== "驻军") continue;
     result.push({
       kind: d.kind,
       owner: d.owner,
@@ -96,7 +120,7 @@ export function mapDeployments(s: Game) {
       status: d.kind === "驻军" ? "守备" : "发现军团",
       commander: "",
       count: 0,
-      estimate: r.unknown ? "待探" : band(d.count),
+      estimate: d.kind === "驻军" ? garrisonText(s, d.target) : band(d.count),
       source: r.source,
     });
   }

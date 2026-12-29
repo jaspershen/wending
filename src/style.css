@@ -3262,10 +3262,6 @@ input[type="range"] {
   border-radius: 5px;
   border: 1px solid #c1a05c;
 }
-.zone-tools span {
-  padding: 8px 10px;
-  font-size: 13px;
-}
 .military-tabs {
   grid-template-columns: 1.25fr 1fr 1.28fr 1fr 1fr 1fr;
 }
@@ -9700,5 +9696,276 @@ nav button {
   .map aside:has(.map-scout) .stats b {
     white-space: nowrap;
     font: bold 12px system-ui;
+  }
+}
+
+/* 经略天下 */
+.cen-entry,
+.cen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 1px solid #a68a52;
+  border-radius: 6px;
+  background: linear-gradient(115deg, #123e3b, #245e52);
+  color: #ffe2a6;
+  gap: 10px;
+  text-align: left;
+  padding: 10px 12px;
+  margin: 0 0 9px;
+}
+.cen-entry span {
+  flex: 1;
+}
+.cen-entry small,
+.cen-head span {
+  color: #fff3d8;
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+.cen-entry b {
+  font-size: 17px;
+  letter-spacing: 0.08em;
+}
+.cen-head {
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 15px;
+}
+.century {
+  color: #3f3223;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  line-height: 1.55;
+  font-size: 15px;
+}
+.century .cen-head {
+  margin: 0;
+}
+.century section,
+.century .cen-link,
+.cen-alarm {
+  border: 1px solid #c1a373;
+  background: #fff8e5;
+  border-radius: 6px;
+  padding: 11px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.century h3,
+.century h4,
+.century p {
+  margin: 0;
+  line-height: 1.5;
+}
+.century h3 {
+  font-size: 17px;
+  color: #83371e;
+}
+.century small,
+.century p {
+  display: block;
+  font-size: 13px;
+  color: #645238;
+}
+.century em {
+  font-style: normal;
+  color: #205949;
+  float: right;
+  font-size: 13px;
+  font-weight: bold;
+}
+.century button,
+.zone-tools button {
+  min-height: 37px;
+  padding: 6px 9px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.zone-tools button {
+  color: #ffedc3;
+  background: transparent;
+}
+.cen-menu {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fff3d6;
+  border-bottom: 1px solid #d2b77f;
+}
+.century label input[type="number"] {
+  background: #fffaf0;
+  border: 1px solid #b49c72;
+  border-radius: 4px;
+}
+.century .cen-link {
+  display: block;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  font-weight: 500;
+  white-space: normal;
+}
+.century .cen-link small {
+  margin-top: 4px;
+}
+.century .cen-alarm {
+  color: #7f2717;
+  border-color: #b35437;
+  background: #ffe7cb;
+}
+.century label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.century label select,
+.century label input:not([type="checkbox"]) {
+  width: 66%;
+  padding: 6px;
+  min-width: 0;
+  font-size: 16px;
+  height: 39px;
+}
+.century input[type="range"] {
+  width: 100%;
+  accent-color: #29574c;
+}
+.century label.cen-check {
+  justify-content: flex-start;
+  font-weight: 500;
+  min-height: 32px;
+}
+.century input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #20594d;
+  flex: none;
+}
+.cen-menu,
+.cen-tabs,
+.cen-actions,
+.cen-metrics {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cen-actions,
+.cen-tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.century .cen-layers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cen-tabs button,
+.cen-actions button {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.cen-menu button {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 1px;
+}
+.cen-menu button[aria-pressed="true"],
+.cen-tabs button[aria-pressed="true"] {
+  background: #24564d;
+  border-color: #20473e;
+  color: #fff1cc;
+}
+.cen-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid #c4ab7a;
+  border-radius: 6px;
+  background: #d1bb91;
+  overflow: hidden;
+}
+.cen-metrics div {
+  background: #f8ebcc;
+  padding: 7px 3px;
+  text-align: center;
+}
+.cen-metrics b {
+  color: #174d42;
+  font: 700 clamp(13px, 3.8vw, 16px) system-ui;
+}
+.cen-scroll {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+}
+.cen-scroll:empty {
+  display: none;
+}
+.cen-scroll button {
+  flex: none;
+  white-space: nowrap;
+}
+.cen-scroll [data-risk="2"] {
+  background: #f5cf87;
+}
+.cen-scroll [data-risk="3"],
+.cen-scroll [data-risk="4"] {
+  color: #fff1dc;
+  background: #933920;
+}
+.cen-atlas {
+  max-height: 43dvh;
+  overflow: auto;
+  border: 1px solid #b6a37a;
+  background: linear-gradient(155deg, #e0d5b9 10%, #cfdfcf 65%, #add3da);
+  border-radius: 6px;
+  overscroll-behavior: contain;
+}
+.cen-atlas svg {
+  height: auto;
+  max-width: none;
+  display: block;
+}
+.cen-atlas path {
+  cursor: pointer;
+}
+.cen-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+}
+.cen-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+  margin: 0 2px;
+  border: 1px solid #8563434a;
+}
+.cen-legend button {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .cen-menu button svg {
+    display: none;
+  }
+  .century section {
+    padding: 8px;
+  }
+  .century .cen-actions button {
+    font-size: 13px;
   }
 }

@@ -803,6 +803,14 @@ function Peace({ s, update }: Props) {
         </small>
       </div>
       <p>
+        {s.century && (
+          <>
+            新政考核还要求土地兼并、冗官与民力损耗都低于 70。当前依次为{" "}
+            {s.century.land}、{s.century.palace}、{s.century.fatigue}
+            ，可在「经略天下」变法治理。
+            <br />
+          </>
+        )}
         统一并完成新州治理后，在终章选择继续治国。每九十日一考，连续八季达标并及时平事，成就太平盛世。
       </p>
       {e && (

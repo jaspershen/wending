@@ -1,3 +1,4 @@
+import { worksDone } from "./realm-cycle.ts";
 import { allowsPassage } from "./coalition.ts";
 import { built } from "./statecraft.ts";
 import { freightLoss } from "./council.ts";
@@ -103,7 +104,14 @@ export function freight(s: Game, b: Front, load: number, local = false) {
       Math.max(
         0,
         freightLoss(s, route.path, route.days) -
-          route.path.filter((i) => built(s, i, 0) || built(s, i, 2)).length * 3,
+          route.path.filter(
+            (i) =>
+              built(s, i, 0) ||
+              built(s, i, 2) ||
+              worksDone(s, i, 0) ||
+              worksDone(s, i, 2),
+          ).length *
+            3,
       )) /
       100,
   );

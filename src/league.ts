@@ -1,3 +1,4 @@
+import { grandGoal } from "./realm-cycle.ts";
 import { brief } from "./maneuvers.ts";
 import {
   type Game,
@@ -100,6 +101,7 @@ export function position(s: Game, id: number) {
   const will = clamp(
     55 +
       10 * modifiers(s, id).aggression +
+      (grandGoal(s, id)?.way === 3 ? 14 : 0) +
       (s.wars[id] ? 10 : 0) -
       c.favor +
       Math.floor((s.league.threat - threshold) / 3),

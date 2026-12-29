@@ -1,3 +1,4 @@
+import { clerkBonus, canServe } from "./realm-life.ts";
 import { visitors as writers } from "./annals.ts";
 import { administration } from "./authority.ts";
 import { cash as postCash, room } from "./accounts.ts";
@@ -162,9 +163,9 @@ export function profile(s: Game, name: string) {
     ? undefined
     : s.patents.civil.find((r) => r.name === name);
   const h = shared?.honors ?? entry;
-  if (!h) return p;
+  if (!h && !s.century) return p;
   const loyal = shared?.loyal ?? entry?.loyal ?? p.loyal;
-  const bonus = (h?.office ?? 0) * 2;
+  const bonus = (h?.office ?? 0) * 2 + clerkBonus(s, name);
   return {
     ...p,
     loyal,
@@ -189,6 +190,7 @@ function free(s: Game, name: string) {
   return (
     pool.has(name) &&
     admitted(s, name) &&
+    canServe(s, name) &&
     !civilOffice(s, name) &&
     !s.patents.seals.includes(name) &&
     (id === -1 || available(s, id))
@@ -211,7 +213,7 @@ export function candidates(s: Game, seat: string) {
       .filter((o) => free(s, o.name))
       .map((o) => profile(s, o.name)),
     ...localRank
-      .filter((o) => !used.has(o.name))
+      .filter((o) => !used.has(o.name) && canServe(s, o.name))
       .map((o) => profile(s, o.name))
       .sort(ranked(seat))
       .slice(0, 5),
@@ -287,7 +289,9 @@ export function purge(s: Game) {
 function fill(s: Game) {
   const used = new Set(s.civil.posts.map((p) => p.name)),
     seats = new Set(s.civil.posts.map((p) => p.seat));
-  const options = localRank.filter((o) => !used.has(o.name));
+  const options = localRank.filter(
+    (o) => !used.has(o.name) && canServe(s, o.name),
+  );
   let n = 0;
   for (const c of s.cities
     .filter((c) => c.owner === s.side && !seats.has(c.id))
@@ -301,8 +305,10 @@ export function cabinetSlate(s: Game) {
   const used = new Set<string>();
   return ministries
     .filter((m) => !at(s, m))
-    .map((seat) => {
-      const list = candidates(s, seat).filter((o) => !used.has(o.name));
+    .flatMap((seat) => {
+      const list = candidates(s, seat).filter(
+        (o) => !used.has(o.name) && canServe(s, o.name),
+      );
       const preferred = ["赵普", "王溥", "薛居正", "窦仪", "范质"][
         ministries.indexOf(seat)
       ];
@@ -310,6 +316,7 @@ export function cabinetSlate(s: Game) {
         list.find((o) => o.name === preferred) ??
         list.filter((o) => !o.local).sort(ranked(seat))[0] ??
         list[0];
+      if (!best) return [];
       used.add(best.name);
       return { seat, name: best.name };
     });
@@ -325,7 +332,12 @@ export function decree(s: Game, d: Mandate, setup = false) {
   )
     return "请核对国策、期限和经费";
   if (!setup && d.budget && !at(s, "宰相")) return "请先任命宰相";
-  if (setup) for (const p of cabinetSlate(s)) install(s, p.seat, p.name);
+  if (setup) {
+    const slate = cabinetSlate(s);
+    if (d.budget && !at(s, "宰相") && !slate.some((p) => p.seat === "宰相"))
+      return "朝中暂无可任宰相的人选";
+    for (const p of slate) install(s, p.seat, p.name);
+  }
   const z = s.civil;
   z.policy = d.policy;
   z.budget = d.budget;

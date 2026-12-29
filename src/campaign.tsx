@@ -1972,7 +1972,7 @@ function ScoutReport({ s, city }: { s: Game; city: number }) {
           {intel.source} · 守军 {garrisonText(s, city)}
         </b>
         <small>
-          {intel.unknown
+          {intel.unknown || intel.stale
             ? "敌情未明"
             : "预计迎战 " + band(c.guards + total) + " 人"}
           。刺探本州可查守将与援军来源。

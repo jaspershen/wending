@@ -1,3 +1,4 @@
+import { CenturyDesk, CenturyLink } from "./century-view.tsx";
 import { mapDeployments, garrisonText } from "./recon.ts";
 import { steppe } from "./liao.ts";
 import { PolicyDesk } from "./policy-view.tsx";
@@ -140,7 +141,7 @@ import {
 import {
   goal,
   near,
-  newCampaign,
+  founding as newCampaign,
   raidStrength,
   districtDefense,
   army,
@@ -766,6 +767,11 @@ function App({
   }
   const [warFocus, focusWar] = useState(-1);
   const [policyPage, setPolicyPage] = useState(0);
+  const [chapter, readChapter] = useState(0);
+  function century(page = 0) {
+    readChapter(page);
+    open("经略天下");
+  }
   function visit(route: string, id = -1) {
     switch (route) {
       case "联军和谈":
@@ -916,6 +922,7 @@ function App({
         setChosenForce(chosenForce);
         focusWar(warFocus);
         setLesson(lesson);
+        readChapter(chapter);
       },
       !!busy || next === "黄袍加身",
       changed,
@@ -1541,7 +1548,7 @@ function App({
         </div>
         {defense && (
           <div className="zone-tools">
-            <span>点州查兵 · 他国据报</span>
+            <button onClick={() => century(0)}>边防预案 ›</button>
           </div>
         )}
         {map === "land" ? (
@@ -1835,6 +1842,26 @@ function App({
                     (s.event === "边关急报" ? "/" + s.ambush : "")
               }
             >
+              {scene === "经略天下" && (
+                <CenturyDesk
+                  s={s}
+                  city={city}
+                  update={update}
+                  locate={locate}
+                  spy={(i) => spies(s.cities[i].owner, false, s.cities[i].id)}
+                  military={military}
+                  district={zone}
+                  rival={rivals}
+                  initial={chapter}
+                  go={readChapter}
+                />
+              )}
+              {scene === "国策" && (
+                <CenturyLink
+                  s={s}
+                  open={() => century(s.century?.crisis ? 6 : 0)}
+                />
+              )}
               {scene === "国策" && (
                 <PolicyDesk
                   s={s}
@@ -2230,6 +2257,10 @@ function App({
                   <h3>新政与军令</h3>
                   <p>
                     点地图「搜索」查州、将领、势力与军团。选州点「军令」移驻多军、出击或设驿。点日期查看分级待办，选择倍速、日期或停表目标。朝堂可设中枢授权，宗室安排后宫教养，国史看帝王考评与战场复盘。将录的交游页可以保举同僚。国家财政与战役筹划显示钱粮预估。
+                  </p>
+                  <h3>经略天下</h3>
+                  <p>
+                    从「国策」顶部进入。边防按军区颁诏，舆图查看民情、粮道与疆域回放。密探成功后可在边防常驻。户籍页可建渡口、边墙。列国页可定三年方略。人才页授业派任，世家页可联姻、赏田或清丈，王朝页试行新法和处理危机。旧档可自选启用。
                   </p>
                   <h3>国策与地势</h3>
                   <p>
@@ -3179,7 +3210,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V0.92　{cache}</p>
+                  <p>陈桥风云　V1.00　{cache}</p>
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏

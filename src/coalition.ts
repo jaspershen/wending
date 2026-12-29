@@ -13,7 +13,7 @@ import {
   declareWar,
 } from "./game.ts";
 import { bond, record } from "./embassy.ts";
-import { realmName } from "./foreign.ts";
+import { realmName as name } from "./foreign.ts";
 import { court } from "./foreign-state.ts";
 import { relation, joinWar } from "./world.ts";
 import { remaining, ongoing, type Conflict } from "./war.ts";
@@ -75,7 +75,6 @@ export const allowsPassage = (s: Game, id: number) =>
   !!s.congress?.meetings.some(
     (j) => active(j) && j.ally === id && !!bond(s, id),
   );
-const name = realmName;
 function say(s: Game, text: string) {
   const list = congress(s).news;
   list.unshift({ day: s.day, text });

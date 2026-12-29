@@ -1,3 +1,4 @@
+import { geopolitical, grandGoal } from "./realm-cycle.ts";
 import { northStart } from "./liao.ts";
 import { otherBattle } from "./coalition.ts";
 import { homePower, recordCommand } from "./doctrine.ts";
@@ -188,6 +189,7 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
         const score =
           Math.min(2.6, strength / Math.max(1, enemy)) * 0.5 +
           roll() * 2 +
+          geopolitical(s, a, b) +
           modifiers(s, a).aggression * 0.5 -
           modifiers(s, b).glory * 0.02 +
           (s.wars[b] ? 0.35 : 0) -
@@ -217,7 +219,8 @@ function choosePartners(s: Game, roll: () => number, expired: Pair[]) {
         (touch ? 0.5 : 0) -
         (modifiers(s, a).aggression + modifiers(s, b).aggression) * 0.2 +
         (danger ? 1 : 0) +
-        (againstPlayer ? 0.75 : 0);
+        (againstPlayer ? 0.75 : 0) +
+        (grandGoal(s, a)?.way === 3 && grandGoal(s, b)?.way === 3 ? 1.5 : 0);
       alliances.push({ a, b, score, danger, againstPlayer });
     }
   const byScore = (x: { score: number }, y: { score: number }) =>
