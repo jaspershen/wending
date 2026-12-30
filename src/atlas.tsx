@@ -86,7 +86,7 @@ export function TerritoryMap({
       <svg
         className="atlas"
         viewBox={[-west, -north, span, depth].join(" ")}
-        preserveAspectRatio="none"
+        preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
       >
         <defs>

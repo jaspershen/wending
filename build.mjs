@@ -2,7 +2,7 @@ import { build } from "esbuild";
 import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { createHash } from "node:crypto";
 import QRCode from "qrcode";
-const gameVersion = "1.01";
+const gameVersion = "1.02";
 const gameURL = "https://www.jaspershenlab.com/wending/";
 const matrix = QRCode.create(gameURL, { errorCorrectionLevel: "M" }).modules;
 const qrRows = Array.from({ length: matrix.size }, (_, i) =>

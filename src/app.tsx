@@ -1,3 +1,4 @@
+import { mapFrame, mapCenter } from "./map-frame.ts";
 import { UpdateButton } from "./update-button.tsx";
 import { CenturyDesk, CenturyLink } from "./century-view.tsx";
 import { mapDeployments, garrisonText } from "./recon.ts";
@@ -647,8 +648,7 @@ function App({
     )
       open("");
   }
-  const width = Math.max(320, size[0]) * zoom,
-    height = Math.max(440, size[1]) * zoom;
+  const { width, height } = mapFrame(size[0], size[1], zoom);
   const drag = useRef<{
     x: number;
     y: number;
@@ -724,12 +724,14 @@ function App({
     [s, panel, city, width, height, zoom, capitals, layout],
   );
   const keepCenter = useRef<[number, number] | null>(null);
+  const panCenter = useRef<[number, number] | null>(null);
+  const previousSize = useRef(size);
   function changeZoom(next: number) {
     const el = wrap.current;
     if (el && (zoom > 1 || !panel))
       keepCenter.current = [
-        (el.scrollLeft + el.clientWidth / 2) / width,
-        (el.scrollTop + el.clientHeight / 2) / height,
+        mapCenter(el.scrollLeft, el.clientWidth, width),
+        mapCenter(el.scrollTop, el.clientHeight, height),
       ];
     scale(next);
   }
@@ -1039,8 +1041,13 @@ function App({
     return () => observe.disconnect();
   }, []);
   useLayoutEffect(() => {
-    const p = keepCenter.current,
+    const resized = previousSize.current !== size;
+    previousSize.current = size;
+    const p =
+        keepCenter.current ??
+        (resized && !panel && zoom > 1 ? panCenter.current : null),
       el = wrap.current;
+    panCenter.current = null;
     if (p && el) {
       el.scrollTo(
         p[0] * width - el.clientWidth / 2,
@@ -1244,6 +1251,19 @@ function App({
         <div
           className="viewport"
           ref={wrap}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            if (
+              zoom > 1 &&
+              el.clientWidth === size[0] &&
+              el.clientHeight === size[1]
+            ) {
+              panCenter.current = [
+                mapCenter(el.scrollLeft, size[0], width),
+                mapCenter(el.scrollTop, size[1], height),
+              ];
+            }
+          }}
           onPointerDown={(e) => {
             drag.current = null;
             if (e.pointerType !== "mouse" || e.button !== 0) return;
