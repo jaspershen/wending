@@ -1,3 +1,4 @@
+import { UpdateButton } from "./update-button.tsx";
 import { CenturyDesk, CenturyLink } from "./century-view.tsx";
 import { mapDeployments, garrisonText } from "./recon.ts";
 import { steppe } from "./liao.ts";
@@ -1005,8 +1006,11 @@ function App({
   useEffect(() => {
     read("manual").catch((e) => manualWarning(message(e)));
     Promise.all(
-      (["auto", "manual"] as const).map(async (slot) => {
-        const backup = await latest(slot, SAVE_VERSION - 1);
+      (["auto", "manual", "update"] as const).map(async (slot) => {
+        const backup = await latest(
+          slot,
+          slot === "update" ? SAVE_VERSION : SAVE_VERSION - 1,
+        );
         return backup ? [{ slot, ...backup }] : [];
       }),
     )
@@ -3210,7 +3214,7 @@ function App({
               {scene === "菜单" && (
                 <>
                   <h3>问鼎 · 五代十国</h3>
-                  <p>陈桥风云　V1.00　{cache}</p>
+                  <UpdateButton game={s} cache={cache} />
                   <div className="tabs">
                     <button className="teal" onClick={() => open("分享游戏")}>
                       分享游戏
@@ -3283,14 +3287,22 @@ function App({
                         exportRaw(
                           json,
                           "升级前" +
-                            (slot === "auto" ? "自动" : "手动") +
+                            (slot === "auto"
+                              ? "自动"
+                              : slot === "update"
+                                ? "进度备份"
+                                : "手动") +
                             "档-v" +
                             version,
                         )
                       }
                     >
-                      <Download /> 导出升级前{slot === "auto" ? "自动" : "手动"}
-                      档
+                      <Download />{" "}
+                      {slot === "update"
+                        ? "导出最近更新前进度"
+                        : "导出升级前" +
+                          (slot === "auto" ? "自动" : "手动") +
+                          "档"}
                     </button>
                   ))}
                   <button className="choice" onClick={download}>
@@ -3967,6 +3979,7 @@ function Recovery({ error }: { error: unknown }) {
       setOriginal(auto?.json ?? null);
       for (const [label, slot, from] of [
         ["手动存档", "manual", SAVE_VERSION],
+        ["更新前进度", "update", SAVE_VERSION],
         ["升级前自动档", "auto", SAVE_VERSION - 1],
         ["升级前手动档", "manual", SAVE_VERSION - 1],
       ] as const) {
@@ -4011,6 +4024,7 @@ function Recovery({ error }: { error: unknown }) {
         <article>
           <div className="content">
             <h3>自动存档未能载入</h3>
+            <UpdateButton />
             <p role="alert">{warning}。原档已保留，游戏已暂停写入。</p>
             <button className="choice" onClick={() => location.reload()}>
               重新加载
@@ -4075,13 +4089,31 @@ const offlineStatus =
           .catch(() => "离线缓存失败，请联网刷新");
 const root = createRoot(document.getElementById("root")!);
 async function boot() {
+  const url = new URL(location.href);
+  const justUpdated =
+    url.searchParams.get("build") ===
+    document.querySelector<HTMLMetaElement>('meta[name="wending-build"]')
+      ?.content;
+  if (justUpdated) {
+    url.searchParams.delete("build");
+    try {
+      history.replaceState(history.state, "", url);
+    } catch {}
+  }
+
   try {
     const result = await read();
     root.render(
       <App
         initial={result?.game ?? newCampaign()}
         opening={!result}
-        notice={result?.upgraded ? "已升级存档，原档已保留" : ""}
+        notice={
+          result?.upgraded
+            ? "已升级存档，原档已保留"
+            : justUpdated && result
+              ? "游戏已更新，已恢复进度"
+              : ""
+        }
       />,
     );
   } catch (error) {

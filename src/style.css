@@ -9969,3 +9969,23 @@ nav button {
     font-size: 13px;
   }
 }
+
+.game-update {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px 6px;
+  border:1px solid #c3a570;
+  border-radius:5px;
+  padding:12px;
+  background:#fff9e9;
+  color:#204f48;
+}
+.game-update b {display:block;font-size:16px;line-height:1.45;}
+.game-update small {display:block;font-size:13px;line-height:1.5;}
+.game-update button {display:flex;align-items:center;gap:6px;font-size:15px;min-height:43px;padding:8px 11px;border-radius:4px;}
+.game-update [role="status"] {grid-column:1/-1;border-top:1px solid #c3a57070;padding-top:7px;}
+.game-update [aria-busy=true] svg{animation:update-spin 1.1s linear infinite;}
+@keyframes update-spin {to {transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.game-update [aria-busy=true] svg{animation:none}}
+@media(max-width:355px){.game-update button{padding:7px;font-size:14px;}.game-update b{font-size:14px;}}

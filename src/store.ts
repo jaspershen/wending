@@ -12,7 +12,7 @@ function connect() {
     });
   return connection;
 }
-export type Slot = "auto" | "manual" | "checkpoint";
+export type Slot = "auto" | "manual" | "checkpoint" | "update";
 function keyFor(slot: Slot, version: number) {
   return version === 1 ? slot : slot + ":v" + version;
 }
@@ -35,7 +35,9 @@ async function raw(key: string): Promise<string | null> {
 // Old versions retain their own immutable slots. A tab still running the
 // previous build cannot overwrite a newer campaign when it saves.
 export async function latest(slot: Slot, from = SAVE_VERSION) {
-  for (let v = from; v > 0; v--) {
+  // The separate update slot was introduced with save format 72.
+  const first = slot === "update" ? 72 : 1;
+  for (let v = from; v >= first; v--) {
     const json = await raw(keyFor(slot, v));
     if (json !== null) return { json, version: v };
   }
@@ -111,4 +113,31 @@ export async function read(slot: Slot = "auto") {
   const upgraded = data.version < SAVE_VERSION;
   if (upgraded) await save(game, slot);
   return { game, upgraded };
+}
+
+// The app queues each turn before the menu becomes interactive. Verify that
+// the current tab still owns that turn before making a separate restart copy.
+export async function verifyUpdate(s: Game) {
+  await pending;
+  const json = JSON.stringify(s);
+  if (
+    (await raw(keyFor("auto", SAVE_VERSION))) !== json ||
+    (await raw(keyFor("update", SAVE_VERSION))) !== json
+  )
+    throw new SaveError("进度发生变化，请核对当前存档后重试。");
+}
+export async function backupForUpdate(s: Game) {
+  try {
+    if (!valid(s)) throw new Error();
+    const json = JSON.stringify(s);
+    const auto = keyFor("auto", SAVE_VERSION);
+    await pending;
+    if ((await raw(auto)) !== json) throw new Error();
+    await enqueue(json, "update");
+    await verifyUpdate(s);
+  } catch {
+    throw new SaveError(
+      "进度未能核实，请先导出存档，检查存储空间或其他游戏窗口。",
+    );
+  }
 }
